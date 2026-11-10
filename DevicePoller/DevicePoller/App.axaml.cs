@@ -5,7 +5,6 @@ using Avalonia.Markup.Xaml;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
-using DevicePoller.DebugServices;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using DevicePoller.Views;
@@ -31,14 +30,6 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-#if DEBUG
-        // 环境变量 DEVICEPOLLER_SIMULATOR=1 时启动内置模拟从站（127.0.0.1:1502）
-        if (Environment.GetEnvironmentVariable("DEVICEPOLLER_SIMULATOR") == "1")
-        {
-            SimulatorHost.EnsureStarted();
-        }
-#endif
-
         var project = MainViewModel.LoadProjectOrDefault();
         ConfigureLogging(project.Log);
 
@@ -101,6 +92,7 @@ public partial class App : Application
             .CreateLogger();
     }
 }
+
 
 
 
