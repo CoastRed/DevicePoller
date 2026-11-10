@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="600"
+             x:Class="DevicePoller.Views.ConnectionView"
+             x:DataType="vm:ConnectionViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="8">
+
+        <!-- 标题与连接控制 -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Content="连接" Command="{Binding ConnectCommand}" IsEnabled="{Binding !IsConnected}" />
+            <Button Content="断开" Command="{Binding DisconnectCommand}" IsEnabled="{Binding IsConnected}" />
+            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+        </StackPanel>
+
+        <!-- 连接参数 -->
+        <Expander Grid.Row="1" Header="连接参数" IsExpanded="True" Margin="0,0,0,8">
+            <StackPanel Spacing="6" Margin="0,8,0,0">
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="传输类型" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.TransportOptions}"
+                              SelectedItem="{Binding Transport}" />
+                </Grid>
+
+                <!-- TCP 参数 -->
+                <StackPanel IsVisible="{Binding IsTcp}" Spacing="6">
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="主机地址" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding Host}" PlaceholderText="127.0.0.1" />
+                    </Grid>
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="端口" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding Port}" PlaceholderText="502" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- RTU 参数 -->
+                <StackPanel IsVisible="{Binding IsRtu}" Spacing="6">
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="串口" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding PortName}" PlaceholderText="COM1 / /dev/ttyS0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="波特率" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding BaudRate}" PlaceholderText="9600" />
+                    </Grid>
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="校验位" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.ParityOptions}"
+                                  SelectedItem="{Binding Parity}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="140,*">
+                        <TextBlock Grid.Column="0" Text="停止位" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.StopBitsOptions}"
+                                  SelectedItem="{Binding StopBits}" />
+                    </Grid>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="超时（毫秒）" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding TimeoutMilliseconds}" PlaceholderText="1000" />
+                </Grid>
+            </StackPanel>
+        </Expander>
+
+        <!-- 手动读写 -->
+        <Expander Grid.Row="2" Header="手动读写" IsExpanded="True">
+            <StackPanel Spacing="8" Margin="0,8,0,0" DataContext="{Binding ReadWrite}">
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="功能码" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ReadWritePanelViewModel.FunctionCodeOptions}"
+                              SelectedItem="{Binding FunctionCode}" />
+                </Grid>
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="从站号" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding SlaveId}" PlaceholderText="1" />
+                </Grid>
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="起始地址" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding StartAddress}" PlaceholderText="0" />
+                </Grid>
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="数量" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding Count}" PlaceholderText="10" />
+                </Grid>
+                <Grid ColumnDefinitions="140,*">
+                    <TextBlock Grid.Column="0" Text="写值（逗号分隔）" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding WriteValues}" IsEnabled="{Binding IsWriteTarget}"
+                             PlaceholderText="例：1, 2, 3（单值即单写）" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="读取" Command="{Binding ReadCommand}" />
+                    <Button Content="写入" Command="{Binding WriteCommand}" IsEnabled="{Binding IsWriteTarget}" />
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False"
+                          IsReadOnly="True" HeadersVisibility="Column" MaxHeight="260"
+                          CanUserReorderColumns="False" CanUserResizeColumns="True" CanUserSortColumns="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="地址" Binding="{Binding Address}" Width="100" />
+                        <DataGridTextColumn Header="值" Binding="{Binding Value}" Width="160" />
+                        <DataGridTextColumn Header="十六进制" Binding="{Binding Hex}" Width="140" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Expander>
+    </Grid>
+</UserControl>
+

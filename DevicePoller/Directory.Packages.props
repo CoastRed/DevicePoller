@@ -21,6 +21,8 @@
 
         <!-- DevicePoller.Core -->
         <PackageVersion Include="FluentModbus" Version="5.3.2" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+        <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
         <PackageVersion Include="System.IO.Ports" Version="10.0.0" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
 
@@ -30,3 +32,5 @@
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.0" />
     </ItemGroup>
 </Project>
+
+
