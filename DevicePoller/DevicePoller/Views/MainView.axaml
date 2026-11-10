@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
              xmlns:views="using:DevicePoller.Views"
+             xmlns:loc="using:DevicePoller.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
@@ -12,16 +13,16 @@
 
         <!-- 工具栏 -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <TextBlock Text="日志等级" VerticalAlignment="Center" />
+            <TextBlock Text="{loc:L Key=Main_LogLevel}" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{x:Static vm:MainViewModel.LogLevelOptions}"
                       SelectedItem="{Binding LogLevel}" Width="140" />
-            <Button Content="保存工程" Command="{Binding SaveProjectCommand}" />
+            <Button Content="{loc:L Key=Main_SaveProject}" Command="{Binding SaveProjectCommand}" />
             <TextBlock Text="{Binding ProjectStatusText}" VerticalAlignment="Center" Opacity="0.7" />
         </StackPanel>
 
         <!-- 模式页 -->
         <TabControl Grid.Row="1">
-            <TabItem Header="主站联调">
+            <TabItem Header="{loc:L Key=Main_TabMaster}">
                 <Grid ColumnDefinitions="300,*" Margin="0,8,0,0">
                     <!-- 左侧：连接列表 -->
                     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,8,0">
@@ -37,15 +38,15 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                            <Button Content="新建连接" Command="{Binding AddConnectionCommand}" />
-                            <Button Content="删除" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                            <Button Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
+                            <Button Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
                         </StackPanel>
                     </Grid>
 
                     <!-- 右侧：选中连接的工作区 -->
                     <Panel Grid.Column="1">
                         <ContentControl Content="{Binding SelectedConnection}" IsVisible="{Binding HasSelectedConnection}" />
-                        <TextBlock Text="请选择或新建一个连接"
+                        <TextBlock Text="{loc:L Key=Main_PleaseSelect}"
                                    IsVisible="{Binding !HasSelectedConnection}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Opacity="0.6" />
@@ -53,9 +54,10 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="从站模拟器">
+            <TabItem Header="{loc:L Key=Main_TabSlave}">
                 <views:SlaveSimulatorView DataContext="{Binding Simulator}" Margin="0,8,0,0" />
             </TabItem>
         </TabControl>
     </Grid>
 </UserControl>
+

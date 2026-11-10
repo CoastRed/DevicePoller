@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="1" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Main_Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="Main_AddConnection" xml:space="preserve"><value>New Connection</value></data>
+  <data name="Main_Remove" xml:space="preserve"><value>Delete</value></data>
+  <data name="Main_PleaseSelect" xml:space="preserve"><value>Select or create a connection</value></data>
+  <data name="Main_TabMaster" xml:space="preserve"><value>Master</value></data>
+  <data name="Main_TabSlave" xml:space="preserve"><value>Slave Simulator</value></data>
+  <data name="Main_LogLevel" xml:space="preserve"><value>Log Level</value></data>
+  <data name="Main_SaveProject" xml:space="preserve"><value>Save Project</value></data>
+  <data name="Main_ProjectSaved" xml:space="preserve"><value>Project saved {0}</value></data>
+
+  <data name="Conn_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Conn_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Conn_Params" xml:space="preserve"><value>Connection Settings</value></data>
+  <data name="Conn_Transport" xml:space="preserve"><value>Transport</value></data>
+  <data name="Conn_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="Conn_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Conn_SerialPort" xml:space="preserve"><value>Serial Port</value></data>
+  <data name="Conn_BaudRate" xml:space="preserve"><value>Baud Rate</value></data>
+  <data name="Conn_Parity" xml:space="preserve"><value>Parity</value></data>
+  <data name="Conn_StopBits" xml:space="preserve"><value>Stop Bits</value></data>
+  <data name="Conn_Timeout" xml:space="preserve"><value>Timeout (ms)</value></data>
+
+  <data name="RW_Panel" xml:space="preserve"><value>Manual Read/Write</value></data>
+  <data name="RW_FunctionCode" xml:space="preserve"><value>Function</value></data>
+  <data name="RW_SlaveId" xml:space="preserve"><value>Slave ID</value></data>
+  <data name="RW_StartAddress" xml:space="preserve"><value>Start Address</value></data>
+  <data name="RW_Count" xml:space="preserve"><value>Count</value></data>
+  <data name="RW_WriteValues" xml:space="preserve"><value>Write Values (comma separated)</value></data>
+  <data name="RW_Read" xml:space="preserve"><value>Read</value></data>
+  <data name="RW_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="RW_ColAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="RW_ColValue" xml:space="preserve"><value>Value</value></data>
+  <data name="RW_ColHex" xml:space="preserve"><value>Hex</value></data>
+
+  <data name="Poll_Panel" xml:space="preserve"><value>Polling Monitor</value></data>
+  <data name="Poll_Start" xml:space="preserve"><value>Start Polling</value></data>
+  <data name="Poll_Stop" xml:space="preserve"><value>Stop Polling</value></data>
+  <data name="Poll_Interval" xml:space="preserve"><value>Interval (ms)</value></data>
+  <data name="Poll_NotStarted" xml:space="preserve"><value>Not started</value></data>
+  <data name="Poll_Started" xml:space="preserve"><value>Polling started</value></data>
+  <data name="Poll_Stopped" xml:space="preserve"><value>Polling stopped</value></data>
+  <data name="Poll_NeedConnection" xml:space="preserve"><value>Connect first</value></data>
+  <data name="Poll_InvalidParams" xml:space="preserve"><value>Invalid polling parameters</value></data>
+  <data name="Poll_Error" xml:space="preserve"><value>Polling error: {0}</value></data>
+  <data name="Poll_LastRun" xml:space="preserve"><value>Last poll {0}, {1:0}ms</value></data>
+  <data name="Poll_TabCoils" xml:space="preserve"><value>Coils (01)</value></data>
+  <data name="Poll_TabDiscrete" xml:space="preserve"><value>Discrete Inputs (02)</value></data>
+  <data name="Poll_TabHolding" xml:space="preserve"><value>Holding Registers (03)</value></data>
+  <data name="Poll_TabInput" xml:space="preserve"><value>Input Registers (04)</value></data>
+
+  <data name="Sim_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Sim_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Sim_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Sim_NotStarted" xml:space="preserve"><value>Not started</value></data>
+  <data name="Sim_Running" xml:space="preserve"><value>Running 127.0.0.1:{0} (unit 1)</value></data>
+  <data name="Sim_StartFailed" xml:space="preserve"><value>Start failed: {0}</value></data>
+  <data name="Sim_InvalidPort" xml:space="preserve"><value>Invalid port</value></data>
+  <data name="Sim_RegisterHint" xml:space="preserve"><value>Holding registers (0-49, edit writes to the simulator; refreshes every 500ms while running)</value></data>
+  <data name="Sim_ColAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="Sim_ColValue" xml:space="preserve"><value>Value</value></data>
+
+  <data name="Status_NotConnected" xml:space="preserve"><value>Not connected</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Connected ({0})</value></data>
+  <data name="Status_ConnectFailed" xml:space="preserve"><value>Connection failed: {0}</value></data>
+  <data name="Status_InvalidParams" xml:space="preserve"><value>Invalid parameters: port / baud rate / timeout must be numbers</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Status_ReadRunning" xml:space="preserve"><value>Reading…</value></data>
+  <data name="Status_ReadSuccess" xml:space="preserve"><value>Read OK: {0} items</value></data>
+  <data name="Status_ReadFailed" xml:space="preserve"><value>Read failed: {0}</value></data>
+  <data name="Status_WriteRunning" xml:space="preserve"><value>Writing…</value></data>
+  <data name="Status_WriteSuccess" xml:space="preserve"><value>Write OK: {0} items</value></data>
+  <data name="Status_WriteFailed" xml:space="preserve"><value>Write failed: {0}</value></data>
+  <data name="Status_WriteValuesInvalid" xml:space="preserve"><value>Invalid write values: expected comma separated numbers</value></data>
+  <data name="Status_ParseInvalid" xml:space="preserve"><value>Invalid parameters: slave ID / address / count must be valid numbers</value></data>
+  <data name="Status_Refreshed" xml:space="preserve"><value>Last poll {0}, {1:0}ms</value></data>
+  <data name="Error_NotConnected" xml:space="preserve"><value>Not connected, please connect first</value></data>
+</root>

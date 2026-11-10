@@ -10,3 +10,9 @@ obj/
 
 # 测试结果
 TestResults/
+
+# 运行产物
+logs/
+DevicePoller.project.json
+publish/
+artifacts/

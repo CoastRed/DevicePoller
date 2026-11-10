@@ -6,6 +6,7 @@ using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Services;
+using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
 
@@ -115,10 +116,11 @@ public partial class MainViewModel : ViewModelBase
                 .ToList(),
         };
         PollerProjectStore.Save(project, ProjectPath);
-        ProjectStatusText = "工程已保存 " + DateTime.Now.ToString("HH:mm:ss");
+        ProjectStatusText = Strings.Format("Main_ProjectSaved", DateTime.Now.ToString("HH:mm:ss"));
     }
 
     /// <summary>从工程文件加载（App 启动时调用）</summary>
     public static PollerProject LoadProjectOrDefault()
         => File.Exists(ProjectPath) ? PollerProjectStore.Load(ProjectPath) : new PollerProject();
 }
+

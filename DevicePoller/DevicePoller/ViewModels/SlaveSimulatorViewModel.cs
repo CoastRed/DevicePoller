@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
 
@@ -63,14 +64,14 @@ public sealed partial class SlaveSimulatorViewModel : ViewModelBase, IDisposable
     private bool isRunning;
 
     [ObservableProperty]
-    private string statusText = "未启动";
+    private string statusText = Strings.Get("Sim_NotStarted");
 
     [RelayCommand]
     private async Task StartAsync()
     {
         if (!int.TryParse(Port, out var portValue) || portValue is < 1 or > 65535)
         {
-            StatusText = "端口无效";
+            StatusText = Strings.Get("Sim_InvalidPort");
             return;
         }
 
@@ -78,12 +79,12 @@ public sealed partial class SlaveSimulatorViewModel : ViewModelBase, IDisposable
         {
             await Task.Run(() => simulator.Start(portValue));
             IsRunning = true;
-            StatusText = $"运行中 127.0.0.1:{portValue}（单元 1）";
+            StatusText = Strings.Format("Sim_Running", portValue);
             refreshTimer.Start();
         }
         catch (Exception ex)
         {
-            StatusText = "启动失败：" + ex.Message;
+            StatusText = Strings.Format("Sim_StartFailed", ex.Message);
         }
     }
 
@@ -93,7 +94,7 @@ public sealed partial class SlaveSimulatorViewModel : ViewModelBase, IDisposable
         await Task.Run(simulator.Stop);
         refreshTimer.Stop();
         IsRunning = false;
-        StatusText = "未启动";
+        StatusText = Strings.Get("Sim_NotStarted");
     }
 
     // 运行中定时刷新：对方系统写入的值同步到表格
@@ -111,3 +112,4 @@ public sealed partial class SlaveSimulatorViewModel : ViewModelBase, IDisposable
         simulator.Dispose();
     }
 }
+

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Polling;
+using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
 
@@ -71,7 +72,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     private bool isConnected;
 
     [ObservableProperty]
-    private string statusText = "未连接";
+    private string statusText = Strings.Get("Status_NotConnected");
 
     /// <summary>轮询监视：线圈区</summary>
     public ObservableCollection<RegisterRow> MonitorCoils { get; } = [];
@@ -138,7 +139,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         await gate.WaitAsync();
         try
         {
-            StatusText = "连接中…";
+            StatusText = Strings.Get("Status_Connecting");
             await Task.Run(() =>
             {
                 DisconnectCore();
@@ -146,12 +147,12 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
                 client.Connect();
             });
             IsConnected = true;
-            StatusText = $"已连接（{settings.Transport}）";
+            StatusText = Strings.Format("Status_Connected", settings.Transport);
         }
         catch (Exception ex)
         {
             IsConnected = false;
-            StatusText = "连接失败：" + ex.Message;
+            StatusText = Strings.Format("Status_ConnectFailed", ex.Message);
         }
         finally
         {
@@ -168,7 +169,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             StopPollingCore();
             await Task.Run(DisconnectCore);
             IsConnected = false;
-            StatusText = "未连接";
+            StatusText = Strings.Get("Status_NotConnected");
         }
         finally
         {
@@ -181,14 +182,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     {
         if (!IsConnected)
         {
-            PollStatusText = "请先建立连接";
+            PollStatusText = Strings.Get("Poll_NeedConnection");
             return;
         }
 
         if (client is null || !int.TryParse(PollingStartAddress, out var start)
             || !int.TryParse(PollingCount, out var count) || !int.TryParse(PollingInterval, out var interval))
         {
-            PollStatusText = "轮询参数无效";
+            PollStatusText = Strings.Get("Poll_InvalidParams");
             return;
         }
 
@@ -202,14 +203,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         pollingJob = new PollingJob(client, config, ResolveSlaveId(), HandlePollingSnapshot);
         pollingJob.Start();
         IsPolling = true;
-        PollStatusText = "轮询已启动";
+        PollStatusText = Strings.Get("Poll_Started");
     }
 
     [RelayCommand]
     private void StopPolling()
     {
         StopPollingCore();
-        PollStatusText = "轮询已停止";
+        PollStatusText = Strings.Get("Poll_Stopped");
     }
 
     private void StopPollingCore()
@@ -227,7 +228,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         {
             if (snapshot.Error is not null)
             {
-                PollStatusText = $"轮询异常：{snapshot.Error}";
+                PollStatusText = Strings.Format("Poll_Error", snapshot.Error);
                 return;
             }
 
@@ -250,7 +251,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
                 target.Add(new RegisterRow(snapshot.StartAddress + i, snapshot.Coils[i] ? "True" : "False", string.Empty));
             }
 
-            PollStatusText = $"最近轮询 {snapshot.Timestamp:HH:mm:ss.fff}，耗时 {snapshot.ElapsedMilliseconds:0}ms";
+            PollStatusText = Strings.Format("Status_Refreshed", snapshot.Timestamp.ToString("HH:mm:ss.fff"), snapshot.ElapsedMilliseconds);
         });
     }
 
@@ -269,7 +270,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         if (!int.TryParse(Port, out var portValue) || !int.TryParse(BaudRate, out var baudValue)
             || !int.TryParse(TimeoutMilliseconds, out var timeoutValue))
         {
-            StatusText = "参数无效：端口 / 波特率 / 超时必须为数字";
+            StatusText = Strings.Get("Status_InvalidParams");
             settings = null!;
             return false;
         }
@@ -332,6 +333,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         gate.Dispose();
     }
 }
+
 
 
 

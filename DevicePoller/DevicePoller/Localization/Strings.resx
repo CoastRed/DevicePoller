@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="1" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Main_Connections" xml:space="preserve"><value>连接</value></data>
+  <data name="Main_AddConnection" xml:space="preserve"><value>新建连接</value></data>
+  <data name="Main_Remove" xml:space="preserve"><value>删除</value></data>
+  <data name="Main_PleaseSelect" xml:space="preserve"><value>请选择或新建一个连接</value></data>
+  <data name="Main_TabMaster" xml:space="preserve"><value>主站联调</value></data>
+  <data name="Main_TabSlave" xml:space="preserve"><value>从站模拟器</value></data>
+  <data name="Main_LogLevel" xml:space="preserve"><value>日志等级</value></data>
+  <data name="Main_SaveProject" xml:space="preserve"><value>保存工程</value></data>
+  <data name="Main_ProjectSaved" xml:space="preserve"><value>工程已保存 {0}</value></data>
+
+  <data name="Conn_Connect" xml:space="preserve"><value>连接</value></data>
+  <data name="Conn_Disconnect" xml:space="preserve"><value>断开</value></data>
+  <data name="Conn_Params" xml:space="preserve"><value>连接参数</value></data>
+  <data name="Conn_Transport" xml:space="preserve"><value>传输类型</value></data>
+  <data name="Conn_Host" xml:space="preserve"><value>主机地址</value></data>
+  <data name="Conn_Port" xml:space="preserve"><value>端口</value></data>
+  <data name="Conn_SerialPort" xml:space="preserve"><value>串口</value></data>
+  <data name="Conn_BaudRate" xml:space="preserve"><value>波特率</value></data>
+  <data name="Conn_Parity" xml:space="preserve"><value>校验位</value></data>
+  <data name="Conn_StopBits" xml:space="preserve"><value>停止位</value></data>
+  <data name="Conn_Timeout" xml:space="preserve"><value>超时（毫秒）</value></data>
+
+  <data name="RW_Panel" xml:space="preserve"><value>手动读写</value></data>
+  <data name="RW_FunctionCode" xml:space="preserve"><value>功能码</value></data>
+  <data name="RW_SlaveId" xml:space="preserve"><value>从站号</value></data>
+  <data name="RW_StartAddress" xml:space="preserve"><value>起始地址</value></data>
+  <data name="RW_Count" xml:space="preserve"><value>数量</value></data>
+  <data name="RW_WriteValues" xml:space="preserve"><value>写值（逗号分隔）</value></data>
+  <data name="RW_Read" xml:space="preserve"><value>读取</value></data>
+  <data name="RW_Write" xml:space="preserve"><value>写入</value></data>
+  <data name="RW_ColAddress" xml:space="preserve"><value>地址</value></data>
+  <data name="RW_ColValue" xml:space="preserve"><value>值</value></data>
+  <data name="RW_ColHex" xml:space="preserve"><value>十六进制</value></data>
+
+  <data name="Poll_Panel" xml:space="preserve"><value>轮询监视</value></data>
+  <data name="Poll_Start" xml:space="preserve"><value>启动轮询</value></data>
+  <data name="Poll_Stop" xml:space="preserve"><value>停止轮询</value></data>
+  <data name="Poll_Interval" xml:space="preserve"><value>周期（毫秒）</value></data>
+  <data name="Poll_NotStarted" xml:space="preserve"><value>未启动</value></data>
+  <data name="Poll_Started" xml:space="preserve"><value>轮询已启动</value></data>
+  <data name="Poll_Stopped" xml:space="preserve"><value>轮询已停止</value></data>
+  <data name="Poll_NeedConnection" xml:space="preserve"><value>请先建立连接</value></data>
+  <data name="Poll_InvalidParams" xml:space="preserve"><value>轮询参数无效</value></data>
+  <data name="Poll_Error" xml:space="preserve"><value>轮询异常：{0}</value></data>
+  <data name="Poll_LastRun" xml:space="preserve"><value>最近轮询 {0}，耗时 {1:0}ms</value></data>
+  <data name="Poll_TabCoils" xml:space="preserve"><value>线圈 (01)</value></data>
+  <data name="Poll_TabDiscrete" xml:space="preserve"><value>离散输入 (02)</value></data>
+  <data name="Poll_TabHolding" xml:space="preserve"><value>保持寄存器 (03)</value></data>
+  <data name="Poll_TabInput" xml:space="preserve"><value>输入寄存器 (04)</value></data>
+
+  <data name="Sim_Port" xml:space="preserve"><value>端口</value></data>
+  <data name="Sim_Start" xml:space="preserve"><value>启动</value></data>
+  <data name="Sim_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Sim_NotStarted" xml:space="preserve"><value>未启动</value></data>
+  <data name="Sim_Running" xml:space="preserve"><value>运行中 127.0.0.1:{0}（单元 1）</value></data>
+  <data name="Sim_StartFailed" xml:space="preserve"><value>启动失败：{0}</value></data>
+  <data name="Sim_InvalidPort" xml:space="preserve"><value>端口无效</value></data>
+  <data name="Sim_RegisterHint" xml:space="preserve"><value>保持寄存器（地址 0-49，直接编辑即写入模拟器；运行中每 500ms 刷新对方写入）</value></data>
+  <data name="Sim_ColAddress" xml:space="preserve"><value>地址</value></data>
+  <data name="Sim_ColValue" xml:space="preserve"><value>值</value></data>
+
+  <data name="Status_NotConnected" xml:space="preserve"><value>未连接</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>连接中…</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>已连接（{0}）</value></data>
+  <data name="Status_ConnectFailed" xml:space="preserve"><value>连接失败：{0}</value></data>
+  <data name="Status_InvalidParams" xml:space="preserve"><value>参数无效：端口 / 波特率 / 超时必须为数字</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>就绪</value></data>
+  <data name="Status_ReadRunning" xml:space="preserve"><value>读取中…</value></data>
+  <data name="Status_ReadSuccess" xml:space="preserve"><value>读取成功：{0} 项</value></data>
+  <data name="Status_ReadFailed" xml:space="preserve"><value>读取失败：{0}</value></data>
+  <data name="Status_WriteRunning" xml:space="preserve"><value>写入中…</value></data>
+  <data name="Status_WriteSuccess" xml:space="preserve"><value>写入成功：{0} 项</value></data>
+  <data name="Status_WriteFailed" xml:space="preserve"><value>写入失败：{0}</value></data>
+  <data name="Status_WriteValuesInvalid" xml:space="preserve"><value>写值无效：应为逗号分隔的数字</value></data>
+  <data name="Status_ParseInvalid" xml:space="preserve"><value>参数无效：从站号 / 地址 / 数量必须为有效数字</value></data>
+  <data name="Status_Refreshed" xml:space="preserve"><value>最近轮询 {0}，耗时 {1:0}ms</value></data>
+  <data name="Error_NotConnected" xml:space="preserve"><value>未建立连接，请先连接</value></data>
+</root>

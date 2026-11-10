@@ -8,7 +8,13 @@
   </PropertyGroup>
   
   <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
   </ItemGroup>
 
   <ItemGroup>
@@ -27,9 +33,14 @@
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
   <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\\DevicePoller.Core\\DevicePoller.Core.csproj" />
   </ItemGroup>
 </Project>
+
+
 
 
 

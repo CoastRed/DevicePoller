@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Localization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -52,7 +53,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
     private string writeValues = "1, 2, 3";
 
     [ObservableProperty]
-    private string statusText = "就绪";
+    private string statusText = Strings.Get("Status_Ready");
 
     /// <summary>当前功能码是否支持写入</summary>
     public bool IsWriteTarget => FunctionCode is ModbusFunctionCode.WriteCoils or ModbusFunctionCode.WriteHoldingRegisters;
@@ -69,7 +70,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
         await gate.WaitAsync();
         try
         {
-            StatusText = "读取中…";
+            StatusText = Strings.Get("Status_ReadRunning");
             var rows = await Task.Run(() => ExecuteRead(slaveIdValue, start, count));
             Results.Clear();
             foreach (var row in rows)
@@ -77,11 +78,11 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
                 Results.Add(row);
             }
 
-            StatusText = $"读取成功：{rows.Length} 项";
+            StatusText = Strings.Format("Status_ReadSuccess", rows.Length);
         }
         catch (Exception ex)
         {
-            StatusText = "读取失败：" + ex.Message;
+            StatusText = Strings.Format("Status_ReadFailed", ex.Message);
         }
         finally
         {
@@ -100,20 +101,20 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
 
         if (!TryParseValues(WriteValues, out var values))
         {
-            StatusText = "写值无效：应为逗号分隔的数字";
+            StatusText = Strings.Get("Status_WriteValuesInvalid");
             return;
         }
 
         await gate.WaitAsync();
         try
         {
-            StatusText = "写入中…";
+            StatusText = Strings.Get("Status_WriteRunning");
             await Task.Run(() => ExecuteWrite(slaveIdValue, start, values));
-            StatusText = $"写入成功：{values.Length} 项";
+            StatusText = Strings.Format("Status_WriteSuccess", values.Length);
         }
         catch (Exception ex)
         {
-            StatusText = "写入失败：" + ex.Message;
+            StatusText = Strings.Format("Status_WriteFailed", ex.Message);
         }
         finally
         {
@@ -125,7 +126,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
         => OnPropertyChanged(nameof(IsWriteTarget));
 
     private IProtocolClient ClientOrThrow()
-        => clientProvider() ?? throw new InvalidOperationException("未建立连接，请先连接");
+        => clientProvider() ?? throw new InvalidOperationException(Strings.Get("Error_NotConnected"));
 
     private RegisterRow[] ExecuteRead(byte slaveIdValue, ushort start, ushort count)
     {
@@ -177,7 +178,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
             || !ushort.TryParse(StartAddress, out start)
             || !ushort.TryParse(Count, out count))
         {
-            StatusText = "参数无效：从站号 / 地址 / 数量必须为有效数字";
+            StatusText = Strings.Get("Status_ParseInvalid");
             return false;
         }
 
@@ -232,6 +233,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
         gate.Dispose();
     }
 }
+
 
 
 
