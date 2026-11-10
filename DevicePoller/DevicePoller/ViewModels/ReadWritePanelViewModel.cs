@@ -1,32 +1,11 @@
 using System.Collections.ObjectModel;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Modbus;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace DevicePoller.ViewModels;
-
-/// <summary>Modbus 功能码（读四区 + 写两区）</summary>
-public enum ModbusFunctionCode
-{
-    /// <summary>01 读线圈</summary>
-    ReadCoils,
-
-    /// <summary>02 读离散输入</summary>
-    ReadDiscreteInputs,
-
-    /// <summary>03 读保持寄存器</summary>
-    ReadHoldingRegisters,
-
-    /// <summary>04 读输入寄存器</summary>
-    ReadInputRegisters,
-
-    /// <summary>05/15 写线圈</summary>
-    WriteCoils,
-
-    /// <summary>06/16 写保持寄存器</summary>
-    WriteHoldingRegisters,
-}
 
 /// <summary>结果表格行</summary>
 public sealed record RegisterRow(int Address, string Value, string Hex);
@@ -253,5 +232,7 @@ public sealed partial class ReadWritePanelViewModel : ViewModelBase, IDisposable
         gate.Dispose();
     }
 }
+
+
 
 

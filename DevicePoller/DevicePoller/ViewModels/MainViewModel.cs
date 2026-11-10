@@ -1,22 +1,47 @@
 using System.Collections.ObjectModel;
-using DevicePoller.Core.Abstractions;
-using DevicePoller.Core.Modbus;
-
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Modbus;
+using DevicePoller.Services;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>主界面：连接列表与选中连接的工作区</summary>
+/// <summary>主界面：连接列表、从站模拟器、工程与日志管理</summary>
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly IProtocolClientFactory factory;
+    /// <summary>工程文件路径（工作目录）</summary>
+    public const string ProjectPath = "DevicePoller.project.json";
 
-    public MainViewModel(IProtocolClientFactory factory)
+    private readonly IProtocolClientFactory factory;
+    private readonly LoggingController loggingController;
+
+    public MainViewModel(IProtocolClientFactory factory, LoggingController loggingController, PollerProject project)
     {
         this.factory = factory;
-        // 首个默认连接：可直接连接内置模拟从站（127.0.0.1:1502）
-        Connections.Add(new ConnectionViewModel(factory, "连接 1", new ModbusConnectionSettings()));
+        this.loggingController = loggingController;
+        logLevel = project.Log.MinimumLevel;
+
+        foreach (var config in project.Connections)
+        {
+            var connection = new ConnectionViewModel(factory, config.Name, config.Settings);
+            if (config.Polling is not null)
+            {
+                connection.ApplyPollingConfig(config.Polling);
+            }
+
+            Connections.Add(connection);
+        }
+
+        if (Connections.Count == 0)
+        {
+            // 默认连接指向本机 1502 端口，可连内置模拟从站
+            Connections.Add(new ConnectionViewModel(factory, "连接 1", new ModbusConnectionSettings()));
+        }
+
+        SelectedConnection = Connections[0];
     }
 
     /// <summary>全部连接会话</summary>
@@ -30,15 +55,23 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>是否存在选中连接（控制工作区显隐）</summary>
     public bool HasSelectedConnection => SelectedConnection is not null;
 
-    partial void OnSelectedConnectionChanged(ConnectionViewModel? value)
-    {
-        foreach (var connection in Connections)
-        {
-            connection.IsSelected = ReferenceEquals(connection, value);
-        }
-    }
+    /// <summary>从站模拟器</summary>
+    public SlaveSimulatorViewModel Simulator { get; } = new();
 
-    /// <summary>新建连接（默认参数指向本机 1502 端口，可连内置模拟从站）</summary>
+    [ObservableProperty]
+    private string logLevel;
+
+    /// <summary>工程保存状态提示</summary>
+    [ObservableProperty]
+    private string projectStatusText = "工程未保存";
+
+    /// <summary>ComboBox 选项：日志等级</summary>
+    public static string[] LogLevelOptions { get; } = LoggingController.LevelOptions;
+
+    partial void OnLogLevelChanged(string value)
+        => loggingController.Apply(value);
+
+    /// <summary>新建连接（默认参数指向本机 1502 端口）</summary>
     [RelayCommand]
     private void AddConnection()
     {
@@ -64,5 +97,28 @@ public partial class MainViewModel : ViewModelBase
             SelectedConnection = Connections.Count > 0 ? Connections[^1] : null;
         }
     }
-}
 
+    /// <summary>保存工程（连接、轮询、日志等级）</summary>
+    [RelayCommand]
+    private void SaveProject()
+    {
+        var project = new PollerProject
+        {
+            Log = { MinimumLevel = LogLevel },
+            Connections = Connections
+                .Select(c => new ConnectionConfig
+                {
+                    Name = c.Name,
+                    Settings = c.BuildSettings(),
+                    Polling = c.ExportPollingConfig(),
+                })
+                .ToList(),
+        };
+        PollerProjectStore.Save(project, ProjectPath);
+        ProjectStatusText = "工程已保存 " + DateTime.Now.ToString("HH:mm:ss");
+    }
+
+    /// <summary>从工程文件加载（App 启动时调用）</summary>
+    public static PollerProject LoadProjectOrDefault()
+        => File.Exists(ProjectPath) ? PollerProjectStore.Load(ProjectPath) : new PollerProject();
+}

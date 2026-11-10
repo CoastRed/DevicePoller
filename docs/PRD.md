@@ -279,5 +279,7 @@ UI(Views) ⇄ ViewModel(CommunityToolkit) ⇄ Core 服务(IProtocolClient/轮询
 |------|------|------|
 | 2026-11-10 | v0.1 | 基于需求共识会议（12 轮决策）建立初始 PRD；记录现有解决方案结构（Avalonia 模板五端工程） |
 | 2026-11-10 | v0.2 | M1 交付：Core 通讯层（IProtocolClient/FluentModbus 封装，8 项回环测试通过）；M2 交付：连接管理 + 手动读写 UI（DI 接入、Debug 内置模拟从站）；接口定为同步语义并经 DLL 反射核实 FluentModbus 5.3.2 API |
+| 2026-11-10 | v0.3 | M3 交付：轮询引擎（PeriodicTimer + 四区快照）、轮询监视四区 Tab、Serilog 滚动文件日志 + LoggingLevelSwitch 界面动态等级、工程 JSON 存取（连接/轮询/日志等级持久化，退出自动保存）、从站模拟器正式化（Core 封装 + 独立模式页 + 500ms 刷新的可编辑寄存器表）；9 项测试通过 |
+
 
 

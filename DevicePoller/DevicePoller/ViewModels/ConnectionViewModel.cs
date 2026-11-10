@@ -1,17 +1,20 @@
-using DevicePoller.Core.Abstractions;
-using DevicePoller.Core.Modbus;
-
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>单个连接会话：参数编辑、连接控制、手动读写</summary>
+/// <summary>单个连接会话：参数编辑、连接控制、手动读写、轮询监视</summary>
 public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 {
     private readonly IProtocolClientFactory factory;
     private readonly SemaphoreSlim gate = new(1, 1);
     private IProtocolClient? client;
+    private PollingJob? pollingJob;
 
     public ConnectionViewModel(IProtocolClientFactory factory, string connectionName, ModbusConnectionSettings settings)
     {
@@ -70,6 +73,36 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string statusText = "未连接";
 
+    /// <summary>轮询监视：线圈区</summary>
+    public ObservableCollection<RegisterRow> MonitorCoils { get; } = [];
+
+    /// <summary>轮询监视：离散输入区</summary>
+    public ObservableCollection<RegisterRow> MonitorDiscrete { get; } = [];
+
+    /// <summary>轮询监视：保持寄存器区</summary>
+    public ObservableCollection<RegisterRow> MonitorHolding { get; } = [];
+
+    /// <summary>轮询监视：输入寄存器区</summary>
+    public ObservableCollection<RegisterRow> MonitorInput { get; } = [];
+
+    [ObservableProperty]
+    private ModbusFunctionCode pollingFunctionCode = ModbusFunctionCode.ReadHoldingRegisters;
+
+    [ObservableProperty]
+    private string pollingStartAddress = "0";
+
+    [ObservableProperty]
+    private string pollingCount = "10";
+
+    [ObservableProperty]
+    private string pollingInterval = "500";
+
+    [ObservableProperty]
+    private bool isPolling;
+
+    [ObservableProperty]
+    private string pollStatusText = "未启动";
+
     /// <summary>ComboBox 选项：传输类型</summary>
     public static ModbusTransport[] TransportOptions { get; } = [ModbusTransport.Tcp, ModbusTransport.Rtu];
 
@@ -78,6 +111,15 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     /// <summary>ComboBox 选项：停止位</summary>
     public static SerialStopBits[] StopBitsOptions { get; } = [SerialStopBits.One, SerialStopBits.Two];
+
+    /// <summary>ComboBox 选项：轮询功能码（仅四个读功能码）</summary>
+    public static ModbusFunctionCode[] PollingOptions { get; } =
+    [
+        ModbusFunctionCode.ReadCoils,
+        ModbusFunctionCode.ReadDiscreteInputs,
+        ModbusFunctionCode.ReadHoldingRegisters,
+        ModbusFunctionCode.ReadInputRegisters,
+    ];
 
     /// <summary>TCP 参数区显隐</summary>
     public bool IsTcp => Transport == ModbusTransport.Tcp;
@@ -123,6 +165,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         await gate.WaitAsync();
         try
         {
+            StopPollingCore();
             await Task.Run(DisconnectCore);
             IsConnected = false;
             StatusText = "未连接";
@@ -133,6 +176,87 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         }
     }
 
+    [RelayCommand]
+    private void StartPolling()
+    {
+        if (!IsConnected)
+        {
+            PollStatusText = "请先建立连接";
+            return;
+        }
+
+        if (client is null || !int.TryParse(PollingStartAddress, out var start)
+            || !int.TryParse(PollingCount, out var count) || !int.TryParse(PollingInterval, out var interval))
+        {
+            PollStatusText = "轮询参数无效";
+            return;
+        }
+
+        var config = new PollingConfig
+        {
+            FunctionCode = PollingFunctionCode,
+            StartAddress = (ushort)start,
+            Count = (ushort)count,
+            IntervalMs = interval,
+        };
+        pollingJob = new PollingJob(client, config, ResolveSlaveId(), HandlePollingSnapshot);
+        pollingJob.Start();
+        IsPolling = true;
+        PollStatusText = "轮询已启动";
+    }
+
+    [RelayCommand]
+    private void StopPolling()
+    {
+        StopPollingCore();
+        PollStatusText = "轮询已停止";
+    }
+
+    private void StopPollingCore()
+    {
+        pollingJob?.Stop();
+        pollingJob?.Dispose();
+        pollingJob = null;
+        IsPolling = false;
+    }
+
+    // 轮询回调在后台线程触发，集合更新调度回 UI 线程
+    private void HandlePollingSnapshot(PollingSnapshot snapshot)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (snapshot.Error is not null)
+            {
+                PollStatusText = $"轮询异常：{snapshot.Error}";
+                return;
+            }
+
+            ObservableCollection<RegisterRow> target = PollingFunctionCode switch
+            {
+                ModbusFunctionCode.ReadCoils => MonitorCoils,
+                ModbusFunctionCode.ReadDiscreteInputs => MonitorDiscrete,
+                ModbusFunctionCode.ReadInputRegisters => MonitorInput,
+                _ => MonitorHolding,
+            };
+
+            target.Clear();
+            for (var i = 0; i < snapshot.Registers.Length; i++)
+            {
+                target.Add(new RegisterRow(snapshot.StartAddress + i, snapshot.Registers[i].ToString(), "0x" + snapshot.Registers[i].ToString("X4")));
+            }
+
+            for (var i = 0; i < snapshot.Coils.Length; i++)
+            {
+                target.Add(new RegisterRow(snapshot.StartAddress + i, snapshot.Coils[i] ? "True" : "False", string.Empty));
+            }
+
+            PollStatusText = $"最近轮询 {snapshot.Timestamp:HH:mm:ss.fff}，耗时 {snapshot.ElapsedMilliseconds:0}ms";
+        });
+    }
+
+    private byte ResolveSlaveId()
+        => byte.TryParse(ReadWrite.SlaveId, out var slaveId) ? slaveId : (byte)1;
+
     private void DisconnectCore()
     {
         client?.Disconnect();
@@ -140,7 +264,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         client = null;
     }
 
-    private bool TryBuildSettings(out ModbusConnectionSettings settings)
+    internal bool TryBuildSettings(out ModbusConnectionSettings settings)
     {
         if (!int.TryParse(Port, out var portValue) || !int.TryParse(BaudRate, out var baudValue)
             || !int.TryParse(TimeoutMilliseconds, out var timeoutValue))
@@ -164,16 +288,50 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         return true;
     }
 
+        /// <summary>按当前 UI 参数构建连接设置（供工程导出）</summary>
+    public ModbusConnectionSettings BuildSettings()
+        => TryBuildSettings(out var settings) ? settings : new ModbusConnectionSettings();
+
+    /// <summary>导出轮询配置（null 表示 UI 未启用轮询）</summary>
+    public PollingConfig? ExportPollingConfig()
+    {
+        if (!IsPolling && !int.TryParse(PollingStartAddress, out _))
+        {
+            return null;
+        }
+
+        if (!int.TryParse(PollingStartAddress, out var start) || !int.TryParse(PollingCount, out var count)
+            || !int.TryParse(PollingInterval, out var interval))
+        {
+            return null;
+        }
+
+        return new PollingConfig
+        {
+            FunctionCode = PollingFunctionCode,
+            StartAddress = (ushort)start,
+            Count = (ushort)count,
+            IntervalMs = interval,
+        };
+    }
+
+    /// <summary>从工程配置恢复轮询参数（不自动启动）</summary>
+    public void ApplyPollingConfig(PollingConfig config)
+    {
+        PollingFunctionCode = config.FunctionCode;
+        PollingStartAddress = config.StartAddress.ToString();
+        PollingCount = config.Count.ToString();
+        PollingInterval = config.IntervalMs.ToString();
+    }
 
     public void Dispose()
     {
+        StopPollingCore();
         DisconnectCore();
         ReadWrite.Dispose();
         gate.Dispose();
     }
 }
-
-
 
 
 
