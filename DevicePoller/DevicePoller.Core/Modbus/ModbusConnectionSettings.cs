@@ -1,0 +1,64 @@
+namespace DevicePoller.Core.Modbus;
+
+/// <summary>Modbus 传输类型</summary>
+public enum ModbusTransport
+{
+    /// <summary>Modbus TCP</summary>
+    Tcp,
+
+    /// <summary>Modbus RTU（串口）</summary>
+    Rtu,
+}
+
+/// <summary>串口校验位</summary>
+public enum SerialParity
+{
+    /// <summary>无校验</summary>
+    None,
+
+    /// <summary>偶校验</summary>
+    Even,
+
+    /// <summary>奇校验</summary>
+    Odd,
+}
+
+/// <summary>串口停止位</summary>
+public enum SerialStopBits
+{
+    /// <summary>1 位</summary>
+    One,
+
+    /// <summary>2 位</summary>
+    Two,
+}
+
+/// <summary>Modbus 连接参数（TCP 与 RTU 共用一份，按 Transport 取用）</summary>
+public sealed record ModbusConnectionSettings
+{
+    /// <summary>传输类型，默认 TCP</summary>
+    public ModbusTransport Transport { get; init; } = ModbusTransport.Tcp;
+
+    /// <summary>TCP：主机地址</summary>
+    public string Host { get; init; } = "127.0.0.1";
+
+    /// <summary>TCP：端口（Modbus 标准端口 502）</summary>
+    public int Port { get; init; } = 502;
+
+    /// <summary>RTU：串口名（Windows 为 COMx，Linux 为 /dev/ttySx 等）</summary>
+    public string PortName { get; init; } = "COM1";
+
+    /// <summary>RTU：波特率</summary>
+    public int BaudRate { get; init; } = 9600;
+
+    /// <summary>RTU：校验位</summary>
+    public SerialParity Parity { get; init; } = SerialParity.None;
+
+    /// <summary>RTU：停止位</summary>
+    public SerialStopBits StopBits { get; init; } = SerialStopBits.One;
+
+
+    /// <summary>读写超时（毫秒）</summary>
+    public int TimeoutMilliseconds { get; init; } = 1000;
+}
+
