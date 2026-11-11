@@ -103,6 +103,13 @@
   <data name="Dialog_Confirm" xml:space="preserve"><value>OK</value></data>
   <data name="Dialog_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Dialog_NameRequired" xml:space="preserve"><value>Name is required</value></data>
+  <data name="FC_ReadCoils" xml:space="preserve"><value>01 Read Coils</value></data>
+  <data name="FC_ReadDiscreteInputs" xml:space="preserve"><value>02 Read Discrete Inputs</value></data>
+  <data name="FC_ReadHoldingRegisters" xml:space="preserve"><value>03 Read Holding Registers</value></data>
+  <data name="FC_ReadInputRegisters" xml:space="preserve"><value>04 Read Input Registers</value></data>
+  <data name="FC_WriteCoils" xml:space="preserve"><value>05/15 Write Coils</value></data>
+  <data name="FC_WriteHoldingRegisters" xml:space="preserve"><value>06/16 Write Holding Registers</value></data>
 </root>
+
 
 

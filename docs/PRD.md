@@ -286,7 +286,10 @@ UI(Views) ⇄ ViewModel(CommunityToolkit) ⇄ Core 服务(IProtocolClient/轮询
 | 2026-11-11 | v0.7 | 汉堡按钮移至内容区顶部（折叠后仍可展开，旁显页面标题）；移除保存工程按钮，新建/删除连接与日志等级变更自动保存工程（状态栏保留保存状态反馈） |
 | 2026-11-11 | v0.8 | 新建连接改为模态对话框（名称/传输/地址/端口/超时；地址空默认 127.0.0.1、传输默认 TCP、端口默认 502、超时默认 1s）；ConnectionView 连接参数改为只读展示（创建后不可修改）；新增 IDialogService 桌面对话框服务 |
 | 2026-11-11 | v0.9 | 新建连接对话框表单重构：共享 Grid 统一标签列（120）与输入列（260），输入框与选择框严格对齐；窗口高度自适应（SizeToContent=Height），TCP/RTU 切换无空隙 |
+| 2026-11-11 | v1.0 | 功能码下拉显示本地化名称（01 读线圈 / 03 读保持寄存器 / 06/16 写保持寄存器 等六项，中英资源齐备）；新增 FunctionCodeDisplayConverter 与三处 ComboBox ItemTemplate |
 | 2026-11-11 | v0.9 | 读写拆分为独立操作（读取区/写入区各自功能码、从站号、参数与命令，共享连接级并发门）；传输类型显示完整名称（Modbus Tcp / Modbus Rtu，Core 新增 ModbusTransportDisplay） |
+| 2026-11-11 | v1.0 | 功能码下拉显示本地化名称（01 读线圈 / 03 读保持寄存器 / 06/16 写保持寄存器 等六项，中英资源齐备）；新增 FunctionCodeDisplayConverter 与三处 ComboBox ItemTemplate |
+
 
 
 

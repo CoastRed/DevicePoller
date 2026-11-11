@@ -92,7 +92,13 @@
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:L Key=RW_FunctionCode}" FontSize="11" Opacity="0.6" />
                             <ComboBox ItemsSource="{x:Static vm:ReadPanelViewModel.ReadOptions}"
-                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch" />
+                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch">
+<ComboBox.ItemTemplate>
+    <DataTemplate>
+        <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}}" />
+    </DataTemplate>
+</ComboBox.ItemTemplate>
+                                      </ComboBox>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="2">
                             <TextBlock Text="{loc:L Key=RW_SlaveId}" FontSize="11" Opacity="0.6" />
@@ -140,7 +146,13 @@
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:L Key=RW_FunctionCode}" FontSize="11" Opacity="0.6" />
                             <ComboBox ItemsSource="{x:Static vm:WritePanelViewModel.WriteOptions}"
-                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch" />
+                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch">
+<ComboBox.ItemTemplate>
+    <DataTemplate>
+        <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}}" />
+    </DataTemplate>
+</ComboBox.ItemTemplate>
+                                      </ComboBox>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="2">
                             <TextBlock Text="{loc:L Key=RW_SlaveId}" FontSize="11" Opacity="0.6" />
@@ -175,7 +187,13 @@
                 <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
                     <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" Opacity="0.6" VerticalAlignment="Center" />
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
-                              SelectedItem="{Binding PollingFunctionCode}" Width="180" />
+                              SelectedItem="{Binding PollingFunctionCode}" Width="180">
+<ComboBox.ItemTemplate>
+    <DataTemplate>
+        <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}}" />
+    </DataTemplate>
+</ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Grid.Column="2" Text="{loc:L Key=RW_StartAddress}" Opacity="0.6" VerticalAlignment="Center" />
                     <TextBox Grid.Column="3" Text="{Binding PollingStartAddress}" Width="90" />
                     <TextBlock Grid.Column="4" Text="{loc:L Key=RW_Count}" Opacity="0.6" VerticalAlignment="Center" />
@@ -239,6 +257,9 @@
         </Border>
     </Grid>
 </UserControl>
+
+
+
 
 
 
