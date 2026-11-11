@@ -89,17 +89,8 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     /// <summary>写入面板</summary>
     public WritePanelViewModel Write { get; }
 
-    /// <summary>轮询监视：线圈区</summary>
-    public ObservableCollection<RegisterRow> MonitorCoils { get; } = [];
-
-    /// <summary>轮询监视：离散输入区</summary>
-    public ObservableCollection<RegisterRow> MonitorDiscrete { get; } = [];
-
-    /// <summary>轮询监视：保持寄存器区</summary>
-    public ObservableCollection<RegisterRow> MonitorHolding { get; } = [];
-
-    /// <summary>轮询监视：输入寄存器区</summary>
-    public ObservableCollection<RegisterRow> MonitorInput { get; } = [];
+    /// <summary>轮询监视结果（含区类型列）</summary>
+    public ObservableCollection<MonitorRow> MonitorResults { get; } = [];
 
     [ObservableProperty]
     private ModbusFunctionCode pollingFunctionCode = ModbusFunctionCode.ReadHoldingRegisters;
@@ -115,6 +106,9 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private bool isPolling;
+
+    /// <summary>轮询作业启动时锁定的区类型名（避免运行中改下拉导致区名错位）</summary>
+    private string? pollingAreaText;
 
     [ObservableProperty]
     private string pollStatusText = "未启动";
@@ -215,6 +209,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             Count = (ushort)count,
             IntervalMs = interval,
         };
+        pollingAreaText = PollingAreaText();
         pollingJob = new PollingJob(client, config, ResolveSlaveId(), HandlePollingSnapshot);
         pollingJob.Start();
         IsPolling = true;
@@ -247,28 +242,30 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
                 return;
             }
 
-            ObservableCollection<RegisterRow> target = PollingFunctionCode switch
-            {
-                ModbusFunctionCode.ReadCoils => MonitorCoils,
-                ModbusFunctionCode.ReadDiscreteInputs => MonitorDiscrete,
-                ModbusFunctionCode.ReadInputRegisters => MonitorInput,
-                _ => MonitorHolding,
-            };
-
-            target.Clear();
+            var areaText = pollingAreaText ?? Strings.Get("Poll_TabHolding");
+            MonitorResults.Clear();
             for (var i = 0; i < snapshot.Registers.Length; i++)
             {
-                target.Add(new RegisterRow(snapshot.StartAddress + i, snapshot.Registers[i].ToString(), "0x" + snapshot.Registers[i].ToString("X4")));
+                MonitorResults.Add(new MonitorRow(areaText, snapshot.StartAddress + i, snapshot.Registers[i].ToString(), "0x" + snapshot.Registers[i].ToString("X4")));
             }
 
             for (var i = 0; i < snapshot.Coils.Length; i++)
             {
-                target.Add(new RegisterRow(snapshot.StartAddress + i, snapshot.Coils[i] ? "True" : "False", string.Empty));
+                MonitorResults.Add(new MonitorRow(areaText, snapshot.StartAddress + i, snapshot.Coils[i] ? "True" : "False", string.Empty));
             }
 
             PollStatusText = Strings.Format("Status_Refreshed", snapshot.Timestamp.ToString("HH:mm:ss.fff"), snapshot.ElapsedMilliseconds);
         });
     }
+
+    /// <summary>轮询功能码对应的区类型名</summary>
+    private string PollingAreaText() => PollingFunctionCode switch
+    {
+        ModbusFunctionCode.ReadCoils => Strings.Get("Poll_TabCoils"),
+        ModbusFunctionCode.ReadDiscreteInputs => Strings.Get("Poll_TabDiscrete"),
+        ModbusFunctionCode.ReadInputRegisters => Strings.Get("Poll_TabInput"),
+        _ => Strings.Get("Poll_TabHolding"),
+    };
 
     private byte ResolveSlaveId()
         => Read.ResolveSlaveId();
@@ -349,6 +346,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         gate.Dispose();
     }
 }
+
 
 
 

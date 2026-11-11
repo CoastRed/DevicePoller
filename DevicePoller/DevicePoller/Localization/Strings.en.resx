@@ -109,7 +109,9 @@
   <data name="FC_ReadInputRegisters" xml:space="preserve"><value>04 Read Input Registers</value></data>
   <data name="FC_WriteCoils" xml:space="preserve"><value>05/15 Write Coils</value></data>
   <data name="FC_WriteHoldingRegisters" xml:space="preserve"><value>06/16 Write Holding Registers</value></data>
+  <data name="Poll_Area" xml:space="preserve"><value>Area</value></data>
 </root>
+
 
 
 

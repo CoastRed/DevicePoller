@@ -109,7 +109,9 @@
   <data name="FC_ReadInputRegisters" xml:space="preserve"><value>04 读输入寄存器</value></data>
   <data name="FC_WriteCoils" xml:space="preserve"><value>05/15 写线圈</value></data>
   <data name="FC_WriteHoldingRegisters" xml:space="preserve"><value>06/16 写保持寄存器</value></data>
+  <data name="Poll_Area" xml:space="preserve"><value>区类型</value></data>
 </root>
+
 
 
 

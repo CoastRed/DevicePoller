@@ -5,6 +5,9 @@ namespace DevicePoller.ViewModels;
 /// <summary>结果表格行</summary>
 public sealed record RegisterRow(int Address, string Value, string Hex);
 
+/// <summary>轮询监视行（含区类型列）</summary>
+public sealed record MonitorRow(string Area, int Address, string Value, string Hex);
+
 /// <summary>读写面板共享解析与行构造</summary>
 internal static class RegisterPanelParse
 {
@@ -70,3 +73,4 @@ internal static class RegisterPanelParse
         return rows;
     }
 }
+

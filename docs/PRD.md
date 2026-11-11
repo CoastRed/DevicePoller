@@ -288,9 +288,12 @@ UI(Views) ⇄ ViewModel(CommunityToolkit) ⇄ Core 服务(IProtocolClient/轮询
 | 2026-11-11 | v0.9 | 新建连接对话框表单重构：共享 Grid 统一标签列（120）与输入列（260），输入框与选择框严格对齐；窗口高度自适应（SizeToContent=Height），TCP/RTU 切换无空隙 |
 | 2026-11-11 | v1.0 | 功能码下拉显示本地化名称（01 读线圈 / 03 读保持寄存器 / 06/16 写保持寄存器 等六项，中英资源齐备）；新增 FunctionCodeDisplayConverter 与三处 ComboBox ItemTemplate |
 | 2026-11-11 | v1.1 | 修复 DataGrid 数据不显示：App 缺少 DataGrid 主题样式（Avalonia 11 起 DataGrid 样式拆分至独立包），App.axaml 补 StyleInclude（avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml）；影响轮询监视四区表格与手动读取结果表 |
+| 2026-11-11 | v1.2 | 轮询监视重构：移除四区 Tab，结果统一单表格显示并新增区类型列（线圈/离散输入/保持寄存器/输入寄存器，随轮询功能码锁定）；各区域高度固定（读取表 240、轮询表 260，行多内部滚动）；页级 ScrollViewer 兜底；轮询状态行与按钮分行消除重叠 |
 | 2026-11-11 | v0.9 | 读写拆分为独立操作（读取区/写入区各自功能码、从站号、参数与命令，共享连接级并发门）；传输类型显示完整名称（Modbus Tcp / Modbus Rtu，Core 新增 ModbusTransportDisplay） |
 | 2026-11-11 | v1.0 | 功能码下拉显示本地化名称（01 读线圈 / 03 读保持寄存器 / 06/16 写保持寄存器 等六项，中英资源齐备）；新增 FunctionCodeDisplayConverter 与三处 ComboBox ItemTemplate |
 | 2026-11-11 | v1.1 | 修复 DataGrid 数据不显示：App 缺少 DataGrid 主题样式（Avalonia 11 起 DataGrid 样式拆分至独立包），App.axaml 补 StyleInclude（avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml）；影响轮询监视四区表格与手动读取结果表 |
+| 2026-11-11 | v1.2 | 轮询监视重构：移除四区 Tab，结果统一单表格显示并新增区类型列（线圈/离散输入/保持寄存器/输入寄存器，随轮询功能码锁定）；各区域高度固定（读取表 240、轮询表 260，行多内部滚动）；页级 ScrollViewer 兜底；轮询状态行与按钮分行消除重叠 |
+
 
 
 
