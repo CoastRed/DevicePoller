@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-
 namespace DevicePoller.ViewModels;
 
 /// <summary>结果表格行</summary>
