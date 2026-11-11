@@ -4,14 +4,14 @@
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="820"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="860"
              x:Class="DevicePoller.Views.ConnectionView"
              x:DataType="vm:ConnectionViewModel">
 
-    <!-- 上：标题/参数卡固定高；下：读写区与轮询区等比分割（*/*），表格弹性自适应 -->
-    <Grid RowDefinitions="Auto,Auto,*,*" RowSpacing="12" Margin="16,12,16,12">
 
-        <!-- 标题条 -->
+    <Grid RowDefinitions="Auto,Auto,*,*" RowSpacing="12" Margin="16,12,16,8">
+
+        <!-- 标题条：名称 + 状态 + 连接控制 -->
         <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
             <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
             <Ellipse Grid.Column="1" Width="10" Height="10" Fill="{Binding StatusBrush}" Margin="12,0,4,0" VerticalAlignment="Center" />
@@ -25,10 +25,11 @@
         </Grid>
 
         <!-- 连接参数卡（只读信息条） -->
-        <Border Grid.Row="1" CornerRadius="8" Padding="12,8"
+        <Border Grid.Row="1" CornerRadius="8" ClipToBounds="True" Padding="12,8"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
             <StackPanel>
+                <!-- TCP 参数 -->
                 <StackPanel Orientation="Horizontal" Spacing="24" IsVisible="{Binding IsTcp}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{loc:L Key=Conn_Transport}" Opacity="0.6" VerticalAlignment="Center" />
@@ -48,6 +49,7 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- RTU 参数 -->
                 <StackPanel Orientation="Horizontal" Spacing="24" IsVisible="{Binding IsRtu}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{loc:L Key=Conn_Transport}" Opacity="0.6" VerticalAlignment="Center" />
@@ -77,14 +79,14 @@
             </StackPanel>
         </Border>
 
-        <!-- 读取 / 写入双卡片（等比区一） -->
+        <!-- 读取 / 写入双卡片 -->
         <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12">
 
-            <!-- 读取卡 -->
-            <Border Grid.Column="0" CornerRadius="8" Padding="12" DataContext="{Binding Read}"
+            <!-- 读取卡（DataGrid 高度固定，行多时内部滚动） -->
+            <Border Grid.Column="0" CornerRadius="8" ClipToBounds="True" Padding="12" DataContext="{Binding Read}"
                     Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="8">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,240" RowSpacing="8">
                     <TextBlock Grid.Row="0" Text="{loc:L Key=RW_Read}" FontSize="14" FontWeight="Bold" />
 
                     <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
@@ -121,7 +123,6 @@
                         <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
                     </StackPanel>
 
-                    <!-- 弹性表格：随窗口伸缩，行多时内部滚动 -->
                     <DataGrid Grid.Row="4" ItemsSource="{Binding Results}" AutoGenerateColumns="False"
                               IsReadOnly="True" HeadersVisibility="Column"
                               CanUserReorderColumns="False" CanUserSortColumns="False">
@@ -135,7 +136,7 @@
             </Border>
 
             <!-- 写入卡 -->
-            <Border Grid.Column="1" CornerRadius="8" Padding="12" DataContext="{Binding Write}"
+            <Border Grid.Column="1" CornerRadius="8" ClipToBounds="True" Padding="12" DataContext="{Binding Write}"
                     Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
                 <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
@@ -158,10 +159,12 @@
                         <TextBox Text="{Binding StartAddress}" />
                     </StackPanel>
 
-                    <!-- 弹性空白：把操作行推到卡片底部 -->
-                    <Grid Grid.Row="3" />
+                    <StackPanel Grid.Row="3" Spacing="2" VerticalAlignment="Top">
+                        <TextBlock Text="{loc:L Key=RW_WriteValues}" FontSize="11" Opacity="0.6" />
+                        <TextBox Text="{Binding WriteValues}" PlaceholderText="1, 2, 3" />
+                    </StackPanel>
 
-                    <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
+                    <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                         <Button Content="{loc:L Key=RW_Write}" Command="{Binding WriteCommand}" Padding="16,6" />
                         <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
                     </StackPanel>
@@ -169,12 +172,12 @@
             </Border>
         </Grid>
 
-        <!-- 轮询监视卡（等比区二） -->
-        <Border Grid.Row="3" CornerRadius="8" Padding="12"
+        <!-- 轮询监视卡：配置行 + 状态行 + 统一结果表（含区类型列） -->
+        <Border Grid.Row="3" CornerRadius="8" ClipToBounds="True" Padding="12"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
-                <!-- 配置与启停 -->
+            <Grid RowDefinitions="Auto 80 *">
+                <!-- 配置行 -->
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,170,Auto,90,Auto,90,Auto,90,Auto" ColumnSpacing="8">
                     <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" Opacity="0.6" VerticalAlignment="Center" />
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
@@ -197,12 +200,12 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- 状态行（独立，避免与按钮重叠） -->
-                <TextBlock Grid.Row="1" Text="{Binding PollStatusText}" Opacity="0.8" />
+                <!-- 状态行（与按钮分行，避免重叠） -->
+                <TextBlock Grid.Row="1" Text="{Binding PollStatusText}" Opacity="0.8" VerticalAlignment="Center"/>
 
-                <!-- 轮询结果统一表格（弹性高度，行多时内部滚动） -->
+                <!-- 轮询结果统一表格（区类型列标识数据来源） -->
                 <DataGrid Grid.Row="2" ItemsSource="{Binding MonitorResults}" AutoGenerateColumns="False"
-                          IsReadOnly="True" HeadersVisibility="Column"
+                          IsReadOnly="True" HeadersVisibility="Column" Height="260"
                           CanUserReorderColumns="False" CanUserSortColumns="False">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding Area}" Width="160" />
@@ -215,3 +218,4 @@
         </Border>
     </Grid>
 </UserControl>
+

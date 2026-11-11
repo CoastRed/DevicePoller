@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DevicePoller.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -7,6 +7,9 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="DevicePoller.Views.MainWindow"
         Icon="/Assets/avalonia-logo.ico"
-        Title="DevicePoller">
+        Title="DevicePoller"
+        Width="1100" Height="720"
+        MinWidth="960" MinHeight="600">
         <views:MainView />
 </Window>
+
