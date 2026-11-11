@@ -10,7 +10,7 @@ namespace DevicePoller.ViewModels;
 public sealed record ConnectionDialogResult(string Name, ModbusConnectionSettings Settings);
 
 /// <summary>
-/// 新建连接对话框：传输默认 TCP、地址默认 127.0.0.1、端口默认 502、超时默认 1s
+/// 新建连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
 /// 地址留空提交时自动使用默认值
 /// </summary>
 public sealed partial class ConnectionDialogViewModel : ViewModelBase
@@ -32,10 +32,12 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [ObservableProperty]
     private string name;
 
+    /// <summary>传输类型显示名（下拉，默认 Modbus Tcp）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Transport))]
     [NotifyPropertyChangedFor(nameof(IsTcp))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
-    private ModbusTransport transport = ModbusTransport.Tcp;
+    private string transportDisplay = ModbusTransportDisplay.Tcp;
 
     /// <summary>主机地址（留空提交时默认 127.0.0.1）</summary>
     [ObservableProperty]
@@ -64,20 +66,23 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [ObservableProperty]
     private string errorMessage = string.Empty;
 
-    /// <summary>ComboBox 选项：传输类型</summary>
-    public static ModbusTransport[] TransportOptions { get; } = [ModbusTransport.Tcp, ModbusTransport.Rtu];
-
-    /// <summary>ComboBox 选项：校验位</summary>
-    public static SerialParity[] ParityOptions { get; } = [SerialParity.None, SerialParity.Even, SerialParity.Odd];
-
-    /// <summary>ComboBox 选项：停止位</summary>
-    public static SerialStopBits[] StopBitsOptions { get; } = [SerialStopBits.One, SerialStopBits.Two];
+    /// <summary>传输类型枚举（由显示名映射）</summary>
+    public ModbusTransport Transport => ModbusTransportDisplay.ToTransport(TransportDisplay);
 
     /// <summary>TCP 参数区显隐</summary>
     public bool IsTcp => Transport == ModbusTransport.Tcp;
 
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;
+
+    /// <summary>ComboBox 选项：传输类型显示名</summary>
+    public static string[] TransportDisplayOptions { get; } = ModbusTransportDisplay.All;
+
+    /// <summary>ComboBox 选项：校验位</summary>
+    public static SerialParity[] ParityOptions { get; } = [SerialParity.None, SerialParity.Even, SerialParity.Odd];
+
+    /// <summary>ComboBox 选项：停止位</summary>
+    public static SerialStopBits[] StopBitsOptions { get; } = [SerialStopBits.One, SerialStopBits.Two];
 
     [RelayCommand]
     private void Confirm()

@@ -29,11 +29,10 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         parity = settings.Parity;
         stopBits = settings.StopBits;
         timeoutMilliseconds = settings.TimeoutMilliseconds.ToString();
-        ReadWrite = new ReadWritePanelViewModel(() => client);
+        Read = new ReadPanelViewModel(() => client, gate);
+        Write = new WritePanelViewModel(() => client, gate);
     }
 
-    /// <summary>读写面板</summary>
-    public ReadWritePanelViewModel ReadWrite { get; }
 
     /// <summary>列表选中态（控制高亮）</summary>
     [ObservableProperty]
@@ -45,7 +44,11 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTcp))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
+    [NotifyPropertyChangedFor(nameof(TransportDisplay))]
     private ModbusTransport transport;
+
+    /// <summary>传输类型显示名</summary>
+    public string TransportDisplay => ModbusTransportDisplay.From(Transport);
 
     [ObservableProperty]
     private string host;
@@ -73,6 +76,12 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private string statusText = Strings.Get("Status_NotConnected");
+
+    /// <summary>读取面板</summary>
+    public ReadPanelViewModel Read { get; }
+
+    /// <summary>写入面板</summary>
+    public WritePanelViewModel Write { get; }
 
     /// <summary>轮询监视：线圈区</summary>
     public ObservableCollection<RegisterRow> MonitorCoils { get; } = [];
@@ -256,7 +265,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     }
 
     private byte ResolveSlaveId()
-        => byte.TryParse(ReadWrite.SlaveId, out var slaveId) ? slaveId : (byte)1;
+        => Read.ResolveSlaveId();
 
     private void DisconnectCore()
     {
@@ -329,10 +338,13 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     {
         StopPollingCore();
         DisconnectCore();
-        ReadWrite.Dispose();
+        Read.Dispose();
+        Write.Dispose();
         gate.Dispose();
     }
 }
+
+
 
 
 

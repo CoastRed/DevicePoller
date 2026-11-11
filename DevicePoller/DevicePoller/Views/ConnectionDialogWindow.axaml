@@ -19,8 +19,8 @@
         </Grid>
         <Grid ColumnDefinitions="120,*">
             <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Transport}" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionDialogViewModel.TransportOptions}"
-                      SelectedItem="{Binding Transport}" />
+            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionDialogViewModel.TransportDisplayOptions}"
+                      SelectedItem="{Binding TransportDisplay}" />
         </Grid>
 
         <!-- TCP 参数 -->
@@ -70,4 +70,5 @@
         </StackPanel>
     </StackPanel>
 </Window>
+
 
