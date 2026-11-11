@@ -23,19 +23,18 @@
             <StackPanel Spacing="6" Margin="0,8,0,0">
                 <Grid ColumnDefinitions="140,*">
                     <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Transport}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.TransportOptions}"
-                              SelectedItem="{Binding Transport}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Transport}" VerticalAlignment="Center" />
                 </Grid>
 
                 <!-- TCP 参数 -->
                 <StackPanel IsVisible="{Binding IsTcp}" Spacing="6">
                     <Grid ColumnDefinitions="140,*">
                         <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Host}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding Host}" PlaceholderText="127.0.0.1" />
+                        <TextBlock Grid.Column="1" Text="{Binding Host}" />
                     </Grid>
                     <Grid ColumnDefinitions="140,*">
                         <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Port}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding Port}" PlaceholderText="502" />
+                        <TextBlock Grid.Column="1" Text="{Binding Port}" />
                     </Grid>
                 </StackPanel>
 
@@ -47,23 +46,21 @@
                     </Grid>
                     <Grid ColumnDefinitions="140,*">
                         <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_BaudRate}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding BaudRate}" PlaceholderText="9600" />
+                        <TextBlock Grid.Column="1" Text="{Binding BaudRate}" />
                     </Grid>
                     <Grid ColumnDefinitions="140,*">
                         <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Parity}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.ParityOptions}"
-                                  SelectedItem="{Binding Parity}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Parity}" VerticalAlignment="Center" />
                     </Grid>
                     <Grid ColumnDefinitions="140,*">
                         <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_StopBits}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.StopBitsOptions}"
-                                  SelectedItem="{Binding StopBits}" />
+                        <TextBlock Grid.Column="1" Text="{Binding StopBits}" VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
 
                 <Grid ColumnDefinitions="140,*">
                     <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Timeout}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding TimeoutMilliseconds}" PlaceholderText="1000" />
+                    <TextBlock Grid.Column="1" Text="{Binding TimeoutMilliseconds}" />
                 </Grid>
             </StackPanel>
         </Expander>
@@ -183,6 +180,7 @@
         </Expander>
     </Grid>
 </UserControl>
+
 
 
 

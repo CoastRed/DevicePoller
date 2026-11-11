@@ -1,0 +1,13 @@
+using DevicePoller.ViewModels;
+
+namespace DevicePoller.Services;
+
+/// <summary>模态对话框服务（桌面端实现；移动端发布时另行适配）</summary>
+public interface IDialogService
+{
+    /// <summary>显示新建连接对话框；返回 null 表示用户取消</summary>
+    Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel);
+}
+
+
+

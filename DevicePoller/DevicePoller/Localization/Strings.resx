@@ -99,5 +99,10 @@
   <data name="Status_Refreshed" xml:space="preserve"><value>最近轮询 {0}，耗时 {1:0}ms</value></data>
   <data name="Error_NotConnected" xml:space="preserve"><value>未建立连接，请先连接</value></data>
   <data name="Main_DefaultConnectionName" xml:space="preserve"><value>连接 {0}</value></data>
+  <data name="Conn_Name" xml:space="preserve"><value>名称</value></data>
+  <data name="Dialog_Confirm" xml:space="preserve"><value>确定</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Dialog_NameRequired" xml:space="preserve"><value>名称不能为空</value></data>
 </root>
+
 

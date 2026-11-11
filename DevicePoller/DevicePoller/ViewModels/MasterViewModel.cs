@@ -5,6 +5,7 @@ using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
+using DevicePoller.Services;
 
 using System;
 
@@ -14,13 +15,15 @@ namespace DevicePoller.ViewModels;
 public partial class MasterViewModel : ViewModelBase
 {
     private readonly IProtocolClientFactory factory;
+    private readonly IDialogService dialogService;
 
     /// <summary>连接列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public MasterViewModel(IProtocolClientFactory factory, PollerProject project)
+    public MasterViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project)
     {
         this.factory = factory;
+        this.dialogService = dialogService;
 
         foreach (var config in project.Connections)
         {
@@ -58,14 +61,19 @@ public partial class MasterViewModel : ViewModelBase
 
     /// <summary>新建连接（默认参数指向本机 1502 端口）</summary>
     [RelayCommand]
-    private void AddConnection()
+    private async Task AddConnectionAsync()
     {
-        var connection = new ConnectionViewModel(
-            factory,
-            Strings.Format("Main_DefaultConnectionName", Connections.Count + 1),
-            new ModbusConnectionSettings());
+        var defaultName = Strings.Format("Main_DefaultConnectionName", Connections.Count + 1);
+        var result = await dialogService.ShowConnectionDialogAsync(new ConnectionDialogViewModel(defaultName));
+        if (result is null)
+        {
+            return;
+        }
+
+        var connection = new ConnectionViewModel(factory, result.Name, result.Settings);
         Connections.Add(connection);
         SelectedConnection = connection;
+        OnProjectChanged();
     }
 
     /// <summary>删除指定连接并释放其资源</summary>
@@ -101,4 +109,6 @@ public partial class MasterViewModel : ViewModelBase
             })
             .ToList();
 }
+
+
 

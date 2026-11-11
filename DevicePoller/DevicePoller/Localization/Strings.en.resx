@@ -99,5 +99,10 @@
   <data name="Status_Refreshed" xml:space="preserve"><value>Last poll {0}, {1:0}ms</value></data>
   <data name="Error_NotConnected" xml:space="preserve"><value>Not connected, please connect first</value></data>
   <data name="Main_DefaultConnectionName" xml:space="preserve"><value>Connection {0}</value></data>
+  <data name="Conn_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Dialog_Confirm" xml:space="preserve"><value>OK</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Dialog_NameRequired" xml:space="preserve"><value>Name is required</value></data>
 </root>
+
 
