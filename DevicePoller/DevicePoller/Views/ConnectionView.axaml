@@ -1,99 +1,200 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
+             xmlns:loc="using:DevicePoller.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:loc="using:DevicePoller.Localization"
-             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="600"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
              x:Class="DevicePoller.Views.ConnectionView"
              x:DataType="vm:ConnectionViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="8">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Margin="16,12,16,8">
 
-        <!-- 标题与连接控制 -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-            <Button Content="{loc:L Key=Conn_Connect}" Command="{Binding ConnectCommand}" IsEnabled="{Binding !IsConnected}" />
-            <Button Content="{loc:L Key=Conn_Disconnect}" Command="{Binding DisconnectCommand}" IsEnabled="{Binding IsConnected}" />
-            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
-        </StackPanel>
+        <!-- 标题条：名称 + 状态 + 连接控制 -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+            <Ellipse Grid.Column="1" Width="10" Height="10" Fill="{Binding StatusBrush}" Margin="12,0,4,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                <Button Content="{loc:L Key=Conn_Connect}" Command="{Binding ConnectCommand}"
+                        IsEnabled="{Binding !IsConnected}" Padding="16,6" />
+                <Button Content="{loc:L Key=Conn_Disconnect}" Command="{Binding DisconnectCommand}"
+                        IsEnabled="{Binding IsConnected}" Padding="16,6" />
+            </StackPanel>
+        </Grid>
 
-        <!-- 连接参数 -->
-        <Expander Grid.Row="1" Header="{loc:L Key=Conn_Params}" IsExpanded="True" Margin="0,0,0,8">
-            <StackPanel Spacing="6" Margin="0,8,0,0">
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Transport}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding TransportDisplay}" VerticalAlignment="Center" />
-                </Grid>
-
+        <!-- 连接参数卡（只读信息条） -->
+        <Border Grid.Row="1" CornerRadius="8" Padding="12,8"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+            <StackPanel>
                 <!-- TCP 参数 -->
-                <StackPanel IsVisible="{Binding IsTcp}" Spacing="6">
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Host}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Host}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Port}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Port}" />
-                    </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="24" IsVisible="{Binding IsTcp}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Transport}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TransportDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Host}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Host}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Port}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Port}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Timeout}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TimeoutMilliseconds}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- RTU 参数 -->
-                <StackPanel IsVisible="{Binding IsRtu}" Spacing="6">
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_SerialPort}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding PortName}" PlaceholderText="COM1 / /dev/ttyS0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_BaudRate}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding BaudRate}" />
-                    </Grid>
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Parity}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Parity}" VerticalAlignment="Center" />
-                    </Grid>
-                    <Grid ColumnDefinitions="140,*">
-                        <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_StopBits}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding StopBits}" VerticalAlignment="Center" />
-                    </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="24" IsVisible="{Binding IsRtu}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Transport}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TransportDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_SerialPort}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PortName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_BaudRate}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding BaudRate}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Parity}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Parity}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_StopBits}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding StopBits}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{loc:L Key=Conn_Timeout}" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TimeoutMilliseconds}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
-
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=Conn_Timeout}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding TimeoutMilliseconds}" />
-                </Grid>
             </StackPanel>
-        </Expander>
+        </Border>
 
-        <!-- 轮询监视 -->
-        <Expander Grid.Row="2" Header="{loc:L Key=Poll_Panel}" IsExpanded="False" Margin="0,0,0,8">
-            <StackPanel Spacing="8" Margin="0,8,0,0">
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" VerticalAlignment="Center" />
+        <!-- 读取 / 写入双卡片 -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12">
+
+            <!-- 读取卡 -->
+            <Border Grid.Column="0" CornerRadius="8" Padding="12"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                    <TextBlock Grid.Row="0" Text="{loc:L Key=RW_Read}" FontSize="14" FontWeight="Bold" />
+
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_FunctionCode}" FontSize="11" Opacity="0.6" />
+                            <ComboBox ItemsSource="{x:Static vm:ReadPanelViewModel.ReadOptions}"
+                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_SlaveId}" FontSize="11" Opacity="0.6" />
+                            <TextBox Text="{Binding SlaveId}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_StartAddress}" FontSize="11" Opacity="0.6" />
+                            <TextBox Text="{Binding StartAddress}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_Count}" FontSize="11" Opacity="0.6" />
+                            <TextBox Text="{Binding Count}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="3" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{loc:L Key=RW_Read}" Command="{Binding ReadCommand}" Padding="16,6" />
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False"
+                                  IsReadOnly="True" HeadersVisibility="Column"
+                                  CanUserReorderColumns="False" CanUserSortColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
+                                <DataGridTextColumn Header="{loc:L Key=RW_ColValue}" Binding="{Binding Value}" Width="160" />
+                                <DataGridTextColumn Header="{loc:L Key=RW_ColHex}" Binding="{Binding Hex}" Width="140" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 写入卡 -->
+            <Border Grid.Column="1" CornerRadius="8" Padding="12"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                    <TextBlock Grid.Row="0" Text="{loc:L Key=RW_Write}" FontSize="14" FontWeight="Bold" />
+
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_FunctionCode}" FontSize="11" Opacity="0.6" />
+                            <ComboBox ItemsSource="{x:Static vm:WritePanelViewModel.WriteOptions}"
+                                      SelectedItem="{Binding FunctionCode}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_SlaveId}" FontSize="11" Opacity="0.6" />
+                            <TextBox Text="{Binding SlaveId}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="2" Spacing="2">
+                        <TextBlock Text="{loc:L Key=RW_StartAddress}" FontSize="11" Opacity="0.6" />
+                        <TextBox Text="{Binding StartAddress}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{loc:L Key=RW_WriteValues}" FontSize="11" Opacity="0.6" />
+                            <TextBox Text="{Binding WriteValues}" Watermark="1, 2, 3" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{loc:L Key=RW_Write}" Command="{Binding WriteCommand}" Padding="16,6" />
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 轮询监视卡 -->
+        <Border Grid.Row="3" CornerRadius="8" Padding="12"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" Opacity="0.6" VerticalAlignment="Center" />
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
-                              SelectedItem="{Binding PollingFunctionCode}" />
+                              SelectedItem="{Binding PollingFunctionCode}" Width="180" />
+                    <TextBlock Grid.Column="2" Text="{loc:L Key=RW_StartAddress}" Opacity="0.6" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="3" Text="{Binding PollingStartAddress}" Width="90" />
+                    <TextBlock Grid.Column="4" Text="{loc:L Key=RW_Count}" Opacity="0.6" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="5" Text="{Binding PollingCount}" Width="90" />
+                    <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:L Key=Poll_Interval}" Opacity="0.6" />
+                        <TextBox Text="{Binding PollingInterval}" Width="90" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="8">
+                        <Button Content="{loc:L Key=Poll_Start}" Command="{Binding StartPollingCommand}" Padding="12,5" />
+                        <Button Content="{loc:L Key=Poll_Stop}" Command="{Binding StopPollingCommand}" Padding="12,5" />
+                        <TextBlock Text="{Binding PollStatusText}" VerticalAlignment="Center" Opacity="0.8" />
+                    </StackPanel>
                 </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_StartAddress}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding PollingStartAddress}" PlaceholderText="0" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_Count}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding PollingCount}" PlaceholderText="10" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=Poll_Interval}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding PollingInterval}" PlaceholderText="500" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="{loc:L Key=Poll_Start}" Command="{Binding StartPollingCommand}" />
-                    <Button Content="{loc:L Key=Poll_Stop}" Command="{Binding StopPollingCommand}" />
-                    <TextBlock Text="{Binding PollStatusText}" VerticalAlignment="Center" Opacity="0.8" />
-                </StackPanel>
+
                 <TabControl>
                     <TabItem Header="{loc:L Key=Poll_TabCoils}">
                         <DataGrid ItemsSource="{Binding MonitorCoils}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="220"
+                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="200"
                                   CanUserReorderColumns="False" CanUserSortColumns="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
@@ -103,7 +204,7 @@
                     </TabItem>
                     <TabItem Header="{loc:L Key=Poll_TabDiscrete}">
                         <DataGrid ItemsSource="{Binding MonitorDiscrete}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="220"
+                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="200"
                                   CanUserReorderColumns="False" CanUserSortColumns="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
@@ -113,7 +214,7 @@
                     </TabItem>
                     <TabItem Header="{loc:L Key=Poll_TabHolding}">
                         <DataGrid ItemsSource="{Binding MonitorHolding}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="220"
+                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="200"
                                   CanUserReorderColumns="False" CanUserSortColumns="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
@@ -124,7 +225,7 @@
                     </TabItem>
                     <TabItem Header="{loc:L Key=Poll_TabInput}">
                         <DataGrid ItemsSource="{Binding MonitorInput}" AutoGenerateColumns="False"
-                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="220"
+                                  IsReadOnly="True" HeadersVisibility="Column" MaxHeight="200"
                                   CanUserReorderColumns="False" CanUserSortColumns="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
@@ -135,76 +236,6 @@
                     </TabItem>
                 </TabControl>
             </StackPanel>
-        </Expander>
-
-        <!-- 读取 -->
-        <Expander Grid.Row="3" Header="{loc:L Key=RW_Panel}" IsExpanded="True">
-            <StackPanel Spacing="12" Margin="0,8,0,0" DataContext="{Binding Read}">
-                <TextBlock Text="{loc:L Key=RW_Read}" FontSize="14" FontWeight="Bold" />
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ReadPanelViewModel.ReadOptions}"
-                              SelectedItem="{Binding FunctionCode}" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_SlaveId}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding SlaveId}" PlaceholderText="1" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_StartAddress}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding StartAddress}" PlaceholderText="0" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_Count}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding Count}" PlaceholderText="10" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="{loc:L Key=RW_Read}" Command="{Binding ReadCommand}" />
-                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
-                </StackPanel>
-                <DataGrid ItemsSource="{Binding Results}" AutoGenerateColumns="False"
-                          IsReadOnly="True" HeadersVisibility="Column" MaxHeight="260"
-                          CanUserReorderColumns="False" CanUserSortColumns="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="100" />
-                        <DataGridTextColumn Header="{loc:L Key=RW_ColValue}" Binding="{Binding Value}" Width="160" />
-                        <DataGridTextColumn Header="{loc:L Key=RW_ColHex}" Binding="{Binding Hex}" Width="140" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </StackPanel>
-        </Expander>
-
-        <!-- 写入 -->
-        <Expander Grid.Row="4" Header="{loc:L Key=RW_Write}" IsExpanded="False">
-            <StackPanel Spacing="8" Margin="0,8,0,0" DataContext="{Binding Write}">
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_FunctionCode}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:WritePanelViewModel.WriteOptions}"
-                              SelectedItem="{Binding FunctionCode}" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_SlaveId}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding SlaveId}" PlaceholderText="1" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_StartAddress}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding StartAddress}" PlaceholderText="0" />
-                </Grid>
-                <Grid ColumnDefinitions="140,*">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=RW_WriteValues}" VerticalAlignment="Center" />
-                    <TextBox Grid.Column="1" Text="{Binding WriteValues}" PlaceholderText="1, 2, 3" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="{loc:L Key=RW_Write}" Command="{Binding WriteCommand}" />
-                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
-                </StackPanel>
-            </StackPanel>
-        </Expander>
+        </Border>
     </Grid>
 </UserControl>
-
-
-
-
-
-

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Polling;
+using Avalonia.Media;
 using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
@@ -72,7 +73,12 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     private string timeoutMilliseconds;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusBrush))]
     private bool isConnected;
+
+    /// <summary>状态颜色（绿=已连接，灰=未连接）</summary>
+    public IBrush StatusBrush
+        => IsConnected ? Brushes.Green : Brushes.Gray;
 
     [ObservableProperty]
     private string statusText = Strings.Get("Status_NotConnected");
@@ -343,6 +349,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         gate.Dispose();
     }
 }
+
 
 
 
