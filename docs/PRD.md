@@ -283,6 +283,8 @@ UI(Views) ⇄ ViewModel(CommunityToolkit) ⇄ Core 服务(IProtocolClient/轮询
 | 2026-11-10 | v0.4 | 修复从站模拟器启动崩溃（未启动误抛 ObjectDisposedException）：未启动编辑进入待应用缓存、停止保留状态供重启延续；移除冗余 DEVICEPOLLER_SIMULATOR 调试开关（与正式从站模拟器抢占 1502 端口） |
 | 2026-11-10 | v0.5 | M4 交付：UI 全量文案迁移 resx（默认简体中文 + 英文资源，自定义 L 标记扩展）；GitHub Actions 三平台构建/测试/发布流水线；本地 publish.ps1 打包脚本；M3 遗漏的轮询监视 UI 补齐（四区 Tab）；运行产物加入 .gitignore |
 | 2026-11-11 | v0.6 | 主界面重构：SplitView 汉堡菜单导航（主站联调/从站模拟器）+ 底部状态栏（连接状态/从站状态/工程状态/日志等级/版本）；连接列表逻辑拆分至 MasterViewModel，页面经 ViewLocator 路由；补默认连接名本地化键 |
+| 2026-11-11 | v0.7 | 汉堡按钮移至内容区顶部（折叠后仍可展开，旁显页面标题）；移除保存工程按钮，新建/删除连接与日志等级变更自动保存工程（状态栏保留保存状态反馈） |
+
 
 
 

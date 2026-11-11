@@ -6,12 +6,17 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 
+using System;
+
 namespace DevicePoller.ViewModels;
 
 /// <summary>主站联调页：连接列表与选中连接的工作区</summary>
 public partial class MasterViewModel : ViewModelBase
 {
     private readonly IProtocolClientFactory factory;
+
+    /// <summary>连接列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
+    public event EventHandler? ProjectChanged;
 
     public MasterViewModel(IProtocolClientFactory factory, PollerProject project)
     {
@@ -74,12 +79,16 @@ public partial class MasterViewModel : ViewModelBase
 
         connection.Dispose();
         Connections.Remove(connection);
+        OnProjectChanged();
 
         if (SelectedConnection == connection)
         {
             SelectedConnection = Connections.Count > 0 ? Connections[^1] : null;
         }
     }
+
+    private void OnProjectChanged()
+        => ProjectChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>导出全部连接配置（工程保存入口）</summary>
     public List<ConnectionConfig> ExportConnections()
@@ -92,3 +101,4 @@ public partial class MasterViewModel : ViewModelBase
             })
             .ToList();
 }
+

@@ -37,6 +37,7 @@ public partial class MainViewModel : ViewModelBase
             new NavItemViewModel(Strings.Get("Main_TabSlave"), Simulator),
         ];
         selectedNavItem = NavItems[0];
+        Master.ProjectChanged += (s, e) => SaveProject();
     }
 
     /// <summary>主站联调页</summary>
@@ -71,7 +72,11 @@ public partial class MainViewModel : ViewModelBase
         => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "-");
 
     partial void OnLogLevelChanged(string value)
-        => loggingController.Apply(value);
+    {
+        loggingController.Apply(value);
+        // 等级变更即时写回工程文件（FR-107）
+        SaveProject();
+    }
 
     /// <summary>展开/收起汉堡菜单</summary>
     [RelayCommand]
@@ -95,3 +100,4 @@ public partial class MainViewModel : ViewModelBase
     public static PollerProject LoadProjectOrDefault()
         => File.Exists(ProjectPath) ? PollerProjectStore.Load(ProjectPath) : new PollerProject();
 }
+
