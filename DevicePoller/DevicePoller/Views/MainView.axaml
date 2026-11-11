@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
-             xmlns:views="using:DevicePoller.Views"
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -9,55 +8,60 @@
              x:Class="DevicePoller.Views.MainView"
              x:DataType="vm:MainViewModel">
 
-    <Grid RowDefinitions="Auto,*" Margin="12">
+    <Grid RowDefinitions="*,Auto">
 
-        <!-- 工具栏 -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <TextBlock Text="{loc:L Key=Main_LogLevel}" VerticalAlignment="Center" />
-            <ComboBox ItemsSource="{x:Static vm:MainViewModel.LogLevelOptions}"
-                      SelectedItem="{Binding LogLevel}" Width="140" />
-            <Button Content="{loc:L Key=Main_SaveProject}" Command="{Binding SaveProjectCommand}" />
-            <TextBlock Text="{Binding ProjectStatusText}" VerticalAlignment="Center" Opacity="0.7" />
-        </StackPanel>
+        <!-- 上栏：汉堡菜单 + 选中页面 -->
+        <SplitView Grid.Row="0"
+                   IsPaneOpen="{Binding IsPaneOpen, Mode=TwoWay}"
+                   DisplayMode="Inline"
+                   OpenPaneLength="220">
 
-        <!-- 模式页 -->
-        <TabControl Grid.Row="1">
-            <TabItem Header="{loc:L Key=Main_TabMaster}">
-                <Grid ColumnDefinitions="300,*" Margin="0,8,0,0">
-                    <!-- 左侧：连接列表 -->
-                    <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,8,0">
-                        <TextBlock Grid.Row="0" Text="连接" FontSize="16" FontWeight="Bold" Margin="0,0,0,8" />
-                        <ListBox Grid.Row="1" ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="4" Spacing="2">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                            <Button Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
-                            <Button Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- 右侧：选中连接的工作区 -->
-                    <Panel Grid.Column="1">
-                        <ContentControl Content="{Binding SelectedConnection}" IsVisible="{Binding HasSelectedConnection}" />
-                        <TextBlock Text="{loc:L Key=Main_PleaseSelect}"
-                                   IsVisible="{Binding !HasSelectedConnection}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Opacity="0.6" />
-                    </Panel>
+            <SplitView.Pane>
+                <Grid RowDefinitions="Auto,*,Auto" Margin="0,0,4,0">
+                    <Button Grid.Row="0"
+                            Content="☰"
+                            FontSize="18"
+                            HorizontalAlignment="Left"
+                            Background="Transparent"
+                            Command="{Binding TogglePaneCommand}" />
+                    <ListBox Grid.Row="1" Margin="0,8"
+                             ItemsSource="{Binding NavItems}"
+                             SelectedItem="{Binding SelectedNavItem}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Header}" Margin="4" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Grid.Row="2"
+                            Content="{loc:L Key=Main_SaveProject}"
+                            Command="{Binding SaveProjectCommand}"
+                            HorizontalAlignment="Stretch" />
                 </Grid>
-            </TabItem>
+            </SplitView.Pane>
 
-            <TabItem Header="{loc:L Key=Main_TabSlave}">
-                <views:SlaveSimulatorView DataContext="{Binding Simulator}" Margin="0,8,0,0" />
-            </TabItem>
-        </TabControl>
+            <!-- 选中导航项对应的页面（ViewLocator 路由） -->
+            <ContentControl Content="{Binding SelectedNavItem.Page}" Margin="8,8,0,0" />
+        </SplitView>
+
+        <!-- 下栏：状态栏 -->
+        <Border Grid.Row="1"
+                Padding="12,6"
+                Margin="0,8,0,0"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding Master.SelectedConnection.StatusText}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Simulator.StatusText}" Margin="16,0,0,0" VerticalAlignment="Center" Opacity="0.8" />
+                <TextBlock Grid.Column="2" Text="{Binding ProjectStatusText}" Margin="16,0,0,0" VerticalAlignment="Center" Opacity="0.8" />
+                <Grid Grid.Column="3" />
+                <TextBlock Grid.Column="4" Text="{loc:L Key=Main_LogLevel}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox Grid.Column="5" ItemsSource="{x:Static vm:MainViewModel.LogLevelOptions}"
+                          SelectedItem="{Binding LogLevel}" Width="120" />
+                <Button Grid.Column="6" Content="{loc:L Key=Main_SaveProject}"
+                        Command="{Binding SaveProjectCommand}" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="7" Text="{x:Static vm:MainViewModel.AppVersion}"
+                           VerticalAlignment="Center" Margin="16,0,0,0" Opacity="0.6" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
-

@@ -45,6 +45,8 @@ public partial class App : Application
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
                 project.Log.HexValuesEnabled));
+        serviceCollection.AddSingleton<MasterViewModel>();
+        serviceCollection.AddSingleton<SlaveSimulatorViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
 
@@ -92,6 +94,7 @@ public partial class App : Application
             .CreateLogger();
     }
 }
+
 
 
 
