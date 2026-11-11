@@ -4,12 +4,13 @@
         xmlns:loc="using:DevicePoller.Localization"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="560"
+        mc:Ignorable="d" d:DesignWidth="440"
+        d:DesignHeight="560"
         x:Class="DevicePoller.Views.ConnectionDialogWindow"
         x:DataType="vm:ConnectionDialogViewModel"
         Title="{loc:L Key=Main_AddConnection}"
         Width="440"
-        SizeToContent="Height"
+        Height="520"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
 
@@ -21,52 +22,52 @@
 
         <!-- 名称 -->
         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Conn_Name}" VerticalAlignment="Center" />
-        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name}" />
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name}" Width="260" />
 
         <!-- 传输类型 -->
         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Conn_Transport}" VerticalAlignment="Center" />
         <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:ConnectionDialogViewModel.TransportDisplayOptions}"
-                  SelectedItem="{Binding TransportDisplay}" />
+                  SelectedItem="{Binding TransportDisplay}" Width="260" />
 
         <!-- TCP：主机地址 -->
         <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Conn_Host}" VerticalAlignment="Center"
                    IsVisible="{Binding IsTcp}" />
         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Host}" PlaceholderText="127.0.0.1"
-                 IsVisible="{Binding IsTcp}" />
+                 IsVisible="{Binding IsTcp}" Width="260" />
 
         <!-- TCP：端口 -->
         <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Conn_Port}" VerticalAlignment="Center"
                    IsVisible="{Binding IsTcp}" />
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Port}" PlaceholderText="502"
-                 IsVisible="{Binding IsTcp}" />
+                 IsVisible="{Binding IsTcp}" Width="260" />
 
         <!-- RTU：串口 -->
         <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=Conn_SerialPort}" VerticalAlignment="Center"
                    IsVisible="{Binding IsRtu}" />
         <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PortName}" PlaceholderText="COM1"
-                 IsVisible="{Binding IsRtu}" />
+                 IsVisible="{Binding IsRtu}" Width="260" />
 
         <!-- RTU：波特率 -->
         <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Conn_BaudRate}" VerticalAlignment="Center"
                    IsVisible="{Binding IsRtu}" />
         <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding BaudRate}" PlaceholderText="9600"
-                 IsVisible="{Binding IsRtu}" />
+                 IsVisible="{Binding IsRtu}" Width="260" />
 
         <!-- RTU：校验位 -->
         <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Conn_Parity}" VerticalAlignment="Center"
                    IsVisible="{Binding IsRtu}" />
         <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{x:Static vm:ConnectionDialogViewModel.ParityOptions}"
-                  SelectedItem="{Binding Parity}" IsVisible="{Binding IsRtu}" />
+                  SelectedItem="{Binding Parity}" IsVisible="{Binding IsRtu}" Width="260" />
 
         <!-- RTU：停止位 -->
         <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:L Key=Conn_StopBits}" VerticalAlignment="Center"
                    IsVisible="{Binding IsRtu}" />
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{x:Static vm:ConnectionDialogViewModel.StopBitsOptions}"
-                  SelectedItem="{Binding StopBits}" IsVisible="{Binding IsRtu}" />
+                  SelectedItem="{Binding StopBits}" IsVisible="{Binding IsRtu}" Width="260" />
 
         <!-- 超时 -->
         <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:L Key=Conn_Timeout}" VerticalAlignment="Center" />
-        <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding TimeoutMilliseconds}" PlaceholderText="1000" />
+        <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding TimeoutMilliseconds}" PlaceholderText="1000" Width="260" />
 
         <!-- 错误信息 -->
         <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding ErrorMessage}"
@@ -81,3 +82,6 @@
         </StackPanel>
     </Grid>
 </Window>
+
+
+
