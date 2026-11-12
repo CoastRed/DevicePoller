@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+             x:Class="DevicePoller.Views.PlcClientView"
+             x:DataType="vm:PlcClientViewModel">
+
+    <Grid ColumnDefinitions="200,*" Margin="0,8,0,0">
+        <!-- 左侧：分组筛选 + 连接列表 -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,0,8,0">
+            <TextBlock Grid.Row="0" Text="{loc:L Key=Main_Connections}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8" />
+
+            <!-- 分组多选下拉：弹窗勾选，不占列表空间 -->
+            <ToggleButton Grid.Row="1" x:Name="GroupFilterToggle" Padding="8,4" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" Margin="0,0,0,8">
+                <TextBlock Text="{Binding GroupFilterSummary}" TextTrimming="CharacterEllipsis" />
+            </ToggleButton>
+            <Popup IsOpen="{Binding IsChecked, ElementName=GroupFilterToggle, Mode=TwoWay}"
+                   Placement="Bottom" PlacementTarget="{Binding #GroupFilterToggle}"
+                   IsLightDismissEnabled="True">
+                    <Border CornerRadius="6" Padding="4" Margin="0,4,0,0" Width="{Binding #GroupFilterToggle.Bounds.Width}"
+                            Background="{DynamicResource BorderCardBackground}"
+                            BorderBrush="{DynamicResource BorderCardBorderBrush}" BorderThickness="1"
+                            BoxShadow="{DynamicResource BorderCardBoxShadow}">
+                        <!-- 分组过多时弹窗内滚动 -->
+                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding GroupFilters}" Margin="4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GroupFilterItem">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,2" MinWidth="130" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            <ListBox Grid.Row="2" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="4" Spacing="2">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Group}" FontSize="11" Opacity="0.7"
+                                       IsVisible="{Binding Group, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <!-- 批量连接/断开：连接作用于筛选结果，断开作用于全部连接 -->
+            <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,8,0,0">
+                <Button Grid.Column="0" Content="{loc:L Key=Main_ConnectAll}" Command="{Binding ConnectAllCommand}" HorizontalContentAlignment="Center" />
+                <Button Grid.Column="1" Content="{loc:L Key=Main_DisconnectAll}" Command="{Binding DisconnectAllCommand}" HorizontalContentAlignment="Center" />
+            </Grid>
+            <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <Button Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
+                <Button Content="{loc:L Key=Main_Edit}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                <Button Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 右侧：选中连接的工作区 -->
+        <Panel Grid.Column="1">
+            <ContentControl Content="{Binding SelectedConnection}" IsVisible="{Binding HasSelectedConnection}" />
+            <TextBlock Text="{loc:L Key=Main_PleaseSelect}"
+                       IsVisible="{Binding !HasSelectedConnection}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Opacity="0.6" />
+        </Panel>
+    </Grid>
+</UserControl>
