@@ -83,6 +83,17 @@ public partial class PlcClientViewModel : ViewModelBase
     /// <summary>按勾选分组过滤后的连接列表（未勾选时显示全部）</summary>
     public ObservableCollection<ConnectionViewModel> FilteredConnections { get; } = [];
 
+    /// <summary>连接列表搜索关键字</summary>
+    [ObservableProperty]
+    public partial string ConnectionSearchText { get; set; } = string.Empty;
+
+    partial void OnConnectionSearchTextChanged(string value)
+        => RefreshFilteredConnections();
+
+    /// <summary>连接列表数量摘要</summary>
+    public string ConnectionCountText
+        => Strings.Format("Main_ConnectionCount", Connections.Count);
+
     /// <summary>筛选按钮摘要文案（未勾选显示全部分组，勾选显示分组名列表）</summary>
     public string GroupFilterSummary
     {
@@ -119,8 +130,8 @@ public partial class PlcClientViewModel : ViewModelBase
 
         var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group);
         Connections.Add(connection);
-        SelectedConnection = connection;
         RefreshGroupFilters();
+        SelectedConnection = connection;
         OnProjectChanged();
     }
 
@@ -224,16 +235,26 @@ public partial class PlcClientViewModel : ViewModelBase
     {
         var selected = GroupFilters.Where(g => g.IsChecked).Select(g => (g.IsUngrouped, g.Name)).ToHashSet();
         var showAll = selected.Count == 0;
+        var keyword = ConnectionSearchText.Trim();
+
         FilteredConnections.Clear();
         foreach (var connection in Connections)
         {
-            if (showAll || selected.Contains(ResolveGroupKey(connection)))
+            var matchesGroup = showAll || selected.Contains(ResolveGroupKey(connection));
+            var matchesKeyword = keyword.Length == 0
+                || connection.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || connection.GroupDisplay.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(connection.Host, keyword, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(connection.PortName, keyword, StringComparison.OrdinalIgnoreCase);
+
+            if (matchesGroup && matchesKeyword)
             {
                 FilteredConnections.Add(connection);
             }
         }
 
         OnPropertyChanged(nameof(GroupFilterSummary));
+        OnPropertyChanged(nameof(ConnectionCountText));
     }
 
     /// <summary>聚合全部连接的分组筛选项（未分组桶排最后）</summary>

@@ -104,6 +104,10 @@
   <data name="Status_WriteFailed" xml:space="preserve"><value>Write failed: {0}</value></data>
   <data name="Status_WriteRunning" xml:space="preserve"><value>Writing…</value></data>
   <data name="Status_WriteSuccess" xml:space="preserve"><value>Write OK: {0} items</value></data>
+  <data name="Status_WriteValueInvalid" xml:space="preserve"><value>Invalid write value {0}: expected comma separated numbers</value></data>
+  <data name="Status_WriteValueFailed" xml:space="preserve"><value>Write value {0} failed: {1}</value></data>
+  <data name="Status_WriteValueSuccess" xml:space="preserve"><value>Write value {0} successfully</value></data>
+  <data name="Status_WritePointResult" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Status_WriteValuesInvalid" xml:space="preserve"><value>Invalid write values: expected comma separated numbers</value></data>
   <data name="Main_Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Poll_AddPoint" xml:space="preserve"><value>Add Point</value></data>
@@ -115,4 +119,58 @@
   <data name="Poll_Count" xml:space="preserve"><value>Count</value></data>
   <data name="Poll_PointsAdded" xml:space="preserve"><value>Added {0} point(s), skipped {1} duplicate(s)</value></data>
   <data name="Poll_RemoveAll" xml:space="preserve"><value>Remove All</value></data>
+  <data name="Main_Navigation" xml:space="preserve"><value>Navigation</value></data>
+  <data name="Main_FunctionNavigation" xml:space="preserve"><value>Functions</value></data>
+  <data name="Main_ClientDescription" xml:space="preserve"><value>Connections, read/write and polling</value></data>
+  <data name="Main_SimulatorDescription" xml:space="preserve"><value>Simulate slave and register data</value></data>
+  <data name="Main_SearchConnections" xml:space="preserve"><value>Search connections, addresses or groups…</value></data>
+  <data name="Main_ConnectionCount" xml:space="preserve"><value>{0} connections</value></data>
+  <data name="RW_AreaTitle" xml:space="preserve"><value>Read/Write Area</value></data>
+  <data name="RW_WriteCountLabel" xml:space="preserve"><value>Write Count</value></data>
+  <data name="RW_WriteCount" xml:space="preserve"><value>{0} value(s)</value></data>
+  <data name="RW_TargetAddress" xml:space="preserve"><value>Target Address</value></data>
+  <data name="RW_SafetyTitle" xml:space="preserve"><value>Safety Check</value></data>
+  <data name="RW_SafetyMessage" xml:space="preserve"><value>Confirm the target address and values before writing.</value></data>
+  <data name="Poll_PointUnit" xml:space="preserve"><value>points</value></data>
+  <data name="Poll_ErrorCount" xml:space="preserve"><value>{0} failed</value></data>
+  <data name="Poll_TableScrollHint" xml:space="preserve"><value>Scroll inside the table for more points</value></data>
+  <data name="Main_TabMonitor" xml:space="preserve"><value>PLC Point Monitor</value></data>
+  <data name="Main_MonitorDescription" xml:space="preserve"><value>Monitor points of multiple PLCs</value></data>
+  <data name="Mon_Idle" xml:space="preserve"><value>Not started</value></data>
+  <data name="Mon_StartAll" xml:space="preserve"><value>Start All</value></data>
+  <data name="Mon_StopAll" xml:space="preserve"><value>Stop All</value></data>
+  <data name="Mon_Starting" xml:space="preserve"><value>Starting…</value></data>
+  <data name="Mon_Started" xml:space="preserve"><value>Monitoring started</value></data>
+  <data name="Mon_Stopped" xml:space="preserve"><value>Monitoring stopped</value></data>
+  <data name="Mon_PartialStart" xml:space="preserve"><value>Started {0} connection(s), {1} failed</value></data>
+  <data name="Mon_NoGroups" xml:space="preserve"><value>Import monitor points first</value></data>
+  <data name="Mon_EmptyHint" xml:space="preserve"><value>No monitor groups yet. Pick a PLC connection above and add points.</value></data>
+  <data name="Mon_SelectConnection" xml:space="preserve"><value>Select a PLC connection</value></data>
+  <data name="Mon_SlaveId" xml:space="preserve"><value>Slave ID</value></data>
+  <data name="Mon_ColWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="Mon_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Mon_ColAction" xml:space="preserve"><value>Actions</value></data>
+  <data name="Mon_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Mon_WriteNotConnected" xml:space="preserve"><value>Not connected</value></data>
+  <data name="Mon_WriteReadOnly" xml:space="preserve"><value>Read-only area</value></data>
+  <data name="Mon_PointDuplicate" xml:space="preserve"><value>Duplicate point skipped</value></data>
+  <data name="Mon_GroupStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Mon_GroupRunning" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="Mon_ColTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Mon_SourceConnection" xml:space="preserve"><value>PLC Connection</value></data>
+  <data name="Mon_TagNoMatch" xml:space="preserve"><value>No connections match this tag</value></data>  <data name="Mon_PointName" xml:space="preserve"><value>Point Name</value></data>
+  <data name="Mon_PointNameOptional" xml:space="preserve"><value>Optional</value></data>
+  <data name="Mon_TagAll" xml:space="preserve"><value>All tags</value></data>
+  <data name="Mon_SearchPoint" xml:space="preserve"><value>Search by point name</value></data>
+  <data name="DT_Bool" xml:space="preserve"><value>bool (bit, True/False)</value></data>
+  <data name="Mon_WriteTrue" xml:space="preserve"><value>Write True</value></data>
+  <data name="Mon_ReadOnce" xml:space="preserve"><value>Read once</value></data>
+  <data name="Mon_ReadFailed" xml:space="preserve"><value>Read failed</value></data>
+  <data name="Mon_SetOne" xml:space="preserve"><value>Set 1</value></data>
+  <data name="Mon_SetZero" xml:space="preserve"><value>Set 0</value></data>
+  <data name="Mon_WriteFalse" xml:space="preserve"><value>Write False</value></data>
+  <data name="Mon_TypeMismatch" xml:space="preserve"><value>Data type does not match the selected function code</value></data>
+  <data name="Mon_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Mon_TagsOptional" xml:space="preserve"><value>separate with ,</value></data>
+  <data name="Mon_TagPick" xml:space="preserve"><value>Pick existing tag</value></data>
 </root>

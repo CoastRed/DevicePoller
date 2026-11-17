@@ -4,69 +4,443 @@
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+             mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
              x:Class="DevicePoller.Views.PlcClientView"
              x:DataType="vm:PlcClientViewModel">
 
-    <Grid ColumnDefinitions="200,*" Margin="0,8,0,0">
-        <!-- 左侧：分组筛选 + 连接列表 -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,0,8,0">
-            <TextBlock Grid.Row="0" Text="{loc:L Key=Main_Connections}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8" />
+    <UserControl.Resources>
+        <StreamGeometry x:Key="LinkIcon">M4.5,12 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M19.5,12 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M7,12 H17</StreamGeometry>
+    </UserControl.Resources>
 
-            <!-- 分组多选下拉：弹窗勾选，不占列表空间 -->
-            <ToggleButton Grid.Row="1" x:Name="GroupFilterToggle" Padding="8,4" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" Margin="0,0,0,8">
-                <TextBlock Text="{Binding GroupFilterSummary}" TextTrimming="CharacterEllipsis" />
-            </ToggleButton>
-            <Popup IsOpen="{Binding IsChecked, ElementName=GroupFilterToggle, Mode=TwoWay}"
-                   Placement="Bottom" PlacementTarget="{Binding #GroupFilterToggle}"
-                   IsLightDismissEnabled="True">
-                    <Border CornerRadius="6" Padding="4" Margin="0,4,0,0" Width="{Binding #GroupFilterToggle.Bounds.Width}"
-                            Background="{DynamicResource BorderCardBackground}"
-                            BorderBrush="{DynamicResource BorderCardBorderBrush}" BorderThickness="1"
-                            BoxShadow="{DynamicResource BorderCardBoxShadow}">
-                        <!-- 分组过多时弹窗内滚动 -->
-                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding GroupFilters}" Margin="4">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:GroupFilterItem">
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,2" MinWidth="130" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+    <Grid ColumnDefinitions="300,*" ColumnSpacing="14">
+        <!-- 连接列表：贯穿整列高度的侧栏 -->
+        <Border Grid.Column="0" Classes="connectionSidebar">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,18,16,16">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="sidebarTitle" Text="{loc:L Key=Main_Connections}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="countChip">
+                        <TextBlock Text="{Binding ConnectionCountText}" />
+                    </Border>
+                </Grid>
+
+                <ToggleButton Grid.Row="1" x:Name="GroupFilterToggle" Classes="filterTrigger" HorizontalAlignment="Stretch">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding GroupFilterSummary}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="10,0,0,0" />
+                    </Grid>
+                </ToggleButton>
+
+                <Popup IsOpen="{Binding #GroupFilterToggle.IsChecked, Mode=TwoWay}"
+                       PlacementTarget="{Binding #GroupFilterToggle}"
+                       Placement="Bottom"
+                       IsLightDismissEnabled="True">
+                    <Border Classes="filterPopup" MinHeight="120"
+                            Width="{Binding #GroupFilterToggle.Bounds.Width}">
+                        <ItemsControl ItemsSource="{Binding GroupFilters}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GroupFilterItem">
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                              Content="{Binding Name}"
+                                              FontSize="15"
+                                              Margin="10,6" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Border>
                 </Popup>
-            <ListBox Grid.Row="2" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="4" Spacing="2">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Group}" FontSize="11" Opacity="0.7"
-                                       IsVisible="{Binding Group, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <!-- 批量连接/断开：连接作用于筛选结果，断开作用于全部连接 -->
-            <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,8,0,0">
-                <Button Grid.Column="0" Content="{loc:L Key=Main_ConnectAll}" Command="{Binding ConnectAllCommand}" HorizontalContentAlignment="Center" />
-                <Button Grid.Column="1" Content="{loc:L Key=Main_DisconnectAll}" Command="{Binding DisconnectAllCommand}" HorizontalContentAlignment="Center" />
-            </Grid>
-            <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                <Button Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
-                <Button Content="{loc:L Key=Main_Edit}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
-                <Button Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
-            </StackPanel>
-        </Grid>
 
-        <!-- 右侧：选中连接的工作区 -->
-        <Panel Grid.Column="1">
-            <ContentControl Content="{Binding SelectedConnection}" IsVisible="{Binding HasSelectedConnection}" />
-            <TextBlock Text="{loc:L Key=Main_PleaseSelect}"
-                       IsVisible="{Binding !HasSelectedConnection}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Opacity="0.6" />
-        </Panel>
+                <TextBox Grid.Row="2" Classes="connectionSearch" Margin="0,10,0,0"
+                         PlaceholderText="{loc:L Key=Main_SearchConnections}"
+                         Text="{Binding ConnectionSearchText}" />
+
+                <ListBox Grid.Row="3" Classes="connectionList" Margin="0,10,0,0"
+                         ItemsSource="{Binding FilteredConnections}"
+                         SelectedItem="{Binding SelectedConnection}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConnectionViewModel">
+                            <Border Classes="connectionItem">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Margin="9,0,0,0" Spacing="2">
+                                        <TextBlock Classes="connectionName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="connectionStatus" Foreground="{Binding StatusBrush}" Text="{Binding StatusText}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Classes="groupChip">
+                                        <TextBlock Text="{Binding GroupDisplay}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Grid Grid.Row="4" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8" Margin="0,12,0,0">
+                    <Button Grid.Row="0" Grid.Column="0" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                            Content="{loc:L Key=Main_ConnectAll}" Command="{Binding ConnectAllCommand}" />
+                    <Button Grid.Row="0" Grid.Column="1" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                            Content="{loc:L Key=Main_DisconnectAll}" Command="{Binding DisconnectAllCommand}" />
+                    <Button Grid.Row="1" Grid.Column="0" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                            Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
+                    <Button Grid.Row="1" Grid.Column="1" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                            Content="{loc:L Key=Main_Edit}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                    <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                            Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 右侧：全局连接头 + 工作模式/操作内容组成的工作区 -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="pageHeader" IsVisible="{Binding HasSelectedConnection}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" MinWidth="220" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Classes="pageTitle" Text="{loc:L Key=Main_TabClient}" />
+                        <TextBlock Classes="pageSubtitle" IsVisible="{Binding HasSelectedConnection}">
+                            <Run Text="{Binding SelectedConnection.StatusText}" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                  IsVisible="{Binding HasSelectedConnection}">
+                        <StackPanel Classes="parameterRow">
+                            <!-- TCP 参数 -->
+                            <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsTcp}">
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Transport}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Host}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Port}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Timeout}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_WordOrder}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                            </StackPanel>
+                            <!-- RTU 参数 -->
+                            <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsRtu}">
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Transport}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_SerialPort}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.PortName}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_BaudRate}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.BaudRate}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Parity}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Parity}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_StopBits}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.StopBits}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Timeout}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_WordOrder}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="primaryAction" Content="{loc:L Key=Conn_Connect}"
+                                Command="{Binding SelectedConnection.ConnectCommand}"
+                                IsEnabled="{Binding !SelectedConnection.IsConnected}" />
+                        <Button Classes="primaryAction" Content="{loc:L Key=Conn_Disconnect}"
+                                Command="{Binding SelectedConnection.DisconnectCommand}"
+                                IsEnabled="{Binding SelectedConnection.IsConnected}" />
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Panel Grid.Row="1" Margin="0,12,0,0">
+                <Border Classes="workspace" IsVisible="{Binding HasSelectedConnection}">
+                    <ContentControl Content="{Binding SelectedConnection}" />
+                </Border>
+                <Border Classes="emptyWorkspace" IsVisible="{Binding !HasSelectedConnection}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                        <Border Classes="emptyIcon">
+                            <Path Data="{StaticResource LinkIcon}" />
+                        </Border>
+                        <TextBlock Classes="emptyTitle" HorizontalAlignment="Center" Text="{loc:L Key=Main_PleaseSelect}" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </Grid>
     </Grid>
+
+
+
+    <UserControl.Styles>
+        <Style Selector="Border.emptyIcon">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.emptyIcon Path">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="Fill" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.emptyTitle">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.connectionSidebar">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+            <Setter Property="ZIndex" Value="10" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.sidebarTitle">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Border.countChip">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="9,4" />
+        </Style>
+        <Style Selector="Border.countChip TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger:pointerover">
+            <Setter Property="Background" Value="#C7DBFC" />
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="TextBox.connectionSearch">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ListBox.connectionList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Border.connectionItem">
+            <Setter Property="MinHeight" Value="58" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.connectionList > Border.connectionItem">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover Border.connectionItem">
+            <Setter Property="Background" Value="#F3F6FB" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.connectionItem">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #142563EB" />
+        </Style>
+
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip">
+            <Setter Property="Background" Value="#D7E4FD" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="TextBlock.connectionName">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected TextBlock.connectionName">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="TextBlock.connectionStatus">
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="Border.groupChip">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="7,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.groupChip TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.sidebarAction">
+            <Setter Property="Height" Value="35" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.sidebarAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Button.sidebarAction:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+
+        <Style Selector="Border.pageHeader">
+            <Setter Property="Height" Value="78" />
+            <Setter Property="Padding" Value="24,0" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="TextBlock.pageTitle">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.pageSubtitle">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.parameterRow">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="8" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="StackPanel.parameterPills">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="8" />
+        </Style>
+        <Style Selector="Border.parameterPill">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.parameterPill TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.primaryAction">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.primaryAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.primaryAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+        </Style>
+        <Style Selector="Button.primaryAction:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.primaryAction:disabled">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+        </Style>
+        <Style Selector="Border.workspace">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.emptyWorkspace">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="Border.filterPopup">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="0,5,0,0" />
+        </Style>
+    </UserControl.Styles>
 </UserControl>

@@ -8,25 +8,144 @@
              x:Class="DevicePoller.Views.PlcSimulatorView"
              x:DataType="vm:PlcSimulatorViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*" Margin="8">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <TextBlock Text="{loc:L Key=Sim_Port}" VerticalAlignment="Center" />
-            <TextBox Text="{Binding Port}" Width="120" IsEnabled="{Binding !IsRunning}" />
-            <Button Content="{loc:L Key=Sim_Start}" Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-            <Button Content="{loc:L Key=Sim_Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
-            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="14" RowSpacing="12">
+        <Border Grid.Row="0" Classes="controlPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Classes="operationBadge"><TextBlock Text="仿" /></Border>
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Classes="cardTitle" Text="{loc:L Key=Main_TabSimulator}" />
+                    <TextBlock Classes="mutedText" Text="{Binding StatusText}" />
+                </StackPanel>
+                <Panel Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Ellipse Classes="pulseDot" IsVisible="{Binding IsRunning}" />
+                </Panel>
+                <TextBox Text="{Binding Port}" Width="120" IsEnabled="{Binding !IsRunning}" VerticalAlignment="Center" />
+                <Button Classes="primaryAction" Content="{loc:L Key=Sim_Start}" Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" VerticalAlignment="Center" />
+                <Button Classes="ghostAction" Content="{loc:L Key=Sim_Stop}" Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
 
-        <TextBlock Grid.Row="1" Text="保持寄存器（地址 0-49，直接编辑即写入模拟器；运行中每 500ms 刷新对方写入）" Opacity="0.7" Margin="0,0,0,4" />
-
-        <DataGrid Grid.Row="2" ItemsSource="{Binding HoldingRegisters}" AutoGenerateColumns="False"
-                  IsReadOnly="False" HeadersVisibility="Column"
-                  CanUserReorderColumns="False" CanUserSortColumns="False">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}" Width="120" IsReadOnly="True" />
-                <DataGridTextColumn Header="{loc:L Key=Sim_ColValue}" Binding="{Binding ValueText}" Width="200" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <Border Grid.Row="1" Classes="dataCard">
+            <Grid RowDefinitions="Auto,*" Margin="14,12,14,14" RowSpacing="8">
+                <TextBlock Grid.Row="0" Classes="mutedText"
+                           Text="保持寄存器（地址 0-49，直接编辑即写入模拟器；运行中每 500ms 刷新对方写入）" />
+                <DataGrid Grid.Row="1" Classes="resultGrid" ItemsSource="{Binding HoldingRegisters}" AutoGenerateColumns="False"
+                          IsReadOnly="False" HeadersVisibility="Column"
+                          CanUserReorderColumns="False" CanUserSortColumns="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}" Width="120" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{loc:L Key=Sim_ColValue}" Binding="{Binding ValueText}" Width="200" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
     </Grid>
-</UserControl>
 
+    <UserControl.Styles>
+        <Style Selector="Border.controlPanel">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="Border.operationBadge">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource StatusGreenSoftBrush}" />
+        </Style>
+        <Style Selector="Border.operationBadge TextBlock">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#16A34A" />
+        </Style>
+        <Style Selector="TextBlock.cardTitle">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.mutedText">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Ellipse.pulseDot">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{StaticResource StatusGreenBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Animations>
+                <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="Opacity" Value="0.3" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Button.primaryAction">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="92" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.primaryAction:pointerover">
+            <Setter Property="Background" Value="#4F8DF9" />
+            <Setter Property="RenderTransform" Value="translateY(-1px)" />
+        </Style>
+        <Style Selector="Button.primaryAction:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.ghostAction">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="92" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ghostAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Border.dataCard">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="DataGrid.resultGrid">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

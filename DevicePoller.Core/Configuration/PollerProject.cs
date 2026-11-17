@@ -29,6 +29,38 @@ public sealed class ConnectionConfig
     public PollingConfig? Polling { get; set; }
 }
 
+/// <summary>监控点位定义（含标签；绑定的连接名标签由界面按分组自动附加，不可删除）</summary>
+public sealed class MonitorPointConfig
+{
+    /// <summary>点位名称（可为空，仅用于展示）</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>从站号（RTU 站点号，TCP 下为 Unit Id，默认 1）</summary>
+    public byte SlaveId { get; set; } = 1;
+
+    /// <summary>读取功能码（仅允许四个读功能码，决定读取区）</summary>
+    public ModbusFunctionCode FunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
+
+    /// <summary>点位地址（0 基）</summary>
+    public ushort Address { get; set; }
+
+    /// <summary>解码数据类型</summary>
+    public RegisterDataType DataType { get; set; } = RegisterDataType.Int16;
+
+    /// <summary>用户标签（不含连接名标签；逗号分隔展示）</summary>
+    public List<string> Tags { get; set; } = [];
+}
+
+/// <summary>监控点位分组（绑定一个已保存连接，点位为一次性复制的独立副本）</summary>
+public sealed class MonitorGroupConfig
+{
+    /// <summary>绑定的连接名（对应 ConnectionConfig.Name）</summary>
+    public string ConnectionName { get; set; } = string.Empty;
+
+    /// <summary>监控点位列表</summary>
+    public List<MonitorPointConfig> Points { get; set; } = [];
+}
+
 /// <summary>工程文件根模型（一个 JSON = 一个工程）</summary>
 public sealed class PollerProject
 {
@@ -37,6 +69,9 @@ public sealed class PollerProject
 
     /// <summary>连接列表</summary>
     public List<ConnectionConfig> Connections { get; set; } = [];
+
+    /// <summary>监控点位分组列表（PLC点位监控页，独立于连接轮询配置）</summary>
+    public List<MonitorGroupConfig> MonitorGroups { get; set; } = [];
 
     /// <summary>日志配置</summary>
     public LogSettings Log { get; set; } = new();

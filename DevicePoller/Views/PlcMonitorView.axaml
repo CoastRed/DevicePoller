@@ -1,0 +1,484 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:Class="DevicePoller.Views.PlcMonitorView"
+             x:DataType="vm:PlcMonitorViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <!-- 顶部操作区固定显示，下方仅监控结果滚动 -->
+        <Border Classes="operationCard" Margin="16,16,16,0">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primaryAction" Content="{loc:L Key=Mon_StartAll}" Command="{Binding StartAllCommand}"
+                                IsEnabled="{Binding !IsAnyRunning}" />
+                        <Button Classes="primaryAction" Content="{loc:L Key=Mon_StopAll}" Command="{Binding StopAllCommand}"
+                                IsEnabled="{Binding IsAnyRunning}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding MonStatusText}" Classes="mutedText" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
+                    <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger" Width="180"
+                                  IsEnabled="{Binding !IsAnyRunning}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding TagFilterSummary}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="10,0,0,0" />
+                        </Grid>
+                    </ToggleButton>
+                    <TextBox Grid.Column="4" Classes="monitorSearch" Width="180" VerticalAlignment="Center"
+                             PlaceholderText="{loc:L Key=Mon_SearchPoint}"
+                             Text="{Binding PointSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding !IsAnyRunning}" TextChanged="OnSearchTextChanged">
+                        <!-- 快速清空点位名称搜索输入 -->
+                    <TextBox.InnerRightContent>
+                        <Button Classes="clearSearchAction" Content="✕"
+                                Command="{Binding ClearPointSearchCommand}"
+                                IsVisible="{Binding HasPointSearchText}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <Popup IsOpen="{Binding #TagFilterToggle.IsChecked, Mode=TwoWay}"
+                           PlacementTarget="{Binding #TagFilterToggle}"
+                           Placement="Bottom"
+                           IsLightDismissEnabled="True">
+                        <Border Classes="filterPopup" MinHeight="120" Width="{Binding #TagFilterToggle.Bounds.Width}">
+                            <ItemsControl ItemsSource="{Binding TagFilters}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TagFilterItem">
+                                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                  Content="{Binding Name}"
+                                                  FontSize="14"
+                                                  Margin="10,6" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </Popup>
+                </Grid>
+                <Border Classes="controlPanel">
+                    <StackPanel Spacing="10">
+                        <!-- 新增点位：选择已保存连接后填名称/从站号/功能码/起始地址/数量/数据类型批量生成 -->
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Mon_SourceConnection}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="200"
+                                          ItemsSource="{Binding SourceConnections}"
+                                          SelectedItem="{Binding SelectedSourceConnection}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ConnectionViewModel">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Mon_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="60" Text="{Binding NewPointSlaveId}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=RW_FunctionCode}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="160" ItemsSource="{x:Static vm:PlcMonitorViewModel.PollingOptions}"
+                                          SelectedItem="{Binding NewPointFunctionCode}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=RW_StartAddress}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="80" Text="{Binding NewPointAddress}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Poll_Count}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="60" Text="{Binding NewPointCount}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="220" ItemsSource="{Binding NewPointDataTypeOptions}"
+                                          SelectedIndex="{Binding NewPointDataTypeIndex}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static loc:DataTypeDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Mon_PointName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="200" Text="{Binding NewPointName}" PlaceholderText="{loc:L Key=Mon_PointNameOptional}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Mon_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="200" Text="{Binding NewPointTags}" PlaceholderText="{loc:L Key=Mon_TagsOptional}" />
+                                <ComboBox Width="140"
+                                          ItemsSource="{Binding TagSuggestions}"
+                                          SelectedItem="{Binding SelectedTagSuggestion}"
+                                          PlaceholderText="{loc:L Key=Mon_TagPick}" />
+                            </StackPanel>
+                            <Button Grid.Column="0" Classes="softAction" Content="{loc:L Key=Poll_AddPoint}" Command="{Binding AddPointCommand}" />
+                        </WrapPanel>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <TextBlock Grid.Column="1" Text="{Binding AddPointStatusText}" Classes="footText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" Margin="16,14,16,16">
+            <StackPanel Spacing="14">
+                <!-- 空态提示 -->
+                <Border Classes="operationCard" IsVisible="{Binding HasNoGroups}">
+                    <TextBlock Text="{loc:L Key=Mon_EmptyHint}" Classes="mutedText" HorizontalAlignment="Center" Margin="10" TextWrapping="Wrap" />
+                </Border>
+                <Border Classes="operationCard" IsVisible="{Binding HasNoMatches}">
+                    <TextBlock Text="{loc:L Key=Mon_TagNoMatch}" Classes="mutedText" HorizontalAlignment="Center" Margin="10" />
+                </Border>
+                <!-- 监控分组：每个已导入连接一组（仅展示筛选结果） -->
+                <ItemsControl ItemsSource="{Binding FilteredGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MonitorGroupViewModel">
+                            <Border Classes="operationCard" Margin="0,0,0,4">
+                                <StackPanel Spacing="10">
+                                    <!-- 分组头：状态点 + 连接名 + 状态文案 -->
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding ConnectionName}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="footText" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="4" Text="{Binding LastWriteStatusText}" Classes="footText" VerticalAlignment="Center"
+                                                  HorizontalAlignment="Right" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                    <DataGrid Classes="resultGrid" ItemsSource="{Binding VisiblePoints}" AutoGenerateColumns="False" SelectionMode="Single"
+                                              IsReadOnly="True" HeadersVisibility="Column"
+                                              CanUserReorderColumns="False" CanUserSortColumns="False">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:L Key=Mon_PointName}" Binding="{Binding NameDisplay}" Width="120*" />
+                                            <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding AreaDisplay}" Width="110*" />
+                                            <DataGridTextColumn Header="{loc:L Key=Mon_SlaveId}" Binding="{Binding SlaveId}" Width="60*" />
+                                            <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="80*" />
+                                            <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}" Width="90*" />
+                                            <DataGridTemplateColumn Header="{loc:L Key=Mon_ColTags}" Width="200">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorPointRow">
+                                                        <TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:L Key=RW_ColValue}" Width="120*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorPointRow">
+                                                        <Panel Margin="10 0">
+                                                            <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{loc:L Key=Mon_ReadFailed}" Foreground="{StaticResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                                        </Panel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:L Key=Mon_ColWrite}" Width="320">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorPointRow">
+                                                        <Grid Margin="10 0">
+                                                            <!-- 线圈：True/False 快捷写入 -->
+                                                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCoilWritable}">
+                                                                <Button Classes="softAction writeAction" Content="{loc:L Key=Mon_WriteTrue}"
+                                                                        Command="{Binding WriteCoilTrueCommand}" CommandParameter="{Binding}" />
+                                                                <Button Classes="softAction writeAction" Content="{loc:L Key=Mon_WriteFalse}"
+                                                                        Command="{Binding WriteCoilFalseCommand}" CommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                            <!-- 保持寄存器：写值输入 + 写入 -->
+                                                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsRegisterWritable}">
+                                                                <TextBox Width="80" Text="{Binding WriteValue}" />
+                                                                <Button Classes="softAction writeAction" Content="{loc:L Key=Mon_Write}"
+                                                                        Command="{Binding WriteCommand}" CommandParameter="{Binding}" />
+                                                                <Button Classes="softAction writeAction" Content="{loc:L Key=Mon_SetOne}"
+                                                                        Command="{Binding WriteRegisterOneCommand}" CommandParameter="{Binding}" />
+                                                                <Button Classes="softAction writeAction" Content="{loc:L Key=Mon_SetZero}"
+                                                                        Command="{Binding WriteRegisterZeroCommand}" CommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                            <!-- 只读区（离散输入/输入寄存器）：不显示写入控件 -->
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:L Key=Mon_ColAction}" Width="180">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorPointRow">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <Button Classes="softAction readOnceAction" Content="{loc:L Key=Mon_ReadOnce}"
+                                                                    Command="{Binding ReadOnceCommand}" CommandParameter="{Binding}" />
+                                                            <Button Classes="ghostAction" Content="{loc:L Key=Mon_Delete}"
+                                                                    Command="{Binding DeleteCommand}" CommandParameter="{Binding}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+    <UserControl.Styles>
+        <Style Selector="Border.operationCard">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="Border.controlPanel">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+        <Style Selector="Border.controlPanel TextBlock">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="Border.controlPanel TextBox">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="Border.controlPanel ComboBox">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="Border.controlPanel Button">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.mutedText">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.footText">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="Button.primaryAction">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="MinWidth" Value="110" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.primaryAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.primaryAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+        </Style>
+        <Style Selector="Button.primaryAction:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.primaryAction:disabled">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+        </Style>
+        <Style Selector="Button.softAction">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.softAction:pointerover">
+            <Setter Property="Background" Value="#C7DBFC" />
+        </Style>
+        <Style Selector="Button.writeAction">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Button.writeAction:pointerover">
+            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="Button.writeAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Button.writeAction:pressed">
+            <Setter Property="Background" Value="#B7D1FB" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.writeAction:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#B7D1FB" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="Button.softAction:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.readOnceAction">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.readOnceAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="Button.readOnceAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Button.readOnceAction:pressed">
+            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Button.readOnceAction:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="Button.readOnceAction:disabled">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.readOnceAction:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="Button.ghostAction">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ghostAction:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger:pointerover">
+            <Setter Property="Background" Value="#C7DBFC" />
+        </Style>
+        <Style Selector="ToggleButton.filterTrigger:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="TextBox.monitorSearch">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.clearSearchAction">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="Button.clearSearchAction:pointerover">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Border.filterPopup">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="0,5,0,0" />
+        </Style>
+        <Style Selector="DataGrid.resultGrid">
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="RowBackground" Value="#FFFFFF" />
+            <Setter Property="RowHeight" Value="42" />
+            <Setter Property="ColumnHeaderHeight" Value="42" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F8" />
+        </Style>
+        <Style Selector="DataGrid.resultGrid DataGridColumnHeader">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="SeparatorBrush" Value="{StaticResource CardBorderBrush}" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

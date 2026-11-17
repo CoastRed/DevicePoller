@@ -104,6 +104,10 @@
   <data name="Status_WriteFailed" xml:space="preserve"><value>写入失败：{0}</value></data>
   <data name="Status_WriteRunning" xml:space="preserve"><value>写入中…</value></data>
   <data name="Status_WriteSuccess" xml:space="preserve"><value>写入成功：{0} 项</value></data>
+  <data name="Status_WriteValueInvalid" xml:space="preserve"><value>写入值{0}无效：应为逗号分隔的数字</value></data>
+  <data name="Status_WriteValueFailed" xml:space="preserve"><value>写入值{0}失败：{1}</value></data>
+  <data name="Status_WriteValueSuccess" xml:space="preserve"><value>写入值{0}成功</value></data>
+  <data name="Status_WritePointResult" xml:space="preserve"><value>{0}：{1}</value></data>
   <data name="Status_WriteValuesInvalid" xml:space="preserve"><value>写值无效：应为逗号分隔的数字</value></data>
   <data name="Main_Edit" xml:space="preserve"><value>编辑</value></data>
   <data name="Poll_AddPoint" xml:space="preserve"><value>添加点位</value></data>
@@ -115,4 +119,58 @@
   <data name="Poll_Count" xml:space="preserve"><value>数量</value></data>
   <data name="Poll_PointsAdded" xml:space="preserve"><value>已添加 {0} 个点位，跳过 {1} 个重复</value></data>
   <data name="Poll_RemoveAll" xml:space="preserve"><value>移除全部</value></data>
+  <data name="Main_Navigation" xml:space="preserve"><value>导航菜单</value></data>
+  <data name="Main_FunctionNavigation" xml:space="preserve"><value>功能导航</value></data>
+  <data name="Main_ClientDescription" xml:space="preserve"><value>连接、读写与轮询监视</value></data>
+  <data name="Main_SimulatorDescription" xml:space="preserve"><value>模拟从站与寄存器数据</value></data>
+  <data name="Main_SearchConnections" xml:space="preserve"><value>搜索连接、地址或分组…</value></data>
+  <data name="Main_ConnectionCount" xml:space="preserve"><value>{0} 台</value></data>
+  <data name="RW_AreaTitle" xml:space="preserve"><value>读写区域</value></data>
+  <data name="RW_WriteCountLabel" xml:space="preserve"><value>写入数量</value></data>
+  <data name="RW_WriteCount" xml:space="preserve"><value>{0} 个</value></data>
+  <data name="RW_TargetAddress" xml:space="preserve"><value>目标地址</value></data>
+  <data name="RW_SafetyTitle" xml:space="preserve"><value>安全确认</value></data>
+  <data name="RW_SafetyMessage" xml:space="preserve"><value>执行写入前请确认目标地址与数值。</value></data>
+  <data name="Poll_PointUnit" xml:space="preserve"><value>个点位</value></data>
+  <data name="Poll_ErrorCount" xml:space="preserve"><value>{0} 失败</value></data>
+  <data name="Poll_TableScrollHint" xml:space="preserve"><value>表格内部滚动查看更多点位</value></data>
+  <data name="Main_TabMonitor" xml:space="preserve"><value>PLC点位监控</value></data>
+  <data name="Main_MonitorDescription" xml:space="preserve"><value>同时监控多个PLC点位</value></data>
+  <data name="Mon_Idle" xml:space="preserve"><value>未启动</value></data>
+  <data name="Mon_StartAll" xml:space="preserve"><value>全部开始</value></data>
+  <data name="Mon_StopAll" xml:space="preserve"><value>全部停止</value></data>
+  <data name="Mon_Starting" xml:space="preserve"><value>启动中…</value></data>
+  <data name="Mon_Started" xml:space="preserve"><value>监控已启动</value></data>
+  <data name="Mon_Stopped" xml:space="preserve"><value>监控已停止</value></data>
+  <data name="Mon_PartialStart" xml:space="preserve"><value>已启动 {0} 个连接，失败 {1} 个</value></data>
+  <data name="Mon_NoGroups" xml:space="preserve"><value>请先导入监控点位</value></data>
+  <data name="Mon_EmptyHint" xml:space="preserve"><value>暂无监控分组，请在上方选择 PLC 连接并添加监控点位</value></data>
+  <data name="Mon_SelectConnection" xml:space="preserve"><value>请选择PLC连接</value></data>
+  <data name="Mon_SlaveId" xml:space="preserve"><value>从站号</value></data>
+  <data name="Mon_ColWrite" xml:space="preserve"><value>写入值</value></data>
+  <data name="Mon_Write" xml:space="preserve"><value>写入</value></data>
+  <data name="Mon_ColAction" xml:space="preserve"><value>操作</value></data>
+  <data name="Mon_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Mon_WriteNotConnected" xml:space="preserve"><value>未连接</value></data>
+  <data name="Mon_WriteReadOnly" xml:space="preserve"><value>只读区</value></data>
+  <data name="Mon_PointDuplicate" xml:space="preserve"><value>点位重复，已跳过</value></data>
+  <data name="Mon_GroupStopped" xml:space="preserve"><value>未启动</value></data>
+  <data name="Mon_GroupRunning" xml:space="preserve"><value>监控中</value></data>
+  <data name="Mon_ColTags" xml:space="preserve"><value>标签</value></data>
+  <data name="Mon_SourceConnection" xml:space="preserve"><value>PLC连接</value></data>
+  <data name="Mon_TagNoMatch" xml:space="preserve"><value>无匹配标签的连接</value></data>  <data name="Mon_PointName" xml:space="preserve"><value>点位名称</value></data>
+  <data name="Mon_PointNameOptional" xml:space="preserve"><value>可留空</value></data>
+  <data name="Mon_TagAll" xml:space="preserve"><value>全部标签</value></data>
+  <data name="Mon_SearchPoint" xml:space="preserve"><value>按点位名称搜索</value></data>
+  <data name="DT_Bool" xml:space="preserve"><value>bool（位，True/False）</value></data>
+  <data name="Mon_WriteTrue" xml:space="preserve"><value>写 True</value></data>
+  <data name="Mon_ReadOnce" xml:space="preserve"><value>读取一次</value></data>
+  <data name="Mon_ReadFailed" xml:space="preserve"><value>读取失败</value></data>
+  <data name="Mon_SetOne" xml:space="preserve"><value>置1</value></data>
+  <data name="Mon_SetZero" xml:space="preserve"><value>置0</value></data>
+  <data name="Mon_WriteFalse" xml:space="preserve"><value>写 False</value></data>
+  <data name="Mon_TypeMismatch" xml:space="preserve"><value>数据类型与所选功能码不匹配，请重新选择</value></data>
+  <data name="Mon_Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="Mon_TagsOptional" xml:space="preserve"><value>多个以,分隔</value></data>
+  <data name="Mon_TagPick" xml:space="preserve"><value>选择已有标签</value></data>
 </root>

@@ -9,6 +9,40 @@
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <Application.Resources>
+        <!-- 全局统一色板：品牌色、状态色与中性色 -->
+        <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F4F6FB" />
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#E4E9F2" />
+
+        <SolidColorBrush x:Key="BrandBlueBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="BrandBlueDeepBrush" Color="#1D4ED8" />
+        <SolidColorBrush x:Key="BrandBlueSoftBrush" Color="#E8EFFD" />
+        <SolidColorBrush x:Key="BrandBlueBorderBrush" Color="#C7DBFC" />
+        <LinearGradientBrush x:Key="BrandBlueGradientBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#3B82F6" Offset="0" />
+            <GradientStop Color="#2563EB" Offset="1" />
+        </LinearGradientBrush>
+
+        <SolidColorBrush x:Key="AccentVioletBrush" Color="#7C3AED" />
+        <SolidColorBrush x:Key="AccentVioletSoftBrush" Color="#F0EAFD" />
+        <LinearGradientBrush x:Key="AccentVioletGradientBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#8B5CF6" Offset="0" />
+            <GradientStop Color="#7C3AED" Offset="1" />
+        </LinearGradientBrush>
+
+        <SolidColorBrush x:Key="StatusRedBrush" Color="#DC2626" />
+        <SolidColorBrush x:Key="StatusGreenBrush" Color="#22C55E" />
+        <SolidColorBrush x:Key="StatusGreenSoftBrush" Color="#E9F9EF" />
+        <SolidColorBrush x:Key="StatusAmberBrush" Color="#D97706" />
+        <SolidColorBrush x:Key="StatusAmberSoftBrush" Color="#FFF4E6" />
+
+        <SolidColorBrush x:Key="NeutralPanelBrush" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1E293B" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B" />
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" />
+    </Application.Resources>
+
     <Application.Styles>
         <semi:SemiTheme />
         <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />

@@ -52,7 +52,9 @@ public sealed partial class PollPointRow : ViewModelBase
         Address = address;
         DataType = dataType;
         AreaDisplay = GetAreaDisplay(functionCode);
-        TypeDisplay = Strings.Get("DT_" + dataType);
+        TypeDisplay = functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+            ? Strings.Get("DT_Bool")
+            : Strings.Get("DT_" + dataType);
     }
 
     /// <summary>应用成功读取结果（UI 线程调用）</summary>
@@ -120,8 +122,11 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     /// <summary>所属分组名（空表示未分组）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupDisplay))]
     public partial string Group { get; set; } = string.Empty;
-
+    /// <summary>分组显示名（空白分组显示为未分组）</summary>
+    public string GroupDisplay
+        => string.IsNullOrWhiteSpace(Group) ? Strings.Get("Group_Ungrouped") : Group.Trim();
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTcp))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
@@ -319,7 +324,27 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     /// <summary>写值（逗号分隔；单值即单写）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WriteCountText))]
     public partial string WriteValues { get; set; } = "1";
+
+    partial void OnWriteValuesChanged(string value)
+        => OnPropertyChanged(nameof(WriteCountText));
+
+    /// <summary>待写入数量（按逗号分隔值统计）</summary>
+    public string WriteCountText
+    {
+        get
+        {
+            var count = WriteValues
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Length;
+            return Strings.Format("RW_WriteCount", count);
+        }
+    }
+
+    /// <summary>写入目标地址（保持寄存器展示约定）</summary>
+    public string WriteTargetAddress
+        => int.TryParse(WriteStartAddress, out var address) ? (address + 40001).ToString() : WriteStartAddress;
 
     [ObservableProperty]
     public partial string WriteStatusText { get; set; } = Strings.Get("Status_Ready");
@@ -447,6 +472,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     /// <summary>新点位：读取功能码</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointDataTypeOptions))]
     public partial ModbusFunctionCode NewPointFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 
     /// <summary>新点位：地址</summary>
@@ -459,6 +485,41 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     /// <summary>新点位：解码数据类型</summary>
     [ObservableProperty]
     public partial RegisterDataType NewPointDataType { get; set; } = RegisterDataType.Int16;
+
+    /// <summary>新点位数据类型选项：位区仅有 Bool，寄存器区支持全部寄存器类型</summary>
+    public RegisterDataType[] NewPointDataTypeOptions
+        => NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+            ? [RegisterDataType.Bool]
+            : PointDataTypeOptions;
+
+    /// <summary>数据类型下拉选中索引（索引驱动选中，规避动态换源时按值匹配失效）</summary>
+    public int NewPointDataTypeIndex
+    {
+        get => Array.IndexOf(NewPointDataTypeOptions, NewPointDataType);
+        set
+        {
+            // 用户在下拉中选择：写回数据类型（-1 为过渡态忽略）
+            if (value >= 0 && value < NewPointDataTypeOptions.Length)
+            {
+                NewPointDataType = NewPointDataTypeOptions[value];
+            }
+        }
+    }
+    partial void OnNewPointFunctionCodeChanged(ModbusFunctionCode value)
+    {
+        // 切换功能码时同步数据类型：位区固定 Bool，寄存器区从 Bool 切回时恢复 Int16
+        if (value is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs)
+        {
+            NewPointDataType = RegisterDataType.Bool;
+        }
+        else if (NewPointDataType == RegisterDataType.Bool)
+        {
+            NewPointDataType = RegisterDataType.Int16;
+        }
+
+        // 选项列表已切换，始终通知索引刷新（覆盖值未变化的场景）
+        OnPropertyChanged(nameof(NewPointDataTypeIndex));
+    }
 
     /// <summary>ComboBox 选项：可轮询的读功能码（决定轮询区）</summary>
     public static ModbusFunctionCode[] PollingOptions { get; } =
@@ -494,7 +555,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// 批量添加轮询点位：从起始地址按数据类型寄存器数步进生成连续点位；
-    /// 判重规则：同地址不同功能码禁止；同地址同功能码同数据类型禁止；同地址同功能码不同数据类型允许并存（多视角解码）。
+    /// 判重规则：四个区地址空间相互独立；仅同功能码同地址同数据类型视为重复
     /// 添加后表格按功能码、地址排序
     /// </summary>
     [RelayCommand]
@@ -522,7 +583,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             var address = (ushort)(startAddress + offset);
             // 同地址不同功能码禁止；同地址同功能码同数据类型禁止；同地址同功能码不同数据类型允许并存
             var duplicate = PollPoints.Concat(newRows).Any(p =>
-                p.Address == address && (p.FunctionCode != NewPointFunctionCode || p.DataType == NewPointDataType));
+                p.Address == address && p.FunctionCode == NewPointFunctionCode && p.DataType == NewPointDataType);
             if (duplicate)
             {
                 skipped++;
@@ -721,6 +782,13 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     // 单点位读取：按功能码路由读取区，按数据类型类型化读取并格式化
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, PollPointRow point)
     {
+        switch (point.FunctionCode)
+        {
+            case ModbusFunctionCode.ReadCoils:
+                return RegisterPanelParse.ToRows(point.Address, await client.ReadCoilsAsync(slaveId, point.Address, 1))[0];
+            case ModbusFunctionCode.ReadDiscreteInputs:
+                return RegisterPanelParse.ToRows(point.Address, await client.ReadDiscreteInputsAsync(slaveId, point.Address, 1))[0];
+        }
         var area = point.FunctionCode == ModbusFunctionCode.ReadInputRegisters ? RegisterArea.Input : RegisterArea.Holding;
         return point.DataType switch
         {
@@ -833,7 +901,10 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         PollPoints.Clear();
         foreach (var pointConfig in config.Points)
         {
-            PollPoints.Add(new PollPointRow(pointConfig.FunctionCode, pointConfig.Address, pointConfig.DataType));
+            var dataType = pointConfig.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+                ? RegisterDataType.Bool
+                : pointConfig.DataType;
+            PollPoints.Add(new PollPointRow(pointConfig.FunctionCode, pointConfig.Address, dataType));
         }
     }
 

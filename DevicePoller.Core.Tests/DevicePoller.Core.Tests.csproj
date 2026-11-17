@@ -19,6 +19,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DevicePoller.Core\DevicePoller.Core.csproj" />
+    <ProjectReference Include="..\DevicePoller\DevicePoller.csproj" />
   </ItemGroup>
 </Project>
-

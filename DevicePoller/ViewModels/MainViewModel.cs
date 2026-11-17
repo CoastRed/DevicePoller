@@ -25,21 +25,25 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(
         PlcClientViewModel client,
         PlcSimulatorViewModel simulator,
+        PlcMonitorViewModel monitor,
         LoggingController loggingController,
         PollerProject project)
     {
         Client = client;
         Simulator = simulator;
+        Monitor = monitor;
         _loggingController = loggingController;
         LogLevel = project.Log.MinimumLevel;
 
         NavItems =
         [
-            new NavItemViewModel(Strings.Get("Main_TabClient"), Client),
-            new NavItemViewModel(Strings.Get("Main_TabSimulator"), Simulator),
+            new NavItemViewModel(Strings.Get("Main_TabClient"), Strings.Get("Main_ClientDescription"), Client),
+            new NavItemViewModel(Strings.Get("Main_TabMonitor"), Strings.Get("Main_MonitorDescription"), Monitor),
+            new NavItemViewModel(Strings.Get("Main_TabSimulator"), Strings.Get("Main_SimulatorDescription"), Simulator),
         ];
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
+        Monitor.ProjectChanged += (s, e) => SaveProject();
     }
 
     #endregion
@@ -52,6 +56,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>PLC模拟器页</summary>
     public PlcSimulatorViewModel Simulator { get; }
 
+    /// <summary>PLC点位监控页</summary>
+    public PlcMonitorViewModel Monitor { get; }
+
     /// <summary>汉堡菜单导航项</summary>
     public ObservableCollection<NavItemViewModel> NavItems { get; }
 
@@ -61,7 +68,13 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>汉堡菜单展开状态</summary>
     [ObservableProperty]
-    public partial bool IsPaneOpen { get; set; } = true;
+    public partial bool IsPaneOpen { get; set; } = false;
+
+    partial void OnSelectedNavItemChanged(NavItemViewModel? value)
+    {
+        // 选中页面后自动收起导航抽屉
+        IsPaneOpen = false;
+    }
 
     #endregion
 
@@ -97,7 +110,7 @@ public partial class MainViewModel : ViewModelBase
     private void TogglePane()
         => IsPaneOpen = !IsPaneOpen;
 
-    /// <summary>保存工程（连接、轮询、日志等级）</summary>
+    /// <summary>保存工程（连接、轮询、监控点位、日志等级）</summary>
     [RelayCommand]
     private void SaveProject()
     {
@@ -105,6 +118,7 @@ public partial class MainViewModel : ViewModelBase
         {
             Log = { MinimumLevel = LogLevel },
             Connections = Client.ExportConnections(),
+            MonitorGroups = Monitor.ExportMonitorGroups(),
         };
         PollerProjectStore.Save(project, ProjectPath);
         ProjectStatusText = Strings.Format("Main_ProjectSaved", DateTime.Now.ToString("HH:mm:ss"));

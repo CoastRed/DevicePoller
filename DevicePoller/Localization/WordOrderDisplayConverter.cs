@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Data;
 using Avalonia.Data.Converters;
 using DevicePoller.Core.Modbus;
 
@@ -16,5 +17,14 @@ public sealed class WordOrderDisplayConverter : IValueConverter
             : string.Empty;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => throw new NotSupportedException("排列方式显示名不支持反向转换");
+    {
+        if (targetType == typeof(RegisterWordOrder)
+            && value is string text
+            && Enum.TryParse<RegisterWordOrder>(text, ignoreCase: true, out var order))
+        {
+            return order;
+        }
+
+        return BindingOperations.DoNothing;
+    }
 }

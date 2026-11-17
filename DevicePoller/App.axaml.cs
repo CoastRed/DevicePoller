@@ -48,6 +48,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<IDialogService, DialogService>();
         serviceCollection.AddSingleton<PlcClientViewModel>();
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
+        serviceCollection.AddSingleton<PlcMonitorViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
 
