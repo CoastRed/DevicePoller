@@ -106,4 +106,89 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal(string.Empty, point.Name);
         Assert.Empty(point.Tags);
     }
+    [Fact]
+    public void Save与Load_往返保留模拟器虚拟PLC配置()
+    {
+        var project = new PollerProject
+        {
+            Simulator = new SimulatorConfig
+            {
+                Servers =
+                [
+                    new SimulatedServerConfig
+                    {
+                        Name = "PLC-A",
+                        Tags = ["产线A", "台架"],
+                        Protocol = ModbusTransport.Tcp,
+                        Port = 502,
+                        Slaves =
+                        [
+                            new SimulatedSlaveConfig
+                            {
+                                UnitId = 1,
+                                Segments =
+                                [
+                                    new SimulatedSegmentConfig
+                                    {
+                                        FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
+                                        Start = 0,
+                                        Count = 10,
+                                        RegisterValues = new Dictionary<ushort, ushort> { [3] = 42 },
+                                    },
+                                    new SimulatedSegmentConfig
+                                    {
+                                        FunctionCode = ModbusFunctionCode.ReadCoils,
+                                        Start = 5,
+                                        Count = 5,
+                                        CoilValues = new Dictionary<ushort, bool> { [6] = true },
+                                    },
+                                ],
+                            },
+                            new SimulatedSlaveConfig { UnitId = 2 },
+                        ],
+                    },
+                    new SimulatedServerConfig { Name = "PLC-B", Port = 1502 },
+                ],
+            },
+        };
+
+        PollerProjectStore.Save(project, _path);
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Equal(2, loaded.Simulator.Servers.Count);
+        var serverA = loaded.Simulator.Servers[0];
+        Assert.Equal("PLC-A", serverA.Name);
+        Assert.Equal(["产线A", "台架"], serverA.Tags);
+        Assert.Equal(ModbusTransport.Tcp, serverA.Protocol);
+        Assert.Equal(502, serverA.Port);
+        Assert.Equal(2, serverA.Slaves.Count);
+        Assert.Equal((byte)2, serverA.Slaves[1].UnitId);
+        Assert.Equal(2, serverA.Slaves[0].Segments.Count);
+        Assert.Equal(ModbusFunctionCode.ReadCoils, serverA.Slaves[0].Segments[1].FunctionCode);
+        Assert.Equal((ushort)5, serverA.Slaves[0].Segments[1].Start);
+        Assert.True(serverA.Slaves[0].Segments[1].CoilValues[6]);
+        Assert.Equal((ushort)42, serverA.Slaves[0].Segments[0].RegisterValues[3]);
+
+        // 枚举序列化为字符串，便于手工编辑
+        var json = File.ReadAllText(_path);
+        Assert.Contains("\"Tcp\"", json);
+        Assert.Contains("ReadHoldingRegisters", json);
+    }
+
+    [Fact]
+    public void Load_旧格式工程缺模拟器节点时回退为空虚拟PLC()
+    {
+        const string legacyJson = """
+            {
+              "SchemaVersion": 1,
+              "Connections": [],
+              "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false }
+            }
+            """;
+        File.WriteAllText(_path, legacyJson);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Empty(loaded.Simulator.Servers);
+    }
 }

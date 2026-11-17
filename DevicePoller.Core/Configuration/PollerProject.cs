@@ -73,6 +73,9 @@ public sealed class PollerProject
     /// <summary>监控点位分组列表（PLC点位监控页，独立于连接轮询配置）</summary>
     public List<MonitorGroupConfig> MonitorGroups { get; set; } = [];
 
+    /// <summary>模拟器配置（PLC模拟器页，虚拟 PLC / 从站 / 数据区段）</summary>
+    public SimulatorConfig Simulator { get; set; } = new();
+
     /// <summary>日志配置</summary>
     public LogSettings Log { get; set; } = new();
 }
