@@ -45,6 +45,13 @@
   <data name="Main_DefaultConnectionName" xml:space="preserve"><value>Connection {0}</value></data>
   <data name="Main_DisconnectAll" xml:space="preserve"><value>Disconnect All</value></data>
   <data name="Main_LogLevel" xml:space="preserve"><value>Log Level</value></data>
+  <data name="Main_Config" xml:space="preserve"><value>Settings</value></data>
+  <data name="Config_Description" xml:space="preserve"><value>App settings and version information</value></data>
+  <data name="Config_CurrentVersion" xml:space="preserve"><value>Current version</value></data>
+  <data name="Config_VersionUpdate" xml:space="preserve"><value>Version Updates</value></data>
+  <data name="Config_VersionNotes" xml:space="preserve"><value>Release Notes</value></data>
+  <data name="Config_VersionUpdatePending" xml:space="preserve"><value>Update checking is not available yet.</value></data>
+  <data name="Config_VersionNotesEmpty" xml:space="preserve"><value>No release notes yet.</value></data>
   <data name="Main_PleaseSelect" xml:space="preserve"><value>Select or create a connection</value></data>
   <data name="Main_ProjectSaved" xml:space="preserve"><value>Project saved {0}</value></data>
   <data name="Main_Remove" xml:space="preserve"><value>Delete</value></data>
@@ -108,6 +115,9 @@
   <data name="Status_WriteValueFailed" xml:space="preserve"><value>Write value {0} failed: {1}</value></data>
   <data name="Status_WriteValueSuccess" xml:space="preserve"><value>Write value {0} successfully</value></data>
   <data name="Status_WritePointResult" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Status_WriteCountInvalid" xml:space="preserve"><value>Invalid write count: max 1968 coils or 123 holding registers</value></data>
+  <data name="Status_WriteAddressOutOfRange" xml:space="preserve"><value>Write address range exceeds 0-65535</value></data>
+  <data name="Status_WriteCoilValuesInvalid" xml:space="preserve"><value>Invalid write values: expected comma separated 0/1 numbers</value></data>
   <data name="Status_WriteValuesInvalid" xml:space="preserve"><value>Invalid write values: expected comma separated numbers</value></data>
   <data name="Main_Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Poll_AddPoint" xml:space="preserve"><value>Add Point</value></data>

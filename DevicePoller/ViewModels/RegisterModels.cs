@@ -20,7 +20,8 @@ internal static class RegisterPanelParse
         count = 0;
         if (!byte.TryParse(slaveIdText, out slaveId)
             || !ushort.TryParse(startText, out start)
-            || !ushort.TryParse(countText, out count))
+            || !ushort.TryParse(countText, out count)
+            || count == 0)
         {
             return false;
         }

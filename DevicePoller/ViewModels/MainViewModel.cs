@@ -1,17 +1,15 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
-using DevicePoller.Services;
 using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
 
 /// <summary>
-/// 应用外壳：汉堡菜单导航 + 底部状态栏
-/// 页面逻辑在 PlcClientViewModel（PLC客户端管理）与 PlcSimulatorViewModel（PLC模拟器）
+/// 应用外壳：汉堡菜单导航 + 固定配置入口
+/// 页面逻辑在 PlcClientViewModel、PlcMonitorViewModel 与 PlcSimulatorViewModel
 /// </summary>
 public partial class MainViewModel : ViewModelBase
 {
@@ -20,20 +18,18 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>工程文件路径（工作目录）</summary>
     public const string ProjectPath = "DevicePoller.project.json";
 
-    private readonly LoggingController _loggingController;
-
     public MainViewModel(
         PlcClientViewModel client,
         PlcSimulatorViewModel simulator,
         PlcMonitorViewModel monitor,
-        LoggingController loggingController,
+        ConfigViewModel config,
         PollerProject project)
     {
         Client = client;
         Simulator = simulator;
         Monitor = monitor;
-        _loggingController = loggingController;
-        LogLevel = project.Log.MinimumLevel;
+        Config = config;
+        Config.LogLevelChanged += (_, _) => SaveProject();
 
         NavItems =
         [
@@ -41,6 +37,7 @@ public partial class MainViewModel : ViewModelBase
             new NavItemViewModel(Strings.Get("Main_TabMonitor"), Strings.Get("Main_MonitorDescription"), Monitor),
             new NavItemViewModel(Strings.Get("Main_TabSimulator"), Strings.Get("Main_SimulatorDescription"), Simulator),
         ];
+        ConfigNavItem = new NavItemViewModel(Strings.Get("Main_Config"), Strings.Get("Config_Description"), Config);
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
@@ -59,8 +56,14 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>PLC点位监控页</summary>
     public PlcMonitorViewModel Monitor { get; }
 
+    /// <summary>应用配置页</summary>
+    public ConfigViewModel Config { get; }
+
     /// <summary>汉堡菜单导航项</summary>
     public ObservableCollection<NavItemViewModel> NavItems { get; }
+
+    /// <summary>抽屉底部固定配置入口（不进入功能导航列表）</summary>
+    public NavItemViewModel ConfigNavItem { get; }
 
     /// <summary>当前选中的导航项</summary>
     [ObservableProperty]
@@ -78,31 +81,6 @@ public partial class MainViewModel : ViewModelBase
 
     #endregion
 
-    #region 可观察属性
-
-    [ObservableProperty]
-    public partial string LogLevel { get; set; }
-
-    /// <summary>工程保存状态提示（状态栏）</summary>
-    [ObservableProperty]
-    public partial string ProjectStatusText { get; set; } = " ";
-
-    /// <summary>ComboBox 选项：日志等级</summary>
-    public static string[] LogLevelOptions { get; } = LoggingController.LevelOptions;
-
-    /// <summary>应用版本（状态栏展示）</summary>
-    public static string AppVersion
-        => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "-");
-
-    partial void OnLogLevelChanged(string value)
-    {
-        _loggingController.Apply(value);
-        // 等级变更即时写回工程文件（FR-107）
-        SaveProject();
-    }
-
-    #endregion
-
     #region 命令
 
     /// <summary>展开/收起汉堡菜单</summary>
@@ -110,18 +88,22 @@ public partial class MainViewModel : ViewModelBase
     private void TogglePane()
         => IsPaneOpen = !IsPaneOpen;
 
+    /// <summary>切换到配置页（抽屉底部固定入口）</summary>
+    [RelayCommand]
+    private void OpenConfig()
+        => SelectedNavItem = ConfigNavItem;
+
     /// <summary>保存工程（连接、轮询、监控点位、日志等级）</summary>
     [RelayCommand]
     private void SaveProject()
     {
         var project = new PollerProject
         {
-            Log = { MinimumLevel = LogLevel },
+            Log = { MinimumLevel = Config.LogLevel },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
         };
         PollerProjectStore.Save(project, ProjectPath);
-        ProjectStatusText = Strings.Format("Main_ProjectSaved", DateTime.Now.ToString("HH:mm:ss"));
     }
 
     #endregion

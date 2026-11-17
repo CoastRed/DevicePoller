@@ -1,0 +1,50 @@
+using DevicePoller.Core.Configuration;
+using DevicePoller.Services;
+using DevicePoller.ViewModels;
+using Serilog.Core;
+using Serilog.Events;
+using Xunit;
+
+namespace DevicePoller.Core.Tests.ViewModels;
+
+public sealed class ConfigViewModelTests
+{
+    [Fact]
+    public void 配置页构造_恢复工程日志等级()
+    {
+        var project = new PollerProject();
+        project.Log.MinimumLevel = "Warning";
+        var levelSwitch = new LoggingLevelSwitch();
+        var controller = new LoggingController(levelSwitch);
+
+        var config = new ConfigViewModel(controller, project);
+
+        Assert.Equal("Warning", config.LogLevel);
+        Assert.Equal(LogEventLevel.Warning, levelSwitch.MinimumLevel);
+    }
+
+    [Fact]
+    public void 配置页切换日志等级_立即应用并通知保存()
+    {
+        var levelSwitch = new LoggingLevelSwitch();
+        var config = new ConfigViewModel(new LoggingController(levelSwitch), new PollerProject());
+        var changed = false;
+        config.LogLevelChanged += (_, _) => changed = true;
+
+        config.LogLevel = "Error";
+
+        Assert.Equal(LogEventLevel.Error, levelSwitch.MinimumLevel);
+        Assert.True(changed);
+        Assert.Contains("Error", ConfigViewModel.LogLevelOptions);
+    }
+
+    [Fact]
+    public void 配置页版本_展示简洁版本与占位说明()
+    {
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), new PollerProject());
+
+        Assert.StartsWith("v", ConfigViewModel.AppVersion);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Config_VersionUpdatePending"), config.VersionUpdateText);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Config_VersionNotesEmpty"), config.VersionNotesText);
+    }
+}

@@ -132,7 +132,7 @@
 
                         <StackPanel Grid.Row="3" Classes="field">
                             <TextBlock Text="{loc:L Key=RW_WriteValues}" FontSize="14" />
-                            <TextBox Text="{Binding WriteValues}" MinHeight="64" AcceptsReturn="False" PlaceholderText="1, 2, 3" />
+                            <TextBox Text="{Binding WriteValues}" MinHeight="64" AcceptsReturn="False" PlaceholderText="{Binding WriteValuesPlaceholder}" FontSize="18"/>
                         </StackPanel>
 
                         <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="10">
@@ -187,8 +187,10 @@
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-                                <StackPanel Classes="field" Orientation="Horizontal" Spacing="8" Margin="0,0,4,0">
-                                    <TextBlock Text="{loc:L Key=RW_DataType}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,4,0">
+                                    <TextBlock Text="{loc:L Key=RW_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Width="70" Text="{Binding NewPointSlaveId}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Width="230" ItemsSource="{Binding NewPointDataTypeOptions}"
                                               SelectedIndex="{Binding NewPointDataTypeIndex}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
@@ -210,13 +212,22 @@
                               IsReadOnly="True" HeadersVisibility="Column"
                               CanUserReorderColumns="False" CanUserSortColumns="False">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding AreaDisplay}" Width="150*" />
+                            <DataGridTextColumn Header="{loc:L Key=RW_SlaveId}" Binding="{Binding SlaveId}" Width="70*" />
+                            <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding AreaDisplay}" Width="140*" />
                             <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="90*" />
                             <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}" Width="150*" />
-                            <DataGridTextColumn Header="{loc:L Key=RW_ColValue}" Binding="{Binding Value}" Width="150*" />
+                            <DataGridTemplateColumn Header="{loc:L Key=RW_ColValue}" Width="150*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:PollPointRow">
+                                        <Panel Margin="10 0">
+                                            <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{loc:L Key=Mon_ReadFailed}" Foreground="{StaticResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="{loc:L Key=RW_ColHex}" Binding="{Binding Hex}" Width="120*" />
                             <DataGridTextColumn Header="{loc:L Key=Poll_UpdateTime}" Binding="{Binding LastUpdate}" Width="130*" />
-                            <DataGridTextColumn Header="{loc:L Key=Poll_PointError}" Binding="{Binding Error}" Width="150*" />
                         </DataGrid.Columns>
                     </DataGrid>
 

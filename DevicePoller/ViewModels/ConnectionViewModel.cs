@@ -15,6 +15,9 @@ namespace DevicePoller.ViewModels;
 /// <summary>轮询点位行：点位定义与实时轮询结果同表展示</summary>
 public sealed partial class PollPointRow : ViewModelBase
 {
+    /// <summary>从站号（每个轮询点位独立保存）</summary>
+    public byte SlaveId { get; }
+
     /// <summary>读取功能码（决定轮询区）</summary>
     public ModbusFunctionCode FunctionCode { get; }
 
@@ -32,7 +35,11 @@ public sealed partial class PollPointRow : ViewModelBase
 
     /// <summary>轮询值</summary>
     [ObservableProperty]
-    public partial string Value { get; set; } = "-";
+    public partial string Value { get; set; } = string.Empty;
+
+    /// <summary>最近一轮读取是否失败（驱动值列红色失败文案）</summary>
+    [ObservableProperty]
+    public partial bool IsValueFailed { get; set; }
 
     /// <summary>寄存器十六进制（由解码值反推）</summary>
     [ObservableProperty]
@@ -46,15 +53,19 @@ public sealed partial class PollPointRow : ViewModelBase
     [ObservableProperty]
     public partial string? Error { get; set; }
 
-    public PollPointRow(ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType)
+    public PollPointRow(byte slaveId, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType)
     {
+        SlaveId = slaveId;
         FunctionCode = functionCode;
         Address = address;
-        DataType = dataType;
+        // 位区固定 Bool；寄存器区的 Bool 为历史无效组合时回退 Int16，确保轮询与点位参数一致
+        DataType = functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+            ? RegisterDataType.Bool
+            : dataType == RegisterDataType.Bool ? RegisterDataType.Int16 : dataType;
         AreaDisplay = GetAreaDisplay(functionCode);
         TypeDisplay = functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
             ? Strings.Get("DT_Bool")
-            : Strings.Get("DT_" + dataType);
+            : Strings.Get("DT_" + DataType);
     }
 
     /// <summary>应用成功读取结果（UI 线程调用）</summary>
@@ -64,13 +75,17 @@ public sealed partial class PollPointRow : ViewModelBase
         Hex = result.Hex;
         LastUpdate = timestamp;
         Error = null;
+        IsValueFailed = false;
     }
 
     /// <summary>标记读取失败（UI 线程调用）</summary>
     public void MarkError(string message)
-        => Error = message;
+    {
+        Value = Strings.Get("Mon_ReadFailed");
+        IsValueFailed = true;
+        Error = message;
+    }
 
-    /// <summary>功能码 → 区类型显示名</summary>
     public static string GetAreaDisplay(ModbusFunctionCode code) => code switch
     {
         ModbusFunctionCode.ReadCoils => Strings.Get("Poll_TabCoils"),
@@ -201,6 +216,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     /// <summary>ComboBox 选项：寄存器解码数据类型</summary>
     public static RegisterDataType[] ReadDataTypeOptions { get; } =
     [
+        RegisterDataType.Bool,
         RegisterDataType.Int16,
         RegisterDataType.UInt16,
         RegisterDataType.Int32,
@@ -213,6 +229,19 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     public partial ModbusFunctionCode ReadFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
+    partial void OnReadFunctionCodeChanged(ModbusFunctionCode value)
+    {
+        // 位区固定 Bool；寄存器区从 Bool 切回时恢复 Int16
+        if (value is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs)
+        {
+            ReadDataType = RegisterDataType.Bool;
+        }
+        else if (ReadDataType == RegisterDataType.Bool)
+        {
+            ReadDataType = RegisterDataType.Int16;
+        }
+    }
+
 
     [ObservableProperty]
     public partial RegisterDataType ReadDataType { get; set; } = RegisterDataType.Int16;
@@ -229,10 +258,6 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string ReadStatusText { get; set; } = Strings.Get("Status_Ready");
 
-    /// <summary>从站号（轮询复用读取面板的从站号）</summary>
-    public byte ResolveSlaveId()
-        => byte.TryParse(ReadSlaveId, out var slaveId) ? slaveId : (byte)1;
-
     /// <summary>读取命令：四区读取，寄存器区按选中数据类型走类型化读取</summary>
     [RelayCommand]
     private async Task ReadAsync()
@@ -240,6 +265,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         if (!RegisterPanelParse.TryParseCommon(ReadSlaveId, ReadStartAddress, ReadCount, out var slaveIdValue, out var start, out var count))
         {
             ReadStatusText = Strings.Get("Status_ParseInvalid");
+            return;
+        }
+
+        // 位区仅支持 Bool，寄存器区不支持 Bool
+        var readIsBitArea = ReadFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+        if (readIsBitArea != (ReadDataType == RegisterDataType.Bool))
+        {
+            ReadStatusText = Strings.Get("Mon_TypeMismatch");
             return;
         }
 
@@ -297,21 +330,25 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         ModbusFunctionCode.WriteHoldingRegisters,
     ];
 
-    /// <summary>ComboBox 选项：寄存器解码数据类型</summary>
-    public static RegisterDataType[] WriteDataTypeOptions { get; } =
-    [
-        RegisterDataType.Int16,
-        RegisterDataType.UInt16,
-        RegisterDataType.Int32,
-        RegisterDataType.UInt32,
-        RegisterDataType.Float32,
-        RegisterDataType.Int64,
-        RegisterDataType.UInt64,
-        RegisterDataType.Float64,
-    ];
+    /// <summary>ComboBox 选项：写入数据类型（与读取面板保持同一套选项）</summary>
+    public static RegisterDataType[] WriteDataTypeOptions { get; } = ReadDataTypeOptions;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WriteTargetAddress))]
+    [NotifyPropertyChangedFor(nameof(WriteValuesPlaceholder))]
     public partial ModbusFunctionCode WriteFunctionCode { get; set; } = ModbusFunctionCode.WriteHoldingRegisters;
+    partial void OnWriteFunctionCodeChanged(ModbusFunctionCode value)
+    {
+        // 位区固定 Bool；寄存器区从 Bool 切回时恢复 Int16
+        if (value == ModbusFunctionCode.WriteCoils)
+        {
+            WriteDataType = RegisterDataType.Bool;
+        }
+        else if (WriteDataType == RegisterDataType.Bool)
+        {
+            WriteDataType = RegisterDataType.Int16;
+        }
+    }
 
     [ObservableProperty]
     public partial RegisterDataType WriteDataType { get; set; } = RegisterDataType.Int16;
@@ -342,9 +379,25 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>写入目标地址（保持寄存器展示约定）</summary>
+    /// <summary>写入目标地址；线圈用 0xxxx，保持寄存器用 4xxxx 展示</summary>
     public string WriteTargetAddress
-        => int.TryParse(WriteStartAddress, out var address) ? (address + 40001).ToString() : WriteStartAddress;
+    {
+        get
+        {
+            if (!int.TryParse(WriteStartAddress, out var address))
+            {
+                return WriteStartAddress;
+            }
+
+            return WriteFunctionCode == ModbusFunctionCode.WriteCoils
+                ? (address + 1).ToString()
+                : (address + 40001).ToString();
+        }
+    }
+
+    public string WriteValuesPlaceholder
+        => WriteFunctionCode == ModbusFunctionCode.WriteCoils ? "1,0,1" : "1, 2, 3";
+
 
     [ObservableProperty]
     public partial string WriteStatusText { get; set; } = Strings.Get("Status_Ready");
@@ -359,21 +412,70 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        // 线圈固定 Bool；寄存器区不支持 Bool
+        var writeIsCoil = WriteFunctionCode == ModbusFunctionCode.WriteCoils;
+        if (writeIsCoil != (WriteDataType == RegisterDataType.Bool))
+        {
+            WriteStatusText = Strings.Get("Mon_TypeMismatch");
+            return;
+        }
+
+        // 参数在连接建立前完成校验，避免无效输入被连接异常覆盖
+        bool[] bits = [];
+        Array values = Array.Empty<ushort>();
+        int valueCount;
+        int operationCount;
+        if (writeIsCoil)
+        {
+            if (!TryParseCoilValues(WriteValues, out bits))
+            {
+                WriteStatusText = Strings.Get("Status_WriteCoilValuesInvalid");
+                return;
+            }
+
+            valueCount = bits.Length;
+            operationCount = valueCount;
+            if (operationCount is < 1 or > 1968)
+            {
+                WriteStatusText = Strings.Get("Status_WriteCountInvalid");
+                return;
+            }
+
+            if ((long)start + operationCount - 1 > ushort.MaxValue)
+            {
+                WriteStatusText = Strings.Get("Status_WriteAddressOutOfRange");
+                return;
+            }
+        }
+        else
+        {
+            if (!RegisterPanelParse.TryParseValues(WriteValues, WriteDataType, out values))
+            {
+                WriteStatusText = Strings.Get("Status_WriteValuesInvalid");
+                return;
+            }
+
+            valueCount = values.Length;
+            operationCount = valueCount * RegisterDataTypeInfo.RegisterCount(WriteDataType);
+            if (operationCount is < 1 or > 123)
+            {
+                WriteStatusText = Strings.Get("Status_WriteCountInvalid");
+                return;
+            }
+
+            if ((long)start + operationCount - 1 > ushort.MaxValue)
+            {
+                WriteStatusText = Strings.Get("Status_WriteAddressOutOfRange");
+                return;
+            }
+        }
+
         WriteStatusText = Strings.Get("Status_WriteRunning");
         try
         {
             var client = _client ?? throw new InvalidOperationException(Strings.Get("Error_NotConnected"));
-            var count = 0;
-            if (WriteFunctionCode == ModbusFunctionCode.WriteCoils)
+            if (writeIsCoil)
             {
-                // 线圈按原始 16 位值解析，非零即置位
-                if (!RegisterPanelParse.TryParseValues(WriteValues, out var coilValues))
-                {
-                    WriteStatusText = Strings.Get("Status_WriteValuesInvalid");
-                    return;
-                }
-
-                var bits = coilValues.Select(v => v != 0).ToArray();
                 if (bits.Length == 1)
                 {
                     await client.WriteSingleCoilAsync(slaveIdValue, start, bits[0]);
@@ -382,28 +484,48 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
                 {
                     await client.WriteMultipleCoilsAsync(slaveIdValue, start, bits);
                 }
-
-                count = bits.Length;
             }
             else
             {
-                // 寄存器按选中数据类型解析并走类型化写入
-                if (!RegisterPanelParse.TryParseValues(WriteValues, WriteDataType, out var values))
-                {
-                    WriteStatusText = Strings.Get("Status_WriteValuesInvalid");
-                    return;
-                }
-
                 await client.WriteRegistersAsync(slaveIdValue, start, values, WriteDataType);
-                count = values.Length;
             }
 
-            WriteStatusText = Strings.Format("Status_WriteSuccess", count);
+            WriteStatusText = Strings.Format("Status_WriteSuccess", valueCount);
         }
         catch (Exception ex)
         {
             WriteStatusText = Strings.Format("Status_WriteFailed", ex.Message);
         }
+    }
+
+
+    private static bool TryParseCoilValues(string text, out bool[] bits)
+    {
+        bits = [];
+        var parts = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0)
+        {
+            return false;
+        }
+
+        bits = new bool[parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i] == "0")
+            {
+                bits[i] = false;
+            }
+            else if (parts[i] == "1")
+            {
+                bits[i] = true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #endregion
@@ -475,6 +597,10 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(NewPointDataTypeOptions))]
     public partial ModbusFunctionCode NewPointFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 
+    /// <summary>新点位：从站号</summary>
+    [ObservableProperty]
+    public partial string NewPointSlaveId { get; set; } = "1";
+
     /// <summary>新点位：地址</summary>
     [ObservableProperty]
     public partial string NewPointAddress { get; set; } = "0";
@@ -486,11 +612,9 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial RegisterDataType NewPointDataType { get; set; } = RegisterDataType.Int16;
 
-    /// <summary>新点位数据类型选项：位区仅有 Bool，寄存器区支持全部寄存器类型</summary>
+    /// <summary>新点位数据类型选项：与点位监控一致；兼容性在添加时校验</summary>
     public RegisterDataType[] NewPointDataTypeOptions
-        => NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
-            ? [RegisterDataType.Bool]
-            : PointDataTypeOptions;
+        => PointDataTypeOptions;
 
     /// <summary>数据类型下拉选中索引（索引驱动选中，规避动态换源时按值匹配失效）</summary>
     public int NewPointDataTypeIndex
@@ -533,6 +657,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     /// <summary>ComboBox 选项：点位解码数据类型</summary>
     public static RegisterDataType[] PointDataTypeOptions { get; } =
     [
+        RegisterDataType.Bool,
         RegisterDataType.Int16,
         RegisterDataType.UInt16,
         RegisterDataType.Int32,
@@ -561,9 +686,17 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void AddPollPoint()
     {
-        if (!ushort.TryParse(NewPointAddress, out var startAddress) || !ushort.TryParse(NewPointCount, out var count) || count == 0)
+        if (!byte.TryParse(NewPointSlaveId, out var slaveId) || !ushort.TryParse(NewPointAddress, out var startAddress) || !ushort.TryParse(NewPointCount, out var count) || count == 0)
         {
             PollStatusText = Strings.Get("Status_ParseInvalid");
+            return;
+        }
+
+        // 与点位监控一致：位区仅支持 Bool，寄存器区不支持 Bool
+        var isBitArea = NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+        if (isBitArea != (NewPointDataType == RegisterDataType.Bool))
+        {
+            PollStatusText = Strings.Get("Mon_TypeMismatch");
             return;
         }
 
@@ -583,14 +716,14 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             var address = (ushort)(startAddress + offset);
             // 同地址不同功能码禁止；同地址同功能码同数据类型禁止；同地址同功能码不同数据类型允许并存
             var duplicate = PollPoints.Concat(newRows).Any(p =>
-                p.Address == address && p.FunctionCode == NewPointFunctionCode && p.DataType == NewPointDataType);
+                p.SlaveId == slaveId && p.Address == address && p.FunctionCode == NewPointFunctionCode && p.DataType == NewPointDataType);
             if (duplicate)
             {
                 skipped++;
                 continue;
             }
 
-            newRows.Add(new PollPointRow(NewPointFunctionCode, address, NewPointDataType));
+            newRows.Add(new PollPointRow(slaveId, NewPointFunctionCode, address, NewPointDataType));
             added++;
         }
 
@@ -615,7 +748,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     // 按功能码、地址排序点位表（重排保留行对象引用，选中态不丢失）
     private void SortPollPointsCore()
     {
-        var sorted = PollPoints.OrderBy(p => p.FunctionCode).ThenBy(p => p.Address).ToList();
+        var sorted = PollPoints.OrderBy(p => p.FunctionCode).ThenBy(p => p.Address).ThenBy(p => p.SlaveId).ToList();
         PollPoints.Clear();
         foreach (var row in sorted)
         {
@@ -729,7 +862,6 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     private async Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(Math.Max(50, intervalMs)));
-        var slaveId = ResolveSlaveId();
         while (await timer.WaitForNextTickAsync(cancellationToken))
         {
             var stopwatch = Stopwatch.StartNew();
@@ -752,7 +884,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             {
                 try
                 {
-                    updates.Add((point, await ReadPollPointAsync(client, slaveId, point)));
+                    updates.Add((point, await ReadPollPointAsync(client, point.SlaveId, point)));
                 }
                 catch (Exception ex)
                 {
@@ -860,7 +992,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
         {
             IntervalMs = interval,
             Points = PollPoints
-                .Select(p => new PollPointConfig { FunctionCode = p.FunctionCode, Address = p.Address, DataType = p.DataType })
+                .Select(p => new PollPointConfig { SlaveId = p.SlaveId, FunctionCode = p.FunctionCode, Address = p.Address, DataType = p.DataType })
                 .ToList(),
         };
     }
@@ -904,7 +1036,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             var dataType = pointConfig.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
                 ? RegisterDataType.Bool
                 : pointConfig.DataType;
-            PollPoints.Add(new PollPointRow(pointConfig.FunctionCode, pointConfig.Address, dataType));
+            PollPoints.Add(new PollPointRow(pointConfig.SlaveId, pointConfig.FunctionCode, pointConfig.Address, dataType));
         }
     }
 

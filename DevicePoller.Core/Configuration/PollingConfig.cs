@@ -5,6 +5,9 @@ namespace DevicePoller.Core.Configuration;
 /// <summary>轮询点位定义（一个点位 = 一个读取变量）</summary>
 public sealed class PollPointConfig
 {
+    /// <summary>从站号（RTU 站点号，TCP 下为 Unit Id；老配置默认 1）</summary>
+    public byte SlaveId { get; set; } = 1;
+
     /// <summary>读取功能码（仅允许四个读功能码，决定读取区）</summary>
     public ModbusFunctionCode FunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 
