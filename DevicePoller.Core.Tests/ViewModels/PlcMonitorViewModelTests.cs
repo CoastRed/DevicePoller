@@ -270,5 +270,8 @@ public sealed class PlcMonitorViewModelTests
     {
         public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
             => Task.FromResult<ConnectionDialogResult?>(null);
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+            => Task.FromResult(false);
     }
 }

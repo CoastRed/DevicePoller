@@ -89,11 +89,46 @@
   <data name="RW_WriteValues" xml:space="preserve"><value>Write Values (comma separated)</value></data>
   <data name="Sim_ColAddress" xml:space="preserve"><value>Address</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>Value</value></data>
-  <data name="Sim_InvalidPort" xml:space="preserve"><value>Invalid port</value></data>
-  <data name="Sim_NotStarted" xml:space="preserve"><value>Not started</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>Port</value></data>
-  <data name="Sim_RegisterHint" xml:space="preserve"><value>Holding registers (0-49, edit writes to the simulator; refreshes every 500ms while running)</value></data>
-  <data name="Sim_Running" xml:space="preserve"><value>Running 127.0.0.1:{0} (unit 1)</value></data>
+  <data name="Sim_Running" xml:space="preserve"><value>Running 127.0.0.1:{0}</value></data>
+  <data name="Sim_Stopped" xml:space="preserve"><value>Not started</value></data>
+  <data name="Sim_StartAll" xml:space="preserve"><value>Start all</value></data>
+  <data name="Sim_StopAll" xml:space="preserve"><value>Stop all</value></data>
+  <data name="Sim_TotalStatus" xml:space="preserve"><value>Running {0} / {1} total</value></data>
+  <data name="Sim_TotalIdle" xml:space="preserve"><value>No running virtual PLCs</value></data>
+  <data name="Sim_SearchPlc" xml:space="preserve"><value>Search by name or tag</value></data>
+  <data name="Sim_EmptyHint" xml:space="preserve"><value>No virtual PLC yet. Create one above.</value></data>
+  <data name="Sim_TagNoMatch" xml:space="preserve"><value>No matching virtual PLC</value></data>
+  <data name="Sim_TagAll" xml:space="preserve"><value>All tags</value></data>
+  <data name="Sim_AddPlc" xml:space="preserve"><value>New virtual PLC</value></data>
+  <data name="Sim_PlcName" xml:space="preserve"><value>Name</value></data>
+  <data name="Sim_PlcNameRequired" xml:space="preserve"><value>Please enter a name</value></data>
+  <data name="Sim_PlcNameExists" xml:space="preserve"><value>Name already exists</value></data>
+  <data name="Sim_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Sim_TagsOptional" xml:space="preserve"><value>Separate multiple with ,</value></data>
+  <data name="Sim_TagPick" xml:space="preserve"><value>Pick existing tag</value></data>
+  <data name="Sim_PortInvalid" xml:space="preserve"><value>Invalid port</value></data>
+  <data name="Sim_PortExists" xml:space="preserve"><value>Port already used by another virtual PLC</value></data>
+  <data name="Sim_PlcAdded" xml:space="preserve"><value>Virtual PLC created</value></data>
+  <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>Delete virtual PLC</value></data>
+  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>Delete virtual PLC "{0}"? Its slaves, segments and data will be removed.</value></data>
+  <data name="Sim_SlaveId" xml:space="preserve"><value>Unit Id</value></data>
+  <data name="Sim_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>
+  <data name="Sim_SlaveFull" xml:space="preserve"><value>Unit Id limit reached</value></data>
+  <data name="Sim_NoSlave" xml:space="preserve"><value>Please add a slave first</value></data>
+  <data name="Sim_AddSlave" xml:space="preserve"><value>Add slave</value></data>
+  <data name="Sim_RemoveSlave" xml:space="preserve"><value>Remove slave</value></data>
+  <data name="Sim_DeleteSlaveTitle" xml:space="preserve"><value>Remove slave</value></data>
+  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>Remove slave {0}? Its segments and data will be removed.</value></data>
+  <data name="Sim_AreaType" xml:space="preserve"><value>Area</value></data>
+  <data name="Sim_SegmentStart" xml:space="preserve"><value>Start address</value></data>
+  <data name="Sim_SegmentCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Sim_AddSegment" xml:space="preserve"><value>Add segment</value></data>
+  <data name="Sim_SegmentInvalid" xml:space="preserve"><value>Invalid segment parameters</value></data>
+  <data name="Sim_SegmentOverlap" xml:space="preserve"><value>Overlaps an existing segment</value></data>
+  <data name="Sim_SegmentDisplay" xml:space="preserve"><value>Unit {0} · {1} {2}-{3}</value></data>
+  <data name="Sim_Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Sim_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Sim_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Sim_StartFailed" xml:space="preserve"><value>Start failed: {0}</value></data>
   <data name="Sim_Stop" xml:space="preserve"><value>Stop</value></data>

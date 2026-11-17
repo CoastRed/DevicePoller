@@ -89,11 +89,46 @@
   <data name="RW_WriteValues" xml:space="preserve"><value>写值（逗号分隔）</value></data>
   <data name="Sim_ColAddress" xml:space="preserve"><value>地址</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>值</value></data>
-  <data name="Sim_InvalidPort" xml:space="preserve"><value>端口无效</value></data>
-  <data name="Sim_NotStarted" xml:space="preserve"><value>未启动</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>端口</value></data>
-  <data name="Sim_RegisterHint" xml:space="preserve"><value>保持寄存器（地址 0-49，直接编辑即写入模拟器；运行中每 500ms 刷新对方写入）</value></data>
-  <data name="Sim_Running" xml:space="preserve"><value>运行中 127.0.0.1:{0}（单元 1）</value></data>
+  <data name="Sim_Running" xml:space="preserve"><value>运行中 127.0.0.1:{0}</value></data>
+  <data name="Sim_Stopped" xml:space="preserve"><value>未启动</value></data>
+  <data name="Sim_StartAll" xml:space="preserve"><value>全部启动</value></data>
+  <data name="Sim_StopAll" xml:space="preserve"><value>全部停止</value></data>
+  <data name="Sim_TotalStatus" xml:space="preserve"><value>运行 {0} / 共 {1}</value></data>
+  <data name="Sim_TotalIdle" xml:space="preserve"><value>无运行中的虚拟 PLC</value></data>
+  <data name="Sim_SearchPlc" xml:space="preserve"><value>按名称或标签搜索</value></data>
+  <data name="Sim_EmptyHint" xml:space="preserve"><value>暂无虚拟 PLC，请在上方新建</value></data>
+  <data name="Sim_TagNoMatch" xml:space="preserve"><value>无匹配的虚拟 PLC</value></data>
+  <data name="Sim_TagAll" xml:space="preserve"><value>全部标签</value></data>
+  <data name="Sim_AddPlc" xml:space="preserve"><value>新建虚拟 PLC</value></data>
+  <data name="Sim_PlcName" xml:space="preserve"><value>名称</value></data>
+  <data name="Sim_PlcNameRequired" xml:space="preserve"><value>请输入名称</value></data>
+  <data name="Sim_PlcNameExists" xml:space="preserve"><value>名称已存在</value></data>
+  <data name="Sim_Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="Sim_TagsOptional" xml:space="preserve"><value>多个以,分隔</value></data>
+  <data name="Sim_TagPick" xml:space="preserve"><value>选择已有标签</value></data>
+  <data name="Sim_PortInvalid" xml:space="preserve"><value>端口无效</value></data>
+  <data name="Sim_PortExists" xml:space="preserve"><value>端口已被其它虚拟 PLC 使用</value></data>
+  <data name="Sim_PlcAdded" xml:space="preserve"><value>虚拟 PLC 已创建</value></data>
+  <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>删除虚拟 PLC</value></data>
+  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>确定删除虚拟 PLC “{0}”？其从站、区段与数据将一并删除</value></data>
+  <data name="Sim_SlaveId" xml:space="preserve"><value>从站号</value></data>
+  <data name="Sim_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data>
+  <data name="Sim_SlaveFull" xml:space="preserve"><value>从站号已达上限</value></data>
+  <data name="Sim_NoSlave" xml:space="preserve"><value>请先添加从站</value></data>
+  <data name="Sim_AddSlave" xml:space="preserve"><value>添加从站</value></data>
+  <data name="Sim_RemoveSlave" xml:space="preserve"><value>删除从站</value></data>
+  <data name="Sim_DeleteSlaveTitle" xml:space="preserve"><value>删除从站</value></data>
+  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>确定删除从站 {0}？其区段与数据将一并删除</value></data>
+  <data name="Sim_AreaType" xml:space="preserve"><value>区类型</value></data>
+  <data name="Sim_SegmentStart" xml:space="preserve"><value>起始地址</value></data>
+  <data name="Sim_SegmentCount" xml:space="preserve"><value>数量</value></data>
+  <data name="Sim_AddSegment" xml:space="preserve"><value>添加区段</value></data>
+  <data name="Sim_SegmentInvalid" xml:space="preserve"><value>区段参数无效</value></data>
+  <data name="Sim_SegmentOverlap" xml:space="preserve"><value>与已有区段重叠</value></data>
+  <data name="Sim_SegmentDisplay" xml:space="preserve"><value>从站 {0} · {1} {2}-{3}</value></data>
+  <data name="Sim_Confirm" xml:space="preserve"><value>确认</value></data>
+  <data name="Sim_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Sim_Start" xml:space="preserve"><value>启动</value></data>
   <data name="Sim_StartFailed" xml:space="preserve"><value>启动失败：{0}</value></data>
   <data name="Sim_Stop" xml:space="preserve"><value>停止</value></data>

@@ -27,7 +27,7 @@ public sealed class MainViewModelTests
         var project = new PollerProject();
         var factory = new StubProtocolClientFactory();
         var client = new PlcClientViewModel(factory, new NullDialogService(), project);
-        var simulator = new PlcSimulatorViewModel();
+        var simulator = new PlcSimulatorViewModel(new NullDialogService(), project);
         var monitor = new PlcMonitorViewModel(factory, client, project);
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project);
 
@@ -44,5 +44,8 @@ public sealed class MainViewModelTests
     {
         public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
             => Task.FromResult<ConnectionDialogResult?>(null);
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+            => Task.FromResult(false);
     }
 }

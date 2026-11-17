@@ -41,6 +41,7 @@ public partial class MainViewModel : ViewModelBase
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
+        Simulator.ProjectChanged += (s, e) => SaveProject();
     }
 
     #endregion
@@ -102,6 +103,7 @@ public partial class MainViewModel : ViewModelBase
             Log = { MinimumLevel = Config.LogLevel },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
+            Simulator = Simulator.ExportSimulatorConfig(),
         };
         PollerProjectStore.Save(project, ProjectPath);
     }

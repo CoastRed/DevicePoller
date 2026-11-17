@@ -7,7 +7,7 @@ public interface IDialogService
 {
     /// <summary>显示新建连接对话框；返回 null 表示用户取消</summary>
     Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel);
+
+    /// <summary>显示删除确认对话框；返回 true 表示确认执行</summary>
+    Task<bool> ShowConfirmAsync(string title, string message);
 }
-
-
-

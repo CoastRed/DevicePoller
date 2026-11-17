@@ -16,4 +16,16 @@ public sealed class DialogService : IDialogService
         await dialog.ShowDialog(owner);
         return viewModel.Result;
     }
+
+    public Task<bool> ShowConfirmAsync(string title, string message)
+    {
+        var owner = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        if (owner?.MainWindow is null)
+        {
+            // 非桌面生命周期无法弹出确认框，按未确认处理以阻止删除
+            return Task.FromResult(false);
+        }
+
+        return Views.ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
+    }
 }
