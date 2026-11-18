@@ -217,6 +217,16 @@
                                                                 Width="90" />
                                             <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}"
                                                                 Width="90" />
+                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColAction}" Width="90">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:SimulatorRegisterRow">
+                                                        <Button Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
+                                                                Command="{Binding RemoveCommand}"
+                                                                Height="28" MinWidth="0" Padding="10,0"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTemplateColumn Header="{loc:L Key=Sim_ColValue}" Width="160">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">

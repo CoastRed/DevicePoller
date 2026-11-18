@@ -42,6 +42,9 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     [ObservableProperty]
     public partial string ValueText { get; set; }
 
+    /// <summary>删除本行所属区段命令（由所属虚拟 PLC 注入删除逻辑）</summary>
+    public RelayCommand RemoveCommand { get; }
+
     public SimulatorRegisterRow(
         VirtualPlcViewModel owner,
         byte slaveId,
@@ -49,9 +52,11 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         RegisterDataType dataType,
         ushort address,
         bool boolValue,
-        string valueText)
+        string valueText,
+        Action remove)
     {
         _owner = owner;
+        RemoveCommand = new RelayCommand(remove);
         SlaveId = slaveId;
         FunctionCode = functionCode;
         DataType = dataType;
@@ -326,6 +331,31 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         RebuildRows();
         _page.RaiseProjectChanged();
         return null;
+    }
+
+    /// <summary>删除覆盖指定地址的区段（该段全部元素行随之移除；原始存储保留）</summary>
+    private void DeleteSegmentFor(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
+    {
+        var slaveConfig = FindSlave(unitId);
+        if (slaveConfig is null)
+        {
+            return;
+        }
+
+        var block = RegisterDataTypeInfo.RegisterCount(dataType);
+        var segment = slaveConfig.Segments.FirstOrDefault(s =>
+            s.FunctionCode == area
+            && s.DataType == dataType
+            && address >= s.Start
+            && address < s.Start + (long)s.Count * block);
+        if (segment is null)
+        {
+            return;
+        }
+
+        slaveConfig.Segments.Remove(segment);
+        RebuildRows();
+        _page.RaiseProjectChanged();
     }
 
     #endregion
@@ -611,7 +641,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                 : area == ModbusFunctionCode.ReadCoils
                     ? slave.CoilValues.TryGetValue(address, out var v) && v
                     : slave.DiscreteInputValues.TryGetValue(address, out var v2) && v2;
-            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, boolValue, boolValue ? "1" : "0");
+            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, boolValue, boolValue ? "1" : "0",
+                () => DeleteSegmentFor(slave.UnitId, area, RegisterDataType.Bool, address));
         }
 
         var words = new ushort[RegisterDataTypeInfo.RegisterCount(segment.DataType)];
@@ -628,7 +659,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         var text = SimulatorTypedValue.Decode(words, _config.WordOrder, segment.DataType);
-        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, false, text);
+        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, false, text,
+            () => DeleteSegmentFor(slave.UnitId, area, segment.DataType, address));
     }
 
     #endregion

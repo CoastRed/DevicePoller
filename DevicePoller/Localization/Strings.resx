@@ -88,6 +88,7 @@
   <data name="RW_Write" xml:space="preserve"><value>写入</value></data>
   <data name="RW_WriteValues" xml:space="preserve"><value>写值（逗号分隔）</value></data>
   <data name="Sim_ColAddress" xml:space="preserve"><value>地址</value></data>
+  <data name="Sim_ColAction" xml:space="preserve"><value>操作</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>值</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>端口</value></data>
   <data name="Sim_Stopped" xml:space="preserve"><value>未启动</value></data>

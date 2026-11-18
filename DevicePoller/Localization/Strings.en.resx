@@ -88,6 +88,7 @@
   <data name="RW_Write" xml:space="preserve"><value>Write</value></data>
   <data name="RW_WriteValues" xml:space="preserve"><value>Write Values (comma separated)</value></data>
   <data name="Sim_ColAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="Sim_ColAction" xml:space="preserve"><value>Actions</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>Value</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>Port</value></data>
   <data name="Sim_Stopped" xml:space="preserve"><value>Not started</value></data>
