@@ -1,11 +1,11 @@
+using System.IO.Ports;
 using System.Net;
-using FluentModbus;
 using FmFunctionCode = FluentModbus.ModbusFunctionCode;
 
 namespace DevicePoller.Core.Modbus;
 
 /// <summary>
-/// 单个虚拟 PLC 的 Modbus TCP 从站运行时（多实例并行，各自绑定独立端口）
+/// 单个虚拟 PLC 的 Modbus 从站运行时（多实例并行；支持 Modbus TCP 与 Modbus RTU）
 /// 寄存器缓冲为全地址空间裸内存，未登记地址照常响应；数据区段仅用于界面与持久化，
 /// 主站读/写请求经请求校验钩子自动登记为区段（与已有区段合并）
 /// </summary>
@@ -16,7 +16,7 @@ public sealed class SimulatedPlcServer : IDisposable
     private readonly object _sync = new();
     private readonly HashSet<byte> _units = [];
     private readonly Dictionary<(byte Unit, ModbusFunctionCode Area), List<SegmentRange>> _segments = [];
-    private ModbusTcpServer? _server;
+    private FluentModbus.ModbusServer? _server;
     private bool _disposed;
 
     /// <summary>主站访问触发自动登记（从站号、区类型、起始地址、数量）</summary>
@@ -28,8 +28,11 @@ public sealed class SimulatedPlcServer : IDisposable
     /// <summary>是否运行中</summary>
     public bool IsRunning { get; private set; }
 
-    /// <summary>监听端口（运行后有效）</summary>
-    public int Port { get; private set; }
+    /// <summary>当前协议</summary>
+    public ModbusTransport Transport { get; private set; } = ModbusTransport.Tcp;
+
+    /// <summary>端点描述（运行后有效：TCP 为 地址:端口，RTU 为 串口@波特率）</summary>
+    public string EndpointDisplay { get; private set; } = string.Empty;
 
     public void Dispose()
     {
@@ -42,35 +45,72 @@ public sealed class SimulatedPlcServer : IDisposable
 
     #region 启停控制
 
-    /// <summary>启动虚拟 PLC（绑定 127.0.0.1 指定端口）</summary>
-    public void Start(int port)
+    /// <summary>启动 Modbus TCP 从站（绑定指定地址与端口）</summary>
+    public void StartTcp(int port, string host)
     {
-        lock (_sync)
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!IPAddress.TryParse(string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host.Trim(), out var address))
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            throw new ArgumentException("绑定地址无效", nameof(host));
+        }
 
-            if (IsRunning)
-            {
-                return;
-            }
-
-            var server = new ModbusTcpServer();
-            server.RequestValidator = HandleRequest;
-            server.EnableRaisingEvents = true;
-            server.CoilsChanged += OnCoilsChanged;
-            server.RegistersChanged += OnRegistersChanged;
-
-            foreach (var unit in _units)
+        var server = new FluentModbus.ModbusTcpServer();
+        ConfigureServer(server);
+        try
+        {
+            foreach (var unit in SnapshotUnits())
             {
                 server.AddUnit(unit);
             }
 
-            server.Start(new IPEndPoint(IPAddress.Loopback, port));
-            _server = server;
-            Port = port;
-            IsRunning = true;
+            server.Start(new IPEndPoint(address, port));
         }
+        catch (Exception)
+        {
+            // 启动失败（地址占用等）时释放已挂接事件的服务器实例
+            server.CoilsChanged -= OnCoilsChanged;
+            server.RegistersChanged -= OnRegistersChanged;
+            server.Dispose();
+            throw;
+        }
+
+        StartCore(server, ModbusTransport.Tcp, $"{address}:{port}");
     }
+
+    /// <summary>启动 Modbus RTU 从站（占用指定串口）</summary>
+    public void StartRtu(string portName, int baudRate, SerialParity parity, SerialStopBits stopBits)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (string.IsNullOrWhiteSpace(portName))
+        {
+            throw new ArgumentException("串口名不能为空", nameof(portName));
+        }
+
+        var server = new FluentModbus.ModbusRtuServer([.. SnapshotUnits()], isAsynchronous: true);
+        ConfigureServer(server);
+        try
+        {
+            server.BaudRate = baudRate;
+            server.Parity = ToPortsParity(parity);
+            server.StopBits = ToPortsStopBits(stopBits);
+            server.Start(portName.Trim());
+        }
+        catch (Exception)
+        {
+            // 启动失败（串口不存在/被占用等）时释放已挂接事件的服务器实例
+            server.CoilsChanged -= OnCoilsChanged;
+            server.RegistersChanged -= OnRegistersChanged;
+            server.Dispose();
+            throw;
+        }
+
+        StartCore(server, ModbusTransport.Rtu, $"{portName.Trim()}@{baudRate}");
+    }
+
+    /// <summary>按默认绑定地址 127.0.0.1 启动 TCP 从站（兼容旧调用）</summary>
+    public void Start(int port) => StartTcp(port, "127.0.0.1");
 
     /// <summary>停止虚拟 PLC（配置与区段保留，重启后延续）</summary>
     public void Stop()
@@ -88,7 +128,27 @@ public sealed class SimulatedPlcServer : IDisposable
             _server.Dispose();
             _server = null;
             IsRunning = false;
+            EndpointDisplay = string.Empty;
         }
+    }
+
+    private void StartCore(FluentModbus.ModbusServer server, ModbusTransport transport, string endpoint)
+    {
+        lock (_sync)
+        {
+            _server = server;
+            Transport = transport;
+            EndpointDisplay = endpoint;
+            IsRunning = true;
+        }
+    }
+
+    private void ConfigureServer(FluentModbus.ModbusServer server)
+    {
+        server.RequestValidator = HandleRequest;
+        server.EnableRaisingEvents = true;
+        server.CoilsChanged += OnCoilsChanged;
+        server.RegistersChanged += OnRegistersChanged;
     }
 
     #endregion
@@ -121,6 +181,14 @@ public sealed class SimulatedPlcServer : IDisposable
             }
 
             _server?.RemoveUnit(unitId);
+        }
+    }
+
+    private byte[] SnapshotUnits()
+    {
+        lock (_sync)
+        {
+            return [.. _units];
         }
     }
 
@@ -216,7 +284,7 @@ public sealed class SimulatedPlcServer : IDisposable
     /// 请求校验钩子：始终放行请求（返回 OK，保持库默认行为），
     /// 对已登记从站的读/写请求做覆盖检查，未覆盖时触发自动登记并合并区段镜像
     /// </summary>
-    public ModbusExceptionCode HandleRequest(
+    public FluentModbus.ModbusExceptionCode HandleRequest(
         byte unitId,
         FmFunctionCode functionCode,
         ushort address,
@@ -225,14 +293,14 @@ public sealed class SimulatedPlcServer : IDisposable
         var area = ToArea(functionCode);
         if (area is null || count == 0)
         {
-            return ModbusExceptionCode.OK;
+            return FluentModbus.ModbusExceptionCode.OK;
         }
 
         lock (_sync)
         {
             if (!_units.Contains(unitId))
             {
-                return ModbusExceptionCode.OK;
+                return FluentModbus.ModbusExceptionCode.OK;
             }
 
             // 越界部分钳制到 16 位地址空间上限
@@ -249,13 +317,13 @@ public sealed class SimulatedPlcServer : IDisposable
             }
         }
 
-        return ModbusExceptionCode.OK;
+        return FluentModbus.ModbusExceptionCode.OK;
     }
 
-    private void OnCoilsChanged(object? sender, CoilsChangedEventArgs e)
+    private void OnCoilsChanged(object? sender, FluentModbus.CoilsChangedEventArgs e)
         => DataChanged?.Invoke(e.UnitIdentifier, ModbusFunctionCode.ReadCoils, e.Coils);
 
-    private void OnRegistersChanged(object? sender, RegistersChangedEventArgs e)
+    private void OnRegistersChanged(object? sender, FluentModbus.RegistersChangedEventArgs e)
         => DataChanged?.Invoke(e.UnitIdentifier, ModbusFunctionCode.ReadHoldingRegisters, e.Registers);
 
     /// <summary>功能码 → 数据区类型（写功能码映射到对应读区）</summary>
@@ -274,6 +342,19 @@ public sealed class SimulatedPlcServer : IDisposable
             FmFunctionCode.ReadInputRegisters => ModbusFunctionCode.ReadInputRegisters,
             _ => null,
         };
+
+    /// <summary>协议校验位 → System.IO.Ports 校验位</summary>
+    private static Parity ToPortsParity(SerialParity parity)
+        => parity switch
+        {
+            SerialParity.Even => Parity.Even,
+            SerialParity.Odd => Parity.Odd,
+            _ => Parity.None,
+        };
+
+    /// <summary>协议停止位 → System.IO.Ports 停止位</summary>
+    private static StopBits ToPortsStopBits(SerialStopBits stopBits)
+        => stopBits == SerialStopBits.Two ? StopBits.Two : StopBits.One;
 
     #endregion
 }

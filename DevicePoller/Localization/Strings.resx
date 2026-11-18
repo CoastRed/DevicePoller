@@ -90,7 +90,6 @@
   <data name="Sim_ColAddress" xml:space="preserve"><value>地址</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>值</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>端口</value></data>
-  <data name="Sim_Running" xml:space="preserve"><value>运行中 127.0.0.1:{0}</value></data>
   <data name="Sim_Stopped" xml:space="preserve"><value>未启动</value></data>
   <data name="Sim_StartAll" xml:space="preserve"><value>全部启动</value></data>
   <data name="Sim_StopAll" xml:space="preserve"><value>全部停止</value></data>
@@ -129,6 +128,18 @@
   <data name="Sim_SegmentDisplay" xml:space="preserve"><value>从站 {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>确认</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Sim_Protocol" xml:space="preserve"><value>协议</value></data>
+  <data name="Sim_Host" xml:space="preserve"><value>绑定地址</value></data>
+  <data name="Sim_PortName" xml:space="preserve"><value>串口</value></data>
+  <data name="Sim_BaudRate" xml:space="preserve"><value>波特率</value></data>
+  <data name="Sim_Parity" xml:space="preserve"><value>校验位</value></data>
+  <data name="Sim_StopBits" xml:space="preserve"><value>停止位</value></data>
+  <data name="Sim_WordOrder" xml:space="preserve"><value>数据顺序</value></data>
+  <data name="Sim_Areas" xml:space="preserve"><value>数据区段</value></data>
+  <data name="Sim_InvalidPortName" xml:space="preserve"><value>请输入串口名</value></data>
+  <data name="Sim_InvalidBaud" xml:space="preserve"><value>波特率无效</value></data>
+  <data name="Sim_RunningTcp" xml:space="preserve"><value>运行中 {0}:{1}</value></data>
+  <data name="Sim_RunningRtu" xml:space="preserve"><value>运行中 {0}@{1}</value></data>
   <data name="Sim_Start" xml:space="preserve"><value>启动</value></data>
   <data name="Sim_StartFailed" xml:space="preserve"><value>启动失败：{0}</value></data>
   <data name="Sim_Stop" xml:space="preserve"><value>停止</value></data>

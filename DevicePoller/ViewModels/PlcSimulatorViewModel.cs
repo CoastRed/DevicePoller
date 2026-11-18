@@ -183,6 +183,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>标签列表</summary>
     public IReadOnlyList<string> Tags => _config.Tags;
 
+    /// <summary>是否为 TCP 协议（决定卡片端口编辑框显隐与启动分支）</summary>
+    public bool IsTcp => _config.Protocol == ModbusTransport.Tcp;
+
     /// <summary>端口文本（停止状态可改，启动校验后生效）</summary>
     [ObservableProperty]
     public partial string PortText { get; set; }
@@ -227,21 +230,32 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             return Task.CompletedTask;
         }
 
-        var port = _config.Port;
-        if (port is < 1 or > 65535)
-        {
-            StatusKind = VirtualPlcStatus.Failed;
-            StatusText = Strings.Get("Sim_PortInvalid");
-            return Task.CompletedTask;
-        }
-
         try
         {
-            _server.Start(port);
+            if (_config.Protocol == ModbusTransport.Tcp)
+            {
+                var port = _config.Port;
+                if (port is < 1 or > 65535)
+                {
+                    StatusKind = VirtualPlcStatus.Failed;
+                    StatusText = Strings.Get("Sim_PortInvalid");
+                    return Task.CompletedTask;
+                }
+
+                _server.StartTcp(port, _config.Host);
+                IsRunning = true;
+                StatusKind = VirtualPlcStatus.Running;
+                StatusText = Strings.Format("Sim_RunningTcp", _config.Host, port);
+            }
+            else
+            {
+                _server.StartRtu(_config.PortName, _config.BaudRate, _config.Parity, _config.StopBits);
+                IsRunning = true;
+                StatusKind = VirtualPlcStatus.Running;
+                StatusText = Strings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate);
+            }
+
             ApplyPersistedValues();
-            IsRunning = true;
-            StatusKind = VirtualPlcStatus.Running;
-            StatusText = Strings.Format("Sim_Running", port);
         }
         catch (Exception ex)
         {
@@ -769,9 +783,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Plcs.Add(new VirtualPlcViewModel(this, server));
         }
 
-        SelectedTagSuggestion = null;
         RefreshTagFilters();
-        RefreshTagSuggestions();
         RefreshAggregates();
         ApplyFilter();
     }
@@ -882,7 +894,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         plc.Dispose();
         Plcs.Remove(plc);
         RefreshTagFilters();
-        RefreshTagSuggestions();
         RefreshAggregates();
         ApplyFilter();
         RaiseProjectChanged();
@@ -896,97 +907,26 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     #region 新建虚拟 PLC
 
-    /// <summary>新建 PLC 名称输入</summary>
-    [ObservableProperty]
-    public partial string NewPlcName { get; set; } = string.Empty;
-
-    /// <summary>新建 PLC 标签输入（逗号分隔）</summary>
-    [ObservableProperty]
-    public partial string NewPlcTags { get; set; } = string.Empty;
-
-    /// <summary>新建 PLC 端口输入</summary>
-    [ObservableProperty]
-    public partial string NewPlcPort { get; set; } = "502";
-
-    /// <summary>标签建议选中项</summary>
-    [ObservableProperty]
-    public partial string? SelectedTagSuggestion { get; set; }
-
-    /// <summary>已有标签候选</summary>
-    public ObservableCollection<string> TagSuggestions { get; } = [];
-
-    /// <summary>新建 PLC 状态提示</summary>
-    [ObservableProperty]
-    public partial string? AddPlcStatusText { get; set; }
-
-    partial void OnSelectedTagSuggestionChanged(string? value)
-    {
-        // 选中已有标签后追加到输入框，避免覆盖已输入内容
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return;
-        }
-
-        var tags = ParseTags(NewPlcTags);
-        if (!tags.Contains(value, StringComparer.Ordinal))
-        {
-            tags.Add(value);
-        }
-
-        NewPlcTags = string.Join(',', tags);
-        SelectedTagSuggestion = null;
-    }
-
-    /// <summary>新建虚拟 PLC（名称与端口全局唯一校验）</summary>
+    /// <summary>打开新建虚拟 PLC 模态对话框（协议/参数/多数据区段）</summary>
     [RelayCommand]
-    private void AddPlc()
+    private async Task ShowAddPlcDialogAsync()
     {
-        var name = NewPlcName.Trim();
-        if (name.Length == 0)
+        var dialog = new SimulatorPlcDialogViewModel(
+            Plcs.Select(p => p.Name).ToList(),
+            Plcs.Where(p => p.IsTcp).Select(p => p.ExportConfig().Port).ToList(),
+            EnumerateTagNames().ToList());
+        var result = await _dialogService.ShowSimulatorPlcDialogAsync(dialog);
+        if (result is null)
         {
-            AddPlcStatusText = Strings.Get("Sim_PlcNameRequired");
             return;
         }
 
-        if (Plcs.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            AddPlcStatusText = Strings.Get("Sim_PlcNameExists");
-            return;
-        }
-
-        if (!int.TryParse(NewPlcPort.Trim(), out var port) || port is < 1 or > 65535)
-        {
-            AddPlcStatusText = Strings.Get("Sim_PortInvalid");
-            return;
-        }
-
-        if (Plcs.Any(p => p.ExportConfig().Port == port))
-        {
-            AddPlcStatusText = Strings.Get("Sim_PortExists");
-            return;
-        }
-
-        var config = new SimulatedServerConfig
-        {
-            Name = name,
-            Tags = ParseTags(NewPlcTags),
-            Port = port,
-        };
-        Plcs.Add(new VirtualPlcViewModel(this, config));
-        NewPlcName = string.Empty;
-        NewPlcTags = string.Empty;
+        Plcs.Add(new VirtualPlcViewModel(this, result));
         RefreshTagFilters();
-        RefreshTagSuggestions();
         RefreshAggregates();
         ApplyFilter();
-        AddPlcStatusText = Strings.Get("Sim_PlcAdded");
         RaiseProjectChanged();
     }
-
-    private static List<string> ParseTags(string text)
-        => text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
 
     private IEnumerable<string> EnumerateTagNames()
         => Plcs
@@ -1014,15 +954,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
                 }
             };
             TagFilters.Add(item);
-        }
-    }
-
-    private void RefreshTagSuggestions()
-    {
-        TagSuggestions.Clear();
-        foreach (var tag in EnumerateTagNames())
-        {
-            TagSuggestions.Add(tag);
         }
     }
 

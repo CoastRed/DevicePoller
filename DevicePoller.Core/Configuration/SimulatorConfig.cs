@@ -21,8 +21,26 @@ public sealed class SimulatedServerConfig
     /// <summary>传输协议（当前仅支持 ModbusTcp）</summary>
     public ModbusTransport Protocol { get; set; } = ModbusTransport.Tcp;
 
-    /// <summary>监听端口（Modbus 标准 502）</summary>
+    /// <summary>监听端口（Modbus 标准 502，仅 TCP）</summary>
     public int Port { get; set; } = 502;
+
+    /// <summary>TCP 绑定地址（默认 127.0.0.1）</summary>
+    public string Host { get; set; } = "127.0.0.1";
+
+    /// <summary>RTU 串口名（Windows 为 COMx）</summary>
+    public string PortName { get; set; } = "COM1";
+
+    /// <summary>RTU 波特率（默认 9600）</summary>
+    public int BaudRate { get; set; } = 9600;
+
+    /// <summary>RTU 校验位</summary>
+    public SerialParity Parity { get; set; } = SerialParity.None;
+
+    /// <summary>RTU 停止位</summary>
+    public SerialStopBits StopBits { get; set; } = SerialStopBits.One;
+
+    /// <summary>多寄存器排列方式（默认 ABCD 标准大端，供解码显示使用）</summary>
+    public RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
 
     /// <summary>从站列表（UnitId 与数据区段绑定）</summary>
     public List<SimulatedSlaveConfig> Slaves { get; set; } = [];

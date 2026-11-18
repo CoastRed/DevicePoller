@@ -112,6 +112,17 @@ public sealed class SimulatedPlcServerTests
         Assert.Equal((ushort)65535, range.End);
     }
 
+    [Fact]
+    public void StartRtu_串口不存在时抛出并保持未运行()
+    {
+        using var server = new SimulatedPlcServer();
+        server.EnsureUnit(1);
+
+        Assert.ThrowsAny<Exception>(() =>
+            server.StartRtu("XYZ_NOT_EXIST_PORT", 9600, SerialParity.None, SerialStopBits.One));
+        Assert.False(server.IsRunning);
+    }
+
     #endregion
 
     #region 启停与数据读写
@@ -125,7 +136,7 @@ public sealed class SimulatedPlcServerTests
 
         server.Start(port);
         Assert.True(server.IsRunning);
-        Assert.Equal(port, server.Port);
+        Assert.Equal("127.0.0.1:" + port, server.EndpointDisplay);
 
         server.WriteRegister(1, 10, 42);
         server.WriteCoil(1, 3, true);

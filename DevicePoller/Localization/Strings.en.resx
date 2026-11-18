@@ -90,7 +90,6 @@
   <data name="Sim_ColAddress" xml:space="preserve"><value>Address</value></data>
   <data name="Sim_ColValue" xml:space="preserve"><value>Value</value></data>
   <data name="Sim_Port" xml:space="preserve"><value>Port</value></data>
-  <data name="Sim_Running" xml:space="preserve"><value>Running 127.0.0.1:{0}</value></data>
   <data name="Sim_Stopped" xml:space="preserve"><value>Not started</value></data>
   <data name="Sim_StartAll" xml:space="preserve"><value>Start all</value></data>
   <data name="Sim_StopAll" xml:space="preserve"><value>Stop all</value></data>
@@ -129,6 +128,18 @@
   <data name="Sim_SegmentDisplay" xml:space="preserve"><value>Unit {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>Confirm</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Sim_Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Sim_Host" xml:space="preserve"><value>Bind address</value></data>
+  <data name="Sim_PortName" xml:space="preserve"><value>Serial port</value></data>
+  <data name="Sim_BaudRate" xml:space="preserve"><value>Baud rate</value></data>
+  <data name="Sim_Parity" xml:space="preserve"><value>Parity</value></data>
+  <data name="Sim_StopBits" xml:space="preserve"><value>Stop bits</value></data>
+  <data name="Sim_WordOrder" xml:space="preserve"><value>Word order</value></data>
+  <data name="Sim_Areas" xml:space="preserve"><value>Data segments</value></data>
+  <data name="Sim_InvalidPortName" xml:space="preserve"><value>Please enter a serial port name</value></data>
+  <data name="Sim_InvalidBaud" xml:space="preserve"><value>Invalid baud rate</value></data>
+  <data name="Sim_RunningTcp" xml:space="preserve"><value>Running {0}:{1}</value></data>
+  <data name="Sim_RunningRtu" xml:space="preserve"><value>Running {0}@{1}</value></data>
   <data name="Sim_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Sim_StartFailed" xml:space="preserve"><value>Start failed: {0}</value></data>
   <data name="Sim_Stop" xml:space="preserve"><value>Stop</value></data>

@@ -17,6 +17,8 @@
                                 IsEnabled="{Binding !IsAnyRunning}" />
                         <Button Classes="primaryAction" Content="{loc:L Key=Sim_StopAll}" Command="{Binding StopAllCommand}"
                                 IsEnabled="{Binding IsAnyRunning}" />
+                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding ShowAddPlcDialogCommand}"
+                                VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText" VerticalAlignment="Center"
                                Margin="8,0,0,0" TextWrapping="Wrap" />
@@ -54,32 +56,7 @@
                         </Border>
                     </Popup>
                 </Grid>
-                <Border Classes="controlPanel">
-                    <StackPanel Spacing="10">
-                        <!-- 新建虚拟 PLC：名称 + 标签（可选）+ 端口，名称与端口全局唯一 -->
-                        <WrapPanel ItemSpacing="16" LineSpacing="10">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_PlcName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="160" Text="{Binding NewPlcName}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="200" Text="{Binding NewPlcTags}"
-                                         PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
-                                <ComboBox Width="140" ItemsSource="{Binding TagSuggestions}"
-                                          SelectedItem="{Binding SelectedTagSuggestion}"
-                                          PlaceholderText="{loc:L Key=Sim_TagPick}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_Port}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="90" Text="{Binding NewPlcPort}" />
-                            </StackPanel>
-                            <Button Classes="softAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+
             </StackPanel>
         </Border>
         <ScrollViewer Grid.Row="1" Margin="16,14,16,16">
@@ -107,7 +84,8 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" />
                                         <TextBox Grid.Column="3" Width="110" Text="{Binding PortText}"
-                                                 IsEnabled="{Binding !IsRunning}" VerticalAlignment="Center" />
+                                                 IsEnabled="{Binding !IsRunning}" IsVisible="{Binding IsTcp}"
+                                                 VerticalAlignment="Center" />
                                         <Button Grid.Column="4" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
                                         <Button Grid.Column="5" Classes="ghostAction" Content="{loc:L Key=Sim_Stop}"

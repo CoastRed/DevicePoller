@@ -120,7 +120,9 @@ public sealed class PollerProjectStoreTests : IDisposable
                         Name = "PLC-A",
                         Tags = ["产线A", "台架"],
                         Protocol = ModbusTransport.Tcp,
+                        Host = "127.0.0.1",
                         Port = 502,
+                        WordOrder = RegisterWordOrder.BADC,
                         Slaves =
                         [
                             new SimulatedSlaveConfig
@@ -147,7 +149,15 @@ public sealed class PollerProjectStoreTests : IDisposable
                             new SimulatedSlaveConfig { UnitId = 2 },
                         ],
                     },
-                    new SimulatedServerConfig { Name = "PLC-B", Port = 1502 },
+                    new SimulatedServerConfig
+                    {
+                        Name = "PLC-B",
+                        Protocol = ModbusTransport.Rtu,
+                        PortName = "COM4",
+                        BaudRate = 19200,
+                        Parity = SerialParity.Even,
+                        StopBits = SerialStopBits.Two,
+                    },
                 ],
             },
         };
@@ -161,6 +171,8 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal(["产线A", "台架"], serverA.Tags);
         Assert.Equal(ModbusTransport.Tcp, serverA.Protocol);
         Assert.Equal(502, serverA.Port);
+        Assert.Equal("127.0.0.1", serverA.Host);
+        Assert.Equal(RegisterWordOrder.BADC, serverA.WordOrder);
         Assert.Equal(2, serverA.Slaves.Count);
         Assert.Equal((byte)2, serverA.Slaves[1].UnitId);
         Assert.Equal(2, serverA.Slaves[0].Segments.Count);
@@ -169,9 +181,19 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.True(serverA.Slaves[0].Segments[1].CoilValues[6]);
         Assert.Equal((ushort)42, serverA.Slaves[0].Segments[0].RegisterValues[3]);
 
+        var serverB = loaded.Simulator.Servers[1];
+        Assert.Equal(ModbusTransport.Rtu, serverB.Protocol);
+        Assert.Equal("COM4", serverB.PortName);
+        Assert.Equal(19200, serverB.BaudRate);
+        Assert.Equal(SerialParity.Even, serverB.Parity);
+        Assert.Equal(SerialStopBits.Two, serverB.StopBits);
+
         // 枚举序列化为字符串，便于手工编辑
         var json = File.ReadAllText(_path);
         Assert.Contains("\"Tcp\"", json);
+        Assert.Contains("\"Rtu\"", json);
+        Assert.Contains("\"BADC\"", json);
+        Assert.Contains("COM4", json);
         Assert.Contains("ReadHoldingRegisters", json);
     }
 
