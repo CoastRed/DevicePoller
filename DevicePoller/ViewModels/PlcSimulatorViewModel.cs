@@ -329,6 +329,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>寄存器数据行（全部从站汇总展示）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
 
+    /// <summary>是否存在区段标签片（控制区段面板显隐）</summary>
+    public bool HasAnySegments => Segments.Count > 0;
+
     /// <summary>向指定从站添加区段（从站不存在时自动创建；同从站同类型内不允许重叠）</summary>
     public string? TryAddSegment(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
     {
@@ -613,6 +616,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                 }
             }
         }
+        OnPropertyChanged(nameof(HasAnySegments));
     }
 
     private void RebuildRows()

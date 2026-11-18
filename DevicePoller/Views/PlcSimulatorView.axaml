@@ -177,7 +177,7 @@
                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                             <Border Classes="operationCard" Margin="0,0,0,4">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}"
                                                  VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Bold"
@@ -192,26 +192,19 @@
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
                                         <Button Grid.Column="5" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
-                                        <Button Grid.Column="6" Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
+                                        <Button Grid.Column="6" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
                                                 Command="{Binding RemoveSelfCommand}" />
-                                        <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
+                                        <TextBox Grid.Column="7" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="{loc:L Key=Sim_SlaveId}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="8" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
                                                 Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
+                                        <TextBlock Grid.Column="9" Text="{Binding SlaveStatusText}" Classes="footText"
+                                                 VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
+                                                 TextTrimming="CharacterEllipsis" />
                                     </Grid>
-                                    <Border Classes="controlPanel">
+                                    <Border Classes="controlPanel" IsVisible="{Binding HasAnySegments}">
                                         <StackPanel Spacing="10">
-                                            <!-- 从站删除：输入编号后点卡片头“删除从站” -->
-                                            <WrapPanel ItemSpacing="16" LineSpacing="10">
-                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                    <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <TextBox Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
-                                                             PlaceholderText="{loc:L Key=Sim_DeleteSlaveTitle}" />
-                                                    <TextBlock Text="{Binding SlaveStatusText}" Classes="footText" TextWrapping="Wrap"
-                                                             VerticalAlignment="Center" />
-                                                </StackPanel>
-
-                                            </WrapPanel>
-                                            <TextBlock Text="{Binding SlaveStatusText}" Classes="footText" TextWrapping="Wrap"
-                                                       VerticalAlignment="Center" />
+                                            <!-- 数据区段标签片：显示已配置区段，✕ 删除对应区段 -->
                                             <ItemsControl ItemsSource="{Binding Segments}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>

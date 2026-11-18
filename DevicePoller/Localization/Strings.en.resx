@@ -116,6 +116,7 @@
   <data name="Sim_SlaveExists" xml:space="preserve"><value>Unit Id already exists</value></data>
   <data name="Sim_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>
   <data name="Sim_NoSlave" xml:space="preserve"><value>Please add a slave first</value></data>
+  <data name="Sim_RemovePlc" xml:space="preserve"><value>Delete PLC</value></data>
   <data name="Sim_RemoveSlave" xml:space="preserve"><value>Remove slave</value></data>
   <data name="Sim_DeleteSlaveTitle" xml:space="preserve"><value>Remove slave</value></data>
   <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>Remove slave {0}? Its segments and data will be removed.</value></data>
