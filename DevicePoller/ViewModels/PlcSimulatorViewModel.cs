@@ -274,58 +274,13 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>是否存在从站</summary>
     public bool HasSlaves => _config.Slaves.Count > 0;
 
-    /// <summary>从站号输入（添加/删除从站共用；留空时添加自动取最小未占用号）</summary>
+    /// <summary>从站号输入（按编号删除从站）</summary>
     [ObservableProperty]
     public partial string NewSlaveIdText { get; set; } = "1";
 
     /// <summary>从站操作状态提示</summary>
     [ObservableProperty]
     public partial string? SlaveStatusText { get; set; }
-
-    /// <summary>按输入添加从站（1-247，PLC 内唯一；留空自动取最小未占用号）</summary>
-    [RelayCommand]
-    private Task AddSlaveAsync()
-    {
-        var input = NewSlaveIdText.Trim();
-        if (input.Length == 0)
-        {
-            var used = _config.Slaves.Select(s => s.UnitId).ToHashSet();
-            byte autoId = 1;
-            while (used.Contains(autoId))
-            {
-                autoId++;
-            }
-
-            return AddSlaveCore(autoId);
-        }
-
-        if (!byte.TryParse(input, out var unitId) || unitId is < 1 or > 247)
-        {
-            SlaveStatusText = Strings.Get("Sim_SlaveInvalid");
-            return Task.CompletedTask;
-        }
-
-        if (_config.Slaves.Any(s => s.UnitId == unitId))
-        {
-            SlaveStatusText = Strings.Get("Sim_SlaveExists");
-            return Task.CompletedTask;
-        }
-
-        return AddSlaveCore(unitId);
-    }
-
-    private Task AddSlaveCore(byte unitId)
-    {
-        _config.Slaves.Add(new SimulatedSlaveConfig { UnitId = unitId });
-        _server.EnsureUnit(unitId);
-        OnPropertyChanged(nameof(HasSlaves));
-        SlaveStatusText = null;
-        NewSlaveIdText = unitId.ToString();
-        SyncMirror(unitId);
-        _page.RaiseProjectChanged();
-        _page.RefreshAggregates();
-        return Task.CompletedTask;
-    }
 
     /// <summary>按输入删除从站（确认后级联删除其区段与数据）</summary>
     [RelayCommand]

@@ -197,13 +197,11 @@
                                     </Grid>
                                     <Border Classes="controlPanel">
                                         <StackPanel Spacing="10">
-                                            <!-- 从站管理 + 数据区段添加：运行中允许增删，仅端口需停止后修改 -->
+                                            <!-- 从站删除：从站随区段自动创建，仅保留按编号删除入口 -->
                                             <WrapPanel ItemSpacing="16" LineSpacing="10">
                                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
                                                     <TextBox Width="90" Text="{Binding NewSlaveIdText}" />
-                                                    <Button Classes="softAction" Content="{loc:L Key=Sim_AddSlave}"
-                                                            Command="{Binding AddSlaveCommand}" />
                                                     <Button Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
                                                             Command="{Binding RemoveSlaveCommand}"
                                                             IsEnabled="{Binding HasSlaves}" />
