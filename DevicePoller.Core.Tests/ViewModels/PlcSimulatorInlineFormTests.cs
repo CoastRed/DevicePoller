@@ -10,13 +10,10 @@ namespace DevicePoller.Core.Tests.ViewModels;
 public sealed class PlcSimulatorInlineFormTests
 {
     [Fact]
-    public void AddPlc_TCP_多从站多区段生成完整配置()
+    public void AddPlc_TCP_创建卡片且无预置从站()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
-        AddRow(vm, "1", 2, "0", "10");
-        AddRow(vm, "1", 0, "5", "5");
-        AddRow(vm, "2", 3, "100", "4");
 
         vm.AddPlcCommand.Execute(null);
 
@@ -28,13 +25,8 @@ public sealed class PlcSimulatorInlineFormTests
         Assert.Equal("127.0.0.1", config.Host);
         Assert.Equal(502, config.Port);
         Assert.Equal(RegisterWordOrder.ABCD, config.WordOrder);
-        Assert.Equal(2, config.Slaves.Count);
-        Assert.Equal((byte)1, config.Slaves[0].UnitId);
-        Assert.Equal(2, config.Slaves[0].Segments.Count);
-        Assert.Equal(ModbusFunctionCode.ReadCoils, config.Slaves[0].Segments[1].FunctionCode);
-        Assert.Equal((byte)2, config.Slaves[1].UnitId);
-        Assert.Equal(ModbusFunctionCode.ReadInputRegisters, config.Slaves[1].Segments[0].FunctionCode);
-        Assert.Empty(vm.NewPlcSegments);
+        Assert.Empty(config.Slaves);
+        Assert.Same(plc, vm.SegmentTargetPlc);
     }
 
     [Fact]
@@ -90,34 +82,6 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void AddPlc_同从站同类型区段重叠时拒绝()
-    {
-        var vm = CreateVm();
-        vm.NewPlcName = "PLC-C";
-        AddRow(vm, "1", 2, "0", "10");
-        AddRow(vm, "1", 2, "5", "10");
-
-        vm.AddPlcCommand.Execute(null);
-
-        Assert.Empty(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_SegmentOverlap"), vm.AddPlcStatusText);
-    }
-
-    [Fact]
-    public void AddPlc_RTU缺串口名时拒绝()
-    {
-        var vm = CreateVm();
-        vm.NewPlcName = "PLC-D";
-        vm.NewPlcProtocolDisplay = ModbusTransportDisplay.Rtu;
-        vm.NewPlcPortName = " ";
-
-        vm.AddPlcCommand.Execute(null);
-
-        Assert.Empty(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_InvalidPortName"), vm.AddPlcStatusText);
-    }
-
-    [Fact]
     public void AddPlc_标签解析去重()
     {
         var vm = CreateVm();
@@ -142,18 +106,80 @@ public sealed class PlcSimulatorInlineFormTests
         Assert.True(vm.NewPlcIsRtu);
     }
 
+    [Fact]
+    public void AddSegmentToPlc_挂到选中PLC并自动建从站()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        Assert.Null(vm.SegmentStatusText);
+        var config = Assert.Single(vm.Plcs).ExportConfig();
+        var slave = Assert.Single(config.Slaves);
+        Assert.Equal((byte)1, slave.UnitId);
+        var segment = Assert.Single(slave.Segments);
+        Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, segment.FunctionCode);
+        Assert.Equal((ushort)0, segment.Start);
+        Assert.Equal((ushort)10, segment.Count);
+    }
+
+    [Fact]
+    public void AddSegmentToPlc_同从站同类型区段重叠时拒绝()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        vm.SegmentStartText = "5";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
+        Assert.Single(slave.Segments);
+        Assert.Equal(Strings.Get("Sim_SegmentOverlap"), vm.SegmentStatusText);
+    }
+
+    [Fact]
+    public void AddSegmentToPlc_从站不存在时自动创建()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "2";
+        vm.SegmentAreaIndex = 0;
+        vm.SegmentStartText = "100";
+        vm.SegmentCountText = "4";
+
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var slaves = Assert.Single(vm.Plcs).ExportConfig().Slaves;
+        Assert.Equal((byte)2, slaves[0].UnitId);
+        Assert.Equal(ModbusFunctionCode.ReadCoils, slaves[0].Segments[0].FunctionCode);
+    }
+
+    [Fact]
+    public void AddSegmentToPlc_未选择目标时拒绝()
+    {
+        var vm = CreateVm();
+
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        Assert.Empty(vm.Plcs);
+        Assert.Equal(Strings.Get("Sim_NoTarget"), vm.SegmentStatusText);
+    }
+
     private static PlcSimulatorViewModel CreateVm()
         => new(new NullDialogService(), new PollerProject());
-
-    private static void AddRow(PlcSimulatorViewModel vm, string slaveId, int areaIndex, string start, string count)
-    {
-        vm.AddDraftSegmentCommand.Execute(null);
-        var row = vm.NewPlcSegments[^1];
-        row.SlaveIdText = slaveId;
-        row.AreaIndex = areaIndex;
-        row.StartText = start;
-        row.CountText = count;
-    }
 
     private sealed class NullDialogService : IDialogService
     {

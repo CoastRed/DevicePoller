@@ -116,36 +116,6 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
 
 }
 
-/// <summary>新建虚拟 PLC 的数据区段编辑行</summary>
-public sealed partial class SimulatorSegmentDraftRow : ViewModelBase
-{
-    private readonly Action<SimulatorSegmentDraftRow> _remove;
-
-    /// <summary>移除自身命令（由页面注入删除逻辑）</summary>
-    public RelayCommand RemoveCommand { get; }
-
-    /// <summary>从站号文本（1-247）</summary>
-    [ObservableProperty]
-    public partial string SlaveIdText { get; set; } = "1";
-
-    /// <summary>区类型下拉索引（对应四区顺序）</summary>
-    [ObservableProperty]
-    public partial int AreaIndex { get; set; } = 2;
-
-    /// <summary>起始地址文本</summary>
-    [ObservableProperty]
-    public partial string StartText { get; set; } = string.Empty;
-
-    /// <summary>数量文本</summary>
-    [ObservableProperty]
-    public partial string CountText { get; set; } = string.Empty;
-
-    public SimulatorSegmentDraftRow(Action<SimulatorSegmentDraftRow> remove)
-    {
-        _remove = remove;
-        RemoveCommand = new RelayCommand(() => _remove(this));
-    }
-}
 
 /// <summary>
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
@@ -404,55 +374,25 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>寄存器数据行（全部从站汇总展示）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
 
-    /// <summary>区类型下拉索引</summary>
-    [ObservableProperty]
-    public partial int SelectedAreaIndex { get; set; }
-
-    /// <summary>新建区段目标从站号文本</summary>
-    [ObservableProperty]
-    public partial string NewSegmentSlaveIdText { get; set; } = "1";
-
-    /// <summary>新建区段起始地址文本</summary>
-    [ObservableProperty]
-    public partial string NewSegmentStart { get; set; } = string.Empty;
-
-    /// <summary>新建区段数量文本</summary>
-    [ObservableProperty]
-    public partial string NewSegmentCount { get; set; } = string.Empty;
-
-    /// <summary>区段操作状态提示</summary>
-    [ObservableProperty]
-    public partial string? SegmentStatusText { get; set; }
-
-    /// <summary>添加数据区段（同从站同类型内不允许重叠）</summary>
-    [RelayCommand]
-    private void AddSegment()
+    /// <summary>向指定从站添加区段（从站不存在时自动创建；同从站同类型内不允许重叠）</summary>
+    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
     {
-        if (!byte.TryParse(NewSegmentSlaveIdText.Trim(), out var segmentUnitId)
-            || !_config.Slaves.Any(s => s.UnitId == segmentUnitId))
+        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
+        if (slaveConfig is null)
         {
-            SegmentStatusText = Strings.Get("Sim_NoSlave");
-            return;
+            slaveConfig = new SimulatedSlaveConfig { UnitId = unitId };
+            _config.Slaves.Add(slaveConfig);
+            _server.EnsureUnit(unitId);
+            OnPropertyChanged(nameof(HasSlaves));
         }
 
-        var startOk = ushort.TryParse(NewSegmentStart, out var start);
-        var countOk = ushort.TryParse(NewSegmentCount, out var count);
-        if (!startOk || !countOk || !SimulatorSegments.IsValid(start, count))
-        {
-            SegmentStatusText = Strings.Get("Sim_SegmentInvalid");
-            return;
-        }
-
-        var area = AreaOptions[Math.Clamp(SelectedAreaIndex, 0, AreaOptions.Count - 1)];
-        var slaveConfig = _config.Slaves.First(s => s.UnitId == segmentUnitId);
         var candidate = SegmentRange.FromCount(start, count);
-        var existing = slaveConfig.Segments
+        var existingRanges = slaveConfig.Segments
             .Where(s => s.FunctionCode == area)
             .Select(s => SegmentRange.FromCount(s.Start, s.Count));
-        if (SimulatorSegments.AnyOverlap(existing, candidate))
+        if (SimulatorSegments.AnyOverlap(existingRanges, candidate))
         {
-            SegmentStatusText = Strings.Get("Sim_SegmentOverlap");
-            return;
+            return Strings.Get("Sim_SegmentOverlap");
         }
 
         slaveConfig.Segments.Add(new SimulatedSegmentConfig
@@ -461,11 +401,11 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             Start = start,
             Count = count,
         });
-        SyncMirror(segmentUnitId);
+        SyncMirror(unitId);
         RebuildChips();
         RebuildRows();
-        SegmentStatusText = null;
         _page.RaiseProjectChanged();
+        return null;
     }
 
     /// <summary>删除区段（不确认；已编辑值一并丢弃）</summary>
@@ -810,6 +750,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Plcs.Add(new VirtualPlcViewModel(this, server));
         }
 
+        SegmentTargetPlc = Plcs.FirstOrDefault();
         RefreshTagFilters();
         RefreshAggregates();
         ApplyFilter();
@@ -876,6 +817,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         TotalStatusText = Strings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
         OnPropertyChanged(nameof(HasNoPlcs));
         OnPropertyChanged(nameof(HasNoMatches));
+        OnPropertyChanged(nameof(HasPlcs));
         OnPropertyChanged(nameof(TagFilterSummary));
     }
 
@@ -920,6 +862,10 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
         plc.Dispose();
         Plcs.Remove(plc);
+        if (SegmentTargetPlc == plc)
+        {
+            SegmentTargetPlc = Plcs.FirstOrDefault();
+        }
         RefreshTagFilters();
         RefreshAggregates();
         ApplyFilter();
@@ -988,12 +934,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? AddPlcStatusText { get; set; }
 
-    /// <summary>新建数据区段编辑行（确认创建时按从站号归组）</summary>
-    public ObservableCollection<SimulatorSegmentDraftRow> NewPlcSegments { get; } = [];
-
-    /// <summary>是否存在区段编辑行（表头与列表显隐）</summary>
-    public bool HasDraftSegments => NewPlcSegments.Count > 0;
-
     /// <summary>新建协议枚举（由显示名映射）</summary>
     public ModbusTransport NewPlcProtocol => ModbusTransportDisplay.ToTransport(NewPlcProtocolDisplay);
 
@@ -1021,9 +961,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         RegisterWordOrder.DCBA,
     ];
 
-    /// <summary>ComboBox 选项：区类型（与卡片一致的四区顺序）</summary>
-    public static IReadOnlyList<ModbusFunctionCode> DraftAreaOptions => VirtualPlcViewModel.AreaOptions;
-
     partial void OnSelectedTagSuggestionChanged(string? value)
     {
         // 选中已有标签后追加到输入框，避免覆盖已输入内容
@@ -1040,18 +977,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
         NewPlcTags = string.Join(',', tags);
         SelectedTagSuggestion = null;
-    }
-
-    /// <summary>添加一条新建数据区段编辑行</summary>
-    [RelayCommand]
-    private void AddDraftSegment()
-    {
-        NewPlcSegments.Add(new SimulatorSegmentDraftRow(row =>
-        {
-            NewPlcSegments.Remove(row);
-            OnPropertyChanged(nameof(HasDraftSegments));
-        }));
-        OnPropertyChanged(nameof(HasDraftSegments));
     }
 
     /// <summary>新建虚拟 PLC（名称/端口唯一、RTU 参数与区段校验通过后创建卡片）</summary>
@@ -1107,46 +1032,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             }
         }
 
-        // 数据区段逐行解析：从站 1-247，同从站同类型内不允许重叠
-        var slaves = new List<SimulatedSlaveConfig>();
-        foreach (var row in NewPlcSegments)
-        {
-            if (!byte.TryParse(row.SlaveIdText.Trim(), out var unitId)
-                || unitId is < 1 or > 247
-                || !ushort.TryParse(row.StartText.Trim(), out var start)
-                || !ushort.TryParse(row.CountText.Trim(), out var count)
-                || !SimulatorSegments.IsValid(start, count))
-            {
-                AddPlcStatusText = Strings.Get("Sim_SegmentInvalid");
-                return;
-            }
-
-            var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(row.AreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
-            var slave = slaves.FirstOrDefault(s => s.UnitId == unitId);
-            if (slave is null)
-            {
-                slave = new SimulatedSlaveConfig { UnitId = unitId };
-                slaves.Add(slave);
-            }
-
-            var candidate = SegmentRange.FromCount(start, count);
-            var existingRanges = slave.Segments
-                .Where(s => s.FunctionCode == area)
-                .Select(s => SegmentRange.FromCount(s.Start, s.Count));
-            if (SimulatorSegments.AnyOverlap(existingRanges, candidate))
-            {
-                AddPlcStatusText = Strings.Get("Sim_SegmentOverlap");
-                return;
-            }
-
-            slave.Segments.Add(new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                Start = start,
-                Count = count,
-            });
-        }
-
         var config = new SimulatedServerConfig
         {
             Name = name,
@@ -1159,13 +1044,13 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Parity = NewPlcParity,
             StopBits = NewPlcStopBits,
             WordOrder = NewPlcWordOrder,
-            Slaves = slaves,
+            Slaves = [],
         };
-        Plcs.Add(new VirtualPlcViewModel(this, config));
+        var plc = new VirtualPlcViewModel(this, config);
+        Plcs.Add(plc);
+        SegmentTargetPlc ??= plc;
         NewPlcName = string.Empty;
         NewPlcTags = string.Empty;
-        NewPlcSegments.Clear();
-        OnPropertyChanged(nameof(HasDraftSegments));
         RefreshTagFilters();
         RefreshTagSuggestions();
         RefreshAggregates();
@@ -1185,6 +1070,67 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             .Distinct(StringComparer.Ordinal)
             .OrderBy(t => t, StringComparer.Ordinal);
 
+    #endregion
+
+    #region 添加数据区段
+
+    /// <summary>是否存在虚拟 PLC（区段操作可用性）</summary>
+    public bool HasPlcs => Plcs.Count > 0;
+
+    /// <summary>区段目标虚拟 PLC（下拉选择）</summary>
+    [ObservableProperty]
+    public partial VirtualPlcViewModel? SegmentTargetPlc { get; set; }
+
+    /// <summary>区段从站号文本（1-247；从站不存在时自动创建）</summary>
+    [ObservableProperty]
+    public partial string SegmentSlaveIdText { get; set; } = "1";
+
+    /// <summary>区类型下拉索引</summary>
+    [ObservableProperty]
+    public partial int SegmentAreaIndex { get; set; } = 2;
+
+    /// <summary>区段起始地址文本</summary>
+    [ObservableProperty]
+    public partial string SegmentStartText { get; set; } = string.Empty;
+
+    /// <summary>区段数量文本</summary>
+    [ObservableProperty]
+    public partial string SegmentCountText { get; set; } = string.Empty;
+
+    /// <summary>区段操作状态提示</summary>
+    [ObservableProperty]
+    public partial string? SegmentStatusText { get; set; }
+
+    /// <summary>向选中的虚拟 PLC 添加区段（从站不存在时自动创建）</summary>
+    [RelayCommand]
+    private void AddSegmentToPlc()
+    {
+        SegmentStatusText = null;
+
+        var target = SegmentTargetPlc;
+        if (target is null)
+        {
+            SegmentStatusText = Strings.Get("Sim_NoTarget");
+            return;
+        }
+
+        if (!byte.TryParse(SegmentSlaveIdText.Trim(), out var unitId)
+            || unitId is < 1 or > 247
+            || !ushort.TryParse(SegmentStartText.Trim(), out var start)
+            || !ushort.TryParse(SegmentCountText.Trim(), out var count)
+            || !SimulatorSegments.IsValid(start, count))
+        {
+            SegmentStatusText = Strings.Get("Sim_SegmentInvalid");
+            return;
+        }
+
+        var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(SegmentAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
+        var error = target.TryAddSegment(unitId, area, start, count);
+        if (error is not null)
+        {
+            SegmentStatusText = error;
+        }
+    }
     #endregion
 
     #region 筛选

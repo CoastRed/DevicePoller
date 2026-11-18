@@ -112,36 +112,7 @@
                                 </ComboBox>
                             </StackPanel>
                         </WrapPanel>
-                        <!-- 数据区段：多行添加，行多时内部滚动 -->
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{loc:L Key=Sim_Areas}" Classes="fieldLabel" VerticalAlignment="Center" />
-                            <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
-                                    Command="{Binding AddDraftSegmentCommand}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <ScrollViewer MaxHeight="150" IsVisible="{Binding HasDraftSegments}">
-                            <ItemsControl ItemsSource="{Binding NewPlcSegments}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SimulatorSegmentDraftRow">
-                                        <Grid ColumnDefinitions="70,170,100,80,40" Margin="0,0,12,6">
-                                            <TextBox Grid.Column="0" Text="{Binding SlaveIdText}" Width="60"
-                                                     PlaceholderText="1" />
-                                            <ComboBox Grid.Column="1" Width="160" SelectedIndex="{Binding AreaIndex}"
-                                                      ItemsSource="{x:Static vm:PlcSimulatorViewModel.DraftAreaOptions}">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}, Mode=OneWay}" />
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
-                                            <TextBox Grid.Column="2" Text="{Binding StartText}" Width="90" PlaceholderText="0" />
-                                            <TextBox Grid.Column="3" Text="{Binding CountText}" Width="70" PlaceholderText="10" />
-                                            <Button Grid.Column="4" Classes="chipRemove" Content="✕"
-                                                    Command="{Binding RemoveCommand}" VerticalAlignment="Center" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Button Classes="primaryAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
                             <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
@@ -149,7 +120,45 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-
+                <!-- 添加数据区段：先下拉选择已添加的虚拟 PLC，区段直接挂到对应 PLC -->
+                <Border Classes="controlPanel" IsEnabled="{Binding HasPlcs}">
+                    <StackPanel Spacing="10">
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="220" ItemsSource="{Binding Plcs}"
+                                          SelectedItem="{Binding SegmentTargetPlc}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:VirtualPlcViewModel">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="90" Text="{Binding SegmentSlaveIdText}" PlaceholderText="1" />
+                                <TextBlock Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="170" SelectedIndex="{Binding SegmentAreaIndex}"
+                                          ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="{loc:L Key=Sim_SegmentStart}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="90" Text="{Binding SegmentStartText}" PlaceholderText="0" />
+                                <TextBlock Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="80" Text="{Binding SegmentCountText}" PlaceholderText="10" />
+                                <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
+                                        Command="{Binding AddSegmentToPlcCommand}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding SegmentStatusText}" Classes="footText" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Border>
         <ScrollViewer Grid.Row="1" Margin="16,14,16,16">
@@ -199,29 +208,9 @@
                                                             Command="{Binding RemoveSlaveCommand}"
                                                             IsEnabled="{Binding HasSlaves}" />
                                                 </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                    <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <TextBox Width="90" Text="{Binding NewSegmentSlaveIdText}" />
-                                                    <TextBlock Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <ComboBox Width="180" SelectedIndex="{Binding SelectedAreaIndex}"
-                                                              ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">
-                                                        <ComboBox.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}}" />
-                                                            </DataTemplate>
-                                                        </ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                    <TextBlock Text="{loc:L Key=Sim_SegmentStart}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <TextBox Width="90" Text="{Binding NewSegmentStart}" />
-                                                    <TextBlock Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <TextBox Width="80" Text="{Binding NewSegmentCount}" />
-                                                    <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
-                                                            Command="{Binding AddSegmentCommand}" />
-                                                </StackPanel>
+
                                             </WrapPanel>
                                             <TextBlock Text="{Binding SlaveStatusText}" Classes="footText" TextWrapping="Wrap"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding SegmentStatusText}" Classes="footText" TextWrapping="Wrap"
                                                        VerticalAlignment="Center" />
                                             <ItemsControl ItemsSource="{Binding Segments}">
                                                 <ItemsControl.ItemsPanel>
