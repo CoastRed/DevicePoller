@@ -1046,11 +1046,11 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     /// <summary>区段起始地址文本</summary>
     [ObservableProperty]
-    public partial string SegmentStartText { get; set; } = string.Empty;
+    public partial string SegmentStartText { get; set; } = "0";
 
     /// <summary>区段数量文本</summary>
     [ObservableProperty]
-    public partial string SegmentCountText { get; set; } = string.Empty;
+    public partial string SegmentCountText { get; set; } = "10";
 
     /// <summary>区段操作状态提示</summary>
     [ObservableProperty]

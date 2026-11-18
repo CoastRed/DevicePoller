@@ -177,7 +177,7 @@
                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                             <Border Classes="operationCard" Margin="0,0,0,4">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}"
                                                  VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Bold"
@@ -190,21 +190,23 @@
                                                  VerticalAlignment="Center" />
                                         <Button Grid.Column="4" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-                                        <Button Grid.Column="5" Classes="ghostAction" Content="{loc:L Key=Sim_Stop}"
+                                        <Button Grid.Column="5" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
                                         <Button Grid.Column="6" Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
                                                 Command="{Binding RemoveSelfCommand}" />
+                                        <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
+                                                Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
                                     </Grid>
                                     <Border Classes="controlPanel">
                                         <StackPanel Spacing="10">
-                                            <!-- 从站删除：从站随区段自动创建，仅保留按编号删除入口 -->
+                                            <!-- 从站删除：输入编号后点卡片头“删除从站” -->
                                             <WrapPanel ItemSpacing="16" LineSpacing="10">
                                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <TextBox Width="90" Text="{Binding NewSlaveIdText}" />
-                                                    <Button Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
-                                                            Command="{Binding RemoveSlaveCommand}"
-                                                            IsEnabled="{Binding HasSlaves}" />
+                                                    <TextBox Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
+                                                             PlaceholderText="{loc:L Key=Sim_DeleteSlaveTitle}" />
+                                                    <TextBlock Text="{Binding SlaveStatusText}" Classes="footText" TextWrapping="Wrap"
+                                                             VerticalAlignment="Center" />
                                                 </StackPanel>
 
                                             </WrapPanel>
