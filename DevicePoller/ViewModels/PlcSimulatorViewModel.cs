@@ -9,43 +9,6 @@ using DevicePoller.Services;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>数据区段标签片（一个从站的一个区段，可删除）</summary>
-public sealed class SimulatorSegmentChip : ViewModelBase
-{
-    /// <summary>所属从站号</summary>
-    public byte UnitId { get; }
-
-    /// <summary>区类型（四个读功能码之一）</summary>
-    public ModbusFunctionCode FunctionCode { get; }
-
-    /// <summary>起始地址</summary>
-    public ushort Start { get; }
-
-    /// <summary>数量</summary>
-    public ushort Count { get; }
-
-    /// <summary>展示文本：从站 1 · 03 读保持寄存器 0-9</summary>
-    public string Display { get; }
-
-    /// <summary>删除自身命令（由所属虚拟 PLC 注入删除逻辑）</summary>
-    public RelayCommand RemoveCommand { get; }
-
-    public SimulatorSegmentChip(
-        byte unitId,
-        ModbusFunctionCode functionCode,
-        ushort start,
-        ushort count,
-        string display,
-        Action remove)
-    {
-        UnitId = unitId;
-        FunctionCode = functionCode;
-        Start = start;
-        Count = count;
-        Display = display;
-        RemoveCommand = new RelayCommand(remove);
-    }
-}
 
 /// <summary>寄存器/线圈数据行：界面编辑写回配置与运行缓冲</summary>
 public sealed partial class SimulatorRegisterRow : ViewModelBase
@@ -145,14 +108,12 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         _server = new SimulatedPlcServer();
         _server.SegmentAutoAdded += OnSegmentAutoAdded;
         _server.DataChanged += OnDataChanged;
-        PortText = config.Port.ToString();
 
         foreach (var slave in config.Slaves)
         {
             _server.EnsureUnit(slave.UnitId);
         }
 
-        RebuildChips();
         RebuildRows();
         StatusText = Strings.Get("Sim_Stopped");
     }
@@ -169,10 +130,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     /// <summary>是否为 TCP 协议（决定卡片端口编辑框显隐与启动分支）</summary>
     public bool IsTcp => _config.Protocol == ModbusTransport.Tcp;
-
-    /// <summary>端口文本（停止状态可改，启动校验后生效）</summary>
-    [ObservableProperty]
-    public partial string PortText { get; set; }
 
     /// <summary>是否运行中</summary>
     [ObservableProperty]
@@ -196,15 +153,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     partial void OnStatusKindChanged(VirtualPlcStatus value)
         => OnPropertyChanged(nameof(StatusBrush));
-
-    partial void OnPortTextChanged(string value)
-    {
-        if (int.TryParse(value, out var port) && port is >= 1 and <= 65535 && port != _config.Port)
-        {
-            _config.Port = port;
-            _page.RaiseProjectChanged();
-        }
-    }
 
     [RelayCommand]
     private Task StartAsync()
@@ -309,7 +257,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         _server.RemoveUnit(unitId);
         OnPropertyChanged(nameof(HasSlaves));
-        RebuildChips();
         RebuildRows();
         SlaveStatusText = null;
         _page.RaiseProjectChanged();
@@ -323,14 +270,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     #region 数据区段管理
 
-    /// <summary>区段标签片（全部从站汇总展示）</summary>
-    public ObservableCollection<SimulatorSegmentChip> Segments { get; } = [];
-
     /// <summary>寄存器数据行（全部从站汇总展示）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
-
-    /// <summary>是否存在区段标签片（控制区段面板显隐）</summary>
-    public bool HasAnySegments => Segments.Count > 0;
 
     /// <summary>向指定从站添加区段（从站不存在时自动创建；同从站同类型内不允许重叠）</summary>
     public string? TryAddSegment(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
@@ -360,34 +301,11 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             Count = count,
         });
         SyncMirror(unitId);
-        RebuildChips();
         RebuildRows();
         _page.RaiseProjectChanged();
         return null;
     }
 
-    /// <summary>删除区段（不确认；已编辑值一并丢弃）</summary>
-    private void RemoveSegment(SimulatorSegmentChip chip)
-    {
-        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == chip.UnitId);
-        if (slaveConfig is null)
-        {
-            return;
-        }
-
-        var segment = slaveConfig.Segments.FirstOrDefault(s =>
-            s.FunctionCode == chip.FunctionCode && s.Start == chip.Start && s.Count == chip.Count);
-        if (segment is null)
-        {
-            return;
-        }
-
-        slaveConfig.Segments.Remove(segment);
-        SyncMirror(chip.UnitId);
-        RebuildChips();
-        RebuildRows();
-        _page.RaiseProjectChanged();
-    }
 
     private void SyncMirror(byte unitId)
     {
@@ -564,7 +482,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         slaveConfig.Segments.AddRange(rebuilt);
         SyncMirror(unitId);
-        RebuildChips();
         RebuildRows();
         _page.RaiseProjectChanged();
     }
@@ -593,31 +510,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     #region 展示重建
 
-    private void RebuildChips()
-    {
-        Segments.Clear();
-        foreach (var slave in _config.Slaves)
-        {
-            foreach (var area in AreaOptions)
-            {
-                foreach (var segment in slave.Segments.Where(s => s.FunctionCode == area).OrderBy(s => s.Start))
-                {
-                    var display = Strings.Format(
-                        "Sim_SegmentDisplay",
-                        slave.UnitId,
-                        Strings.Get("FC_" + area),
-                        segment.Start,
-                        segment.Start + segment.Count - 1);
-                    Segments.Add(new SimulatorSegmentChip(
-                        slave.UnitId, area, segment.Start, segment.Count, display,
-                        () => RemoveSegment(Segments.FirstOrDefault(c =>
-                            c.UnitId == slave.UnitId && c.FunctionCode == area && c.Start == segment.Start)
-                            ?? throw new InvalidOperationException("区段标签片已不存在"))));
-                }
-            }
-        }
-        OnPropertyChanged(nameof(HasAnySegments));
-    }
 
     private void RebuildRows()
     {

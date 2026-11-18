@@ -64,15 +64,15 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="170" Text="{Binding NewPlcTags}"
+                                <TextBox Width="200" Text="{Binding NewPlcTags}"
                                          PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
-                                <ComboBox Width="120" ItemsSource="{Binding TagSuggestions}"
+                                <ComboBox Width="170" ItemsSource="{Binding TagSuggestions}"
                                           SelectedItem="{Binding SelectedTagSuggestion}"
                                           PlaceholderText="{loc:L Key=Sim_TagPick}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:L Key=Sim_Protocol}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="130" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
+                                <ComboBox Width="150" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
                                           SelectedItem="{Binding NewPlcProtocolDisplay}" />
                             </StackPanel>
                         </WrapPanel>
@@ -177,7 +177,7 @@
                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                             <Border Classes="operationCard" Margin="0,0,0,4">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}"
                                                  VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Bold"
@@ -185,46 +185,20 @@
                                         <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="footText"
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBox Grid.Column="3" Width="110" Text="{Binding PortText}"
-                                                 IsEnabled="{Binding !IsRunning}" IsVisible="{Binding IsTcp}"
-                                                 VerticalAlignment="Center" />
-                                        <Button Grid.Column="4" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
+                                        <Button Grid.Column="3" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-                                        <Button Grid.Column="5" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
+                                        <Button Grid.Column="4" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
-                                        <Button Grid.Column="6" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
+                                        <Button Grid.Column="5" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
                                                 Command="{Binding RemoveSelfCommand}" />
-                                        <TextBox Grid.Column="7" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBox Grid.Column="6" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
                                                  PlaceholderText="{loc:L Key=Sim_SlaveId}" VerticalAlignment="Center" />
-                                        <Button Grid.Column="8" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
+                                        <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
                                                 Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
-                                        <TextBlock Grid.Column="9" Text="{Binding SlaveStatusText}" Classes="footText"
+                                        <TextBlock Grid.Column="8" Text="{Binding SlaveStatusText}" Classes="footText"
                                                  VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
                                                  TextTrimming="CharacterEllipsis" />
                                     </Grid>
-                                    <Border Classes="controlPanel" IsVisible="{Binding HasAnySegments}">
-                                        <StackPanel Spacing="10">
-                                            <!-- 数据区段标签片：显示已配置区段，✕ 删除对应区段 -->
-                                            <ItemsControl ItemsSource="{Binding Segments}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:SimulatorSegmentChip">
-                                                        <Border Classes="segmentChip" Margin="0,0,8,8">
-                                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                                <TextBlock Text="{Binding Display}" FontSize="13" VerticalAlignment="Center" />
-                                                                <Button Classes="chipRemove" Content="✕"
-                                                                        Command="{Binding RemoveCommand}" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
                                     <DataGrid Classes="resultGrid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
                                               IsReadOnly="True" HeadersVisibility="Column" MaxHeight="380"
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
@@ -437,29 +411,6 @@
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Padding" Value="4" />
             <Setter Property="Margin" Value="0,5,0,0" />
-        </Style>
-        <Style Selector="Border.segmentChip">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Padding" Value="10,4" />
-        </Style>
-        <Style Selector="Border.segmentChip TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
-        <Style Selector="Button.chipRemove">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="2,0" />
-            <Setter Property="MinWidth" Value="18" />
-            <Setter Property="MinHeight" Value="18" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="Focusable" Value="False" />
-        </Style>
-        <Style Selector="Button.chipRemove:pointerover">
-            <Setter Property="Foreground" Value="{StaticResource StatusRedBrush}" />
         </Style>
         <Style Selector="DataGrid.resultGrid">
             <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
