@@ -105,7 +105,6 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
             _owner.ApplyRegisterValue(this, parsed);
         }
     }
-
     /// <summary>外部（主站写入/重建）更新显示，不触发写回</summary>
     public void SetValues(bool boolValue, ushort registerValue)
     {
@@ -114,31 +113,16 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         ValueText = registerValue.ToString();
         _suppressChanged = false;
     }
-}
 
-/// <summary>从站下拉项</summary>
-public sealed class SimulatorSlaveItem : ViewModelBase
-{
-    /// <summary>从站号 UnitId</summary>
-    public byte UnitId { get; }
-
-    /// <summary>展示文本</summary>
-    public string Display => Strings.Format("Sim_SlaveUnit", UnitId);
-
-    public SimulatorSlaveItem(byte unitId)
-    {
-        UnitId = unitId;
-    }
 }
 
 /// <summary>
-/// 虚拟 PLC 卡片：一个 Modbus TCP 从站服务实例（多实例并行）
+/// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
 /// 持有对应 SimulatedPlcServer 与配置，区段/从站/数据变更双向同步并触发工程保存
 /// </summary>
 public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 {
     #region 字段与构造
-
     /// <summary>区类型下拉顺序（与监控页四区一致）</summary>
     public static IReadOnlyList<ModbusFunctionCode> AreaOptions { get; } =
     [
@@ -165,7 +149,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         foreach (var slave in config.Slaves)
         {
             _server.EnsureUnit(slave.UnitId);
-            Slaves.Add(new SimulatorSlaveItem(slave.UnitId));
         }
 
         RebuildChips();
@@ -287,56 +270,68 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     #region 从站管理
 
-    /// <summary>从站下拉项</summary>
-    public ObservableCollection<SimulatorSlaveItem> Slaves { get; } = [];
-
     /// <summary>是否存在从站</summary>
-    public bool HasSlaves => Slaves.Count > 0;
+    public bool HasSlaves => _config.Slaves.Count > 0;
 
-    /// <summary>当前选中从站（区段表单目标）</summary>
+    /// <summary>从站号输入（添加/删除从站共用；留空时添加自动取最小未占用号）</summary>
     [ObservableProperty]
-    public partial SimulatorSlaveItem? SelectedSlave { get; set; }
+    public partial string NewSlaveIdText { get; set; } = "1";
 
     /// <summary>从站操作状态提示</summary>
     [ObservableProperty]
     public partial string? SlaveStatusText { get; set; }
 
-    /// <summary>添加从站（自动取最小未占用 UnitId，首个为 1）</summary>
+    /// <summary>按输入添加从站（1-247，PLC 内唯一；留空自动取最小未占用号）</summary>
     [RelayCommand]
     private Task AddSlaveAsync()
     {
-        if (Slaves.Count >= 247)
+        var input = NewSlaveIdText.Trim();
+        if (input.Length == 0)
         {
-            SlaveStatusText = Strings.Get("Sim_SlaveFull");
+            var used = _config.Slaves.Select(s => s.UnitId).ToHashSet();
+            byte autoId = 1;
+            while (used.Contains(autoId))
+            {
+                autoId++;
+            }
+
+            return AddSlaveCore(autoId);
+        }
+
+        if (!byte.TryParse(input, out var unitId) || unitId is < 1 or > 247)
+        {
+            SlaveStatusText = Strings.Get("Sim_SlaveInvalid");
             return Task.CompletedTask;
         }
 
-        var used = Slaves.Select(s => s.UnitId).ToHashSet();
-        byte unitId = 1;
-        while (used.Contains(unitId))
+        if (_config.Slaves.Any(s => s.UnitId == unitId))
         {
-            unitId++;
+            SlaveStatusText = Strings.Get("Sim_SlaveExists");
+            return Task.CompletedTask;
         }
 
+        return AddSlaveCore(unitId);
+    }
+
+    private Task AddSlaveCore(byte unitId)
+    {
         _config.Slaves.Add(new SimulatedSlaveConfig { UnitId = unitId });
         _server.EnsureUnit(unitId);
-        var item = new SimulatorSlaveItem(unitId);
-        Slaves.Add(item);
-        SelectedSlave = item;
         OnPropertyChanged(nameof(HasSlaves));
         SlaveStatusText = null;
+        NewSlaveIdText = unitId.ToString();
         SyncMirror(unitId);
         _page.RaiseProjectChanged();
         _page.RefreshAggregates();
         return Task.CompletedTask;
     }
 
-    /// <summary>删除选中从站（确认后级联删除其区段与数据）</summary>
+    /// <summary>按输入删除从站（确认后级联删除其区段与数据）</summary>
     [RelayCommand]
     private async Task RemoveSlaveAsync()
     {
-        var slave = SelectedSlave;
-        if (slave is null)
+        if (!byte.TryParse(NewSlaveIdText.Trim(), out var unitId)
+            || !_config.Slaves.Any(s => s.UnitId == unitId))
         {
             SlaveStatusText = Strings.Get("Sim_NoSlave");
             return;
@@ -344,21 +339,19 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         var confirmed = await _page.ConfirmAsync(
             Strings.Get("Sim_DeleteSlaveTitle"),
-            Strings.Format("Sim_DeleteSlaveMessage", slave.UnitId));
+            Strings.Format("Sim_DeleteSlaveMessage", unitId));
         if (!confirmed)
         {
             return;
         }
 
-        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == slave.UnitId);
+        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
         if (slaveConfig is not null)
         {
             _config.Slaves.Remove(slaveConfig);
         }
 
-        _server.RemoveUnit(slave.UnitId);
-        Slaves.Remove(slave);
-        SelectedSlave = Slaves.FirstOrDefault();
+        _server.RemoveUnit(unitId);
         OnPropertyChanged(nameof(HasSlaves));
         RebuildChips();
         RebuildRows();
@@ -366,7 +359,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         _page.RaiseProjectChanged();
         _page.RefreshAggregates();
     }
-
 
     /// <summary>删除整个虚拟 PLC（转发页面统一确认与级联删除）</summary>
     [RelayCommand]
@@ -385,6 +377,10 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial int SelectedAreaIndex { get; set; }
 
+    /// <summary>新建区段目标从站号文本</summary>
+    [ObservableProperty]
+    public partial string NewSegmentSlaveIdText { get; set; } = "1";
+
     /// <summary>新建区段起始地址文本</summary>
     [ObservableProperty]
     public partial string NewSegmentStart { get; set; } = string.Empty;
@@ -401,8 +397,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void AddSegment()
     {
-        var slave = SelectedSlave;
-        if (slave is null)
+        if (!byte.TryParse(NewSegmentSlaveIdText.Trim(), out var segmentUnitId)
+            || !_config.Slaves.Any(s => s.UnitId == segmentUnitId))
         {
             SegmentStatusText = Strings.Get("Sim_NoSlave");
             return;
@@ -417,7 +413,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         var area = AreaOptions[Math.Clamp(SelectedAreaIndex, 0, AreaOptions.Count - 1)];
-        var slaveConfig = _config.Slaves.First(s => s.UnitId == slave.UnitId);
+        var slaveConfig = _config.Slaves.First(s => s.UnitId == segmentUnitId);
         var candidate = SegmentRange.FromCount(start, count);
         var existing = slaveConfig.Segments
             .Where(s => s.FunctionCode == area)
@@ -434,7 +430,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             Start = start,
             Count = count,
         });
-        SyncMirror(slave.UnitId);
+        SyncMirror(segmentUnitId);
         RebuildChips();
         RebuildRows();
         SegmentStatusText = null;

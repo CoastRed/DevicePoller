@@ -112,6 +112,8 @@
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>删除虚拟 PLC</value></data>
   <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>确定删除虚拟 PLC “{0}”？其从站、区段与数据将一并删除</value></data>
   <data name="Sim_SlaveId" xml:space="preserve"><value>从站号</value></data>
+  <data name="Sim_SlaveInvalid" xml:space="preserve"><value>从站号需在1-247之间</value></data>
+  <data name="Sim_SlaveExists" xml:space="preserve"><value>从站号已存在</value></data>
   <data name="Sim_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data>
   <data name="Sim_SlaveFull" xml:space="preserve"><value>从站号已达上限</value></data>
   <data name="Sim_NoSlave" xml:space="preserve"><value>请先添加从站</value></data>

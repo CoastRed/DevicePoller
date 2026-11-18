@@ -99,15 +99,7 @@
                                             <WrapPanel ItemSpacing="16" LineSpacing="10">
                                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                                    <ComboBox Width="120" ItemsSource="{Binding Slaves}"
-                                                              SelectedItem="{Binding SelectedSlave}"
-                                                              IsEnabled="{Binding HasSlaves}">
-                                                        <ComboBox.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:SimulatorSlaveItem">
-                                                                <TextBlock Text="{Binding Display}" />
-                                                            </DataTemplate>
-                                                        </ComboBox.ItemTemplate>
-                                                    </ComboBox>
+                                                    <TextBox Width="90" Text="{Binding NewSlaveIdText}" />
                                                     <Button Classes="softAction" Content="{loc:L Key=Sim_AddSlave}"
                                                             Command="{Binding AddSlaveCommand}" />
                                                     <Button Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
@@ -115,6 +107,8 @@
                                                             IsEnabled="{Binding HasSlaves}" />
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                                    <TextBox Width="90" Text="{Binding NewSegmentSlaveIdText}" />
                                                     <TextBlock Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
                                                     <ComboBox Width="180" SelectedIndex="{Binding SelectedAreaIndex}"
                                                               ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">

@@ -112,6 +112,8 @@
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>Delete virtual PLC</value></data>
   <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>Delete virtual PLC "{0}"? Its slaves, segments and data will be removed.</value></data>
   <data name="Sim_SlaveId" xml:space="preserve"><value>Unit Id</value></data>
+  <data name="Sim_SlaveInvalid" xml:space="preserve"><value>Unit Id must be 1-247</value></data>
+  <data name="Sim_SlaveExists" xml:space="preserve"><value>Unit Id already exists</value></data>
   <data name="Sim_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>
   <data name="Sim_SlaveFull" xml:space="preserve"><value>Unit Id limit reached</value></data>
   <data name="Sim_NoSlave" xml:space="preserve"><value>Please add a slave first</value></data>

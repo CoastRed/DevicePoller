@@ -8,7 +8,7 @@
         x:Class="DevicePoller.Views.SimulatorPlcDialogWindow"
         x:DataType="vm:SimulatorPlcDialogViewModel"
         Title="{loc:L Key=Sim_AddPlc}"
-        Width="460" Height="700"
+        Width="460" SizeToContent="Height" MaxHeight="760"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
 
@@ -114,8 +114,9 @@
             <TextBlock Grid.Column="3" Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" />
         </Grid>
 
-        <!-- 区段编辑行 -->
-        <ItemsControl Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" ItemsSource="{Binding Segments}">
+        <!-- 区段编辑行：多行时内部滚动，保证底部按钮始终可见 -->
+        <ScrollViewer Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" MaxHeight="180">
+        <ItemsControl ItemsSource="{Binding Segments}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SimulatorPlcDialogSegment">
                     <Grid ColumnDefinitions="70,160,90,80,40" Margin="0,4,0,0">
@@ -136,6 +137,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
 
         <!-- 错误信息 -->
         <TextBlock Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding ErrorMessage}"
