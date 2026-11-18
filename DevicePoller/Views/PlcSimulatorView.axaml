@@ -215,13 +215,15 @@
                                             </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}"
                                                                 Width="90" />
+                                            <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}"
+                                                                Width="90" />
                                             <DataGridTemplateColumn Header="{loc:L Key=Sim_ColValue}" Width="160">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">
                                                         <Panel>
-                                                            <CheckBox IsChecked="{Binding BoolValue}" IsVisible="{Binding IsCoil}"
+                                                            <CheckBox IsChecked="{Binding BoolValue}" IsVisible="{Binding IsBit}"
                                                                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                                            <TextBox Text="{Binding ValueText}" IsVisible="{Binding !IsCoil}"
+                                                            <TextBox Text="{Binding ValueText}" IsVisible="{Binding !IsBit}"
                                                                      BorderThickness="0" Background="Transparent"
                                                                      Width="120" HorizontalAlignment="Left"
                                                                      VerticalAlignment="Center" Margin="10,0,0,0" />

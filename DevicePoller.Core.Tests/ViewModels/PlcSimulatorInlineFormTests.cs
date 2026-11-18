@@ -130,7 +130,7 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void AddSegmentToPlc_同从站同类型区段重叠时拒绝()
+    public void AddSegmentToPlc_完全相同区段重复添加时拒绝()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
@@ -141,12 +141,53 @@ public sealed class PlcSimulatorInlineFormTests
         vm.SegmentCountText = "10";
         vm.AddSegmentToPlcCommand.Execute(null);
 
-        vm.SegmentStartText = "5";
         vm.AddSegmentToPlcCommand.Execute(null);
 
         var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
         Assert.Single(slave.Segments);
-        Assert.Equal(Strings.Get("Sim_SegmentOverlap"), vm.SegmentStatusText);
+        Assert.Equal(Strings.Get("Sim_SegmentExists"), vm.SegmentStatusText);
+    }
+
+    [Fact]
+    public void AddSegmentToPlc_同地址不同类型允许并存()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        vm.SegmentDataType = RegisterDataType.Float32;
+        vm.SegmentCountText = "5";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
+        Assert.Equal(2, slave.Segments.Count);
+        Assert.Equal(RegisterDataType.UInt16, slave.Segments[0].DataType);
+        Assert.Equal(RegisterDataType.Float32, slave.Segments[1].DataType);
+        Assert.Null(vm.SegmentStatusText);
+    }
+
+    [Fact]
+    public void AddSegmentToPlc_位区固定Bool类型()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 0;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "8";
+
+        Assert.Equal(RegisterDataType.Bool, vm.SegmentDataType);
+
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
+        Assert.Equal(RegisterDataType.Bool, slave.Segments[0].DataType);
     }
 
     [Fact]

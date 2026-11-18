@@ -5,11 +5,11 @@ namespace DevicePoller.Core.Configuration;
 /// <summary>模拟器配置根节点（工程文件 Simulator 字段）</summary>
 public sealed class SimulatorConfig
 {
-    /// <summary>虚拟 PLC 列表（每个实例独立端口，可并行运行）</summary>
+    /// <summary>虚拟 PLC 列表（每个实例独立端口/串口，可并行运行）</summary>
     public List<SimulatedServerConfig> Servers { get; set; } = [];
 }
 
-/// <summary>虚拟 PLC（一个 Modbus TCP 从站服务实例）</summary>
+/// <summary>虚拟 PLC（一个 Modbus 从站服务实例）</summary>
 public sealed class SimulatedServerConfig
 {
     /// <summary>显示名称（全局唯一）</summary>
@@ -18,10 +18,10 @@ public sealed class SimulatedServerConfig
     /// <summary>标签（用于筛选与分组展示）</summary>
     public List<string> Tags { get; set; } = [];
 
-    /// <summary>传输协议（当前仅支持 ModbusTcp）</summary>
+    /// <summary>传输协议</summary>
     public ModbusTransport Protocol { get; set; } = ModbusTransport.Tcp;
 
-    /// <summary>监听端口（Modbus 标准 502，仅 TCP）</summary>
+    /// <summary>TCP 监听端口（Modbus 标准 502）</summary>
     public int Port { get; set; } = 502;
 
     /// <summary>TCP 绑定地址（默认 127.0.0.1）</summary>
@@ -39,38 +39,58 @@ public sealed class SimulatedServerConfig
     /// <summary>RTU 停止位</summary>
     public SerialStopBits StopBits { get; set; } = SerialStopBits.One;
 
-    /// <summary>多寄存器排列方式（默认 ABCD 标准大端，供解码显示使用）</summary>
+    /// <summary>
+    /// 数据顺序（PLC 级）：决定该 PLC 全部数据区段从存储读取/写入时的字序；
+    /// 存储本身只存原始 16 位字与位，与字序无关
+    /// </summary>
     public RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
 
-    /// <summary>从站列表（UnitId 与数据区段绑定）</summary>
+    /// <summary>从站列表（UnitId 与数据区段、稀疏存储绑定）</summary>
     public List<SimulatedSlaveConfig> Slaves { get; set; } = [];
 }
 
-/// <summary>虚拟从站（UnitId 及其数据区段与寄存器值）</summary>
+/// <summary>
+/// 虚拟从站：UnitId、数据区段（类型化视图）与原始稀疏存储。
+/// 原始值按“从站级”存储——线圈/离散输入存位，输入/保持寄存器存 16 位字，
+/// 与数据类型、字序无关；区段只声明如何解释这些原始值
+/// </summary>
 public sealed class SimulatedSlaveConfig
 {
     /// <summary>从站号 UnitId（1-247，PLC 内唯一）</summary>
     public byte UnitId { get; set; } = 1;
 
-    /// <summary>数据区段列表（手动添加 + 主站访问自动登记）</summary>
+    /// <summary>数据区段列表（类型化视图，允许同地址不同类型并存）</summary>
     public List<SimulatedSegmentConfig> Segments { get; set; } = [];
+
+    /// <summary>线圈区原始位值（地址→值，稀疏；未记录按 0）</summary>
+    public Dictionary<ushort, bool> CoilValues { get; set; } = [];
+
+    /// <summary>离散输入区原始位值（地址→值，稀疏；未记录按 0）</summary>
+    public Dictionary<ushort, bool> DiscreteInputValues { get; set; } = [];
+
+    /// <summary>输入寄存器区原始字值（地址→值，稀疏；未记录按 0）</summary>
+    public Dictionary<ushort, ushort> InputRegisterValues { get; set; } = [];
+
+    /// <summary>保持寄存器区原始字值（地址→值，稀疏；未记录按 0）</summary>
+    public Dictionary<ushort, ushort> HoldingRegisterValues { get; set; } = [];
 }
 
-/// <summary>数据区段（同类型内不重叠；值稀疏存储，仅保存已编辑地址）</summary>
+/// <summary>
+/// 数据区段（类型化视图）：声明“从哪个区、从哪个地址起、按什么数据类型解释多少个元素”。
+/// 数量为元素个数（如 Float32 数量 3 = 占 6 个寄存器、显示 3 行）；
+/// 允许同地址不同类型的段并存，段删除不影响原始存储
+/// </summary>
 public sealed class SimulatedSegmentConfig
 {
     /// <summary>区类型（四个读功能码之一，决定数据区）</summary>
     public ModbusFunctionCode FunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 
-    /// <summary>起始地址（0 基）</summary>
+    /// <summary>起始地址（0 基，寄存器/位地址）</summary>
     public ushort Start { get; set; }
 
-    /// <summary>数量（≥1）</summary>
+    /// <summary>数量（元素个数；寄存器区实际占用 = 数量 × 类型寄存器数）</summary>
     public ushort Count { get; set; } = 1;
 
-    /// <summary>线圈/离散输入的布尔值（地址→值，稀疏）</summary>
-    public Dictionary<ushort, bool> CoilValues { get; set; } = [];
-
-    /// <summary>寄存器的数值（地址→0-65535，稀疏）</summary>
-    public Dictionary<ushort, ushort> RegisterValues { get; set; } = [];
+    /// <summary>数据类型（位区固定 Bool；寄存器区默认 UInt16，不可为 Bool）</summary>
+    public RegisterDataType DataType { get; set; } = RegisterDataType.UInt16;
 }

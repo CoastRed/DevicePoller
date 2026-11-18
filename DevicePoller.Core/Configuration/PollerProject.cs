@@ -64,8 +64,8 @@ public sealed class MonitorGroupConfig
 /// <summary>工程文件根模型（一个 JSON = 一个工程）</summary>
 public sealed class PollerProject
 {
-    /// <summary>配置结构版本，用于将来迁移</summary>
-    public int SchemaVersion { get; set; } = 1;
+    /// <summary>配置结构版本：2 = 模拟器存储模型 v2（区段为类型化视图、稀疏值在从站级）</summary>
+    public int SchemaVersion { get; set; } = 2;
 
     /// <summary>连接列表</summary>
     public List<ConnectionConfig> Connections { get; set; } = [];

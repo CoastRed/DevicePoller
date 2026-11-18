@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,8 +10,7 @@ using DevicePoller.Services;
 
 namespace DevicePoller.ViewModels;
 
-
-/// <summary>寄存器/线圈数据行：界面编辑写回配置与运行缓冲</summary>
+/// <summary>寄存器/线圈数据行：区段的类型化元素（每元素一行，按字序+类型解码显示、可编辑）</summary>
 public sealed partial class SimulatorRegisterRow : ViewModelBase
 {
     private readonly VirtualPlcViewModel _owner;
@@ -22,29 +22,43 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     /// <summary>区类型（四个读功能码之一）</summary>
     public ModbusFunctionCode FunctionCode { get; }
 
-    /// <summary>地址（0 基）</summary>
+    /// <summary>数据类型（决定解码方式与占用寄存器数）</summary>
+    public RegisterDataType DataType { get; }
+
+    /// <summary>类型简称（bool/short/ushort/int/uint/long/ulong/float/double）</summary>
+    public string TypeDisplay => RegisterDataTypeInfo.ShortName(DataType);
+
+    /// <summary>元素首地址（0 基）</summary>
     public ushort Address { get; }
 
-    /// <summary>是否为线圈/离散输入（布尔编辑）</summary>
-    public bool IsCoil => FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+    /// <summary>是否为位区（线圈/离散输入，布尔编辑）</summary>
+    public bool IsBit => FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
 
-    /// <summary>布尔值（线圈/离散输入行使用）</summary>
+    /// <summary>布尔值（位区行使用）</summary>
     [ObservableProperty]
     public partial bool BoolValue { get; set; }
 
-    /// <summary>寄存器值文本（寄存器行使用，0-65535 十进制）</summary>
+    /// <summary>解码值文本（寄存器行使用，按类型格式）</summary>
     [ObservableProperty]
     public partial string ValueText { get; set; }
 
-    public SimulatorRegisterRow(VirtualPlcViewModel owner, byte slaveId, ModbusFunctionCode functionCode, ushort address, bool boolValue, ushort registerValue)
+    public SimulatorRegisterRow(
+        VirtualPlcViewModel owner,
+        byte slaveId,
+        ModbusFunctionCode functionCode,
+        RegisterDataType dataType,
+        ushort address,
+        bool boolValue,
+        string valueText)
     {
         _owner = owner;
         SlaveId = slaveId;
         FunctionCode = functionCode;
+        DataType = dataType;
         Address = address;
         _suppressChanged = true;
         BoolValue = boolValue;
-        ValueText = registerValue.ToString();
+        ValueText = valueText;
         _suppressChanged = false;
     }
 
@@ -52,41 +66,35 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     {
         if (!_suppressChanged)
         {
-            _owner.ApplyCoilValue(this, value);
+            _owner.ApplyBitValue(this, value);
         }
     }
 
     partial void OnValueTextChanged(string value)
     {
-        if (_suppressChanged)
+        if (!_suppressChanged)
         {
-            return;
-        }
-
-        if (ushort.TryParse(value, out var parsed))
-        {
-            _owner.ApplyRegisterValue(this, parsed);
+            _owner.ApplyTypedValue(this, value);
         }
     }
+
     /// <summary>外部（主站写入/重建）更新显示，不触发写回</summary>
-    public void SetValues(bool boolValue, ushort registerValue)
+    public void SetValues(bool boolValue, string valueText)
     {
         _suppressChanged = true;
         BoolValue = boolValue;
-        ValueText = registerValue.ToString();
+        ValueText = valueText;
         _suppressChanged = false;
     }
-
-}
-
-
-/// <summary>
+}/// <summary>
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
-/// 持有对应 SimulatedPlcServer 与配置，区段/从站/数据变更双向同步并触发工程保存
+/// 原始存储按“从站 × 四区”稀疏持久化；数据区段是存储之上的类型化视图；
+/// 字序为 PLC 级，决定全部区段解码/编码时的字序；数据变更双向同步并触发工程保存
 /// </summary>
 public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 {
     #region 字段与构造
+
     /// <summary>区类型下拉顺序（与监控页四区一致）</summary>
     public static IReadOnlyList<ModbusFunctionCode> AreaOptions { get; } =
     [
@@ -99,14 +107,13 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     private readonly PlcSimulatorViewModel _page;
     private readonly SimulatedServerConfig _config;
     private readonly SimulatedPlcServer _server;
-    private readonly Dictionary<(byte Unit, ModbusFunctionCode Area, int Address), SimulatorRegisterRow> _rowIndex = [];
+    private readonly Dictionary<(byte Unit, ModbusFunctionCode Area, RegisterDataType Type, int Address), SimulatorRegisterRow> _rowIndex = [];
 
     public VirtualPlcViewModel(PlcSimulatorViewModel page, SimulatedServerConfig config)
     {
         _page = page;
         _config = config;
         _server = new SimulatedPlcServer();
-        _server.SegmentAutoAdded += OnSegmentAutoAdded;
         _server.DataChanged += OnDataChanged;
 
         foreach (var slave in config.Slaves)
@@ -128,7 +135,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>标签列表</summary>
     public IReadOnlyList<string> Tags => _config.Tags;
 
-    /// <summary>是否为 TCP 协议（决定卡片端口编辑框显隐与启动分支）</summary>
+    /// <summary>是否为 TCP 协议</summary>
     public bool IsTcp => _config.Protocol == ModbusTransport.Tcp;
 
     /// <summary>是否运行中</summary>
@@ -216,7 +223,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     }
 
     #endregion
-
     #region 从站管理
 
     /// <summary>是否存在从站</summary>
@@ -230,7 +236,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? SlaveStatusText { get; set; }
 
-    /// <summary>按输入删除从站（确认后级联删除其区段与数据）</summary>
+    /// <summary>按输入删除从站（确认后级联删除其区段；原始存储随从站一并删除）</summary>
     [RelayCommand]
     private async Task RemoveSlaveAsync()
     {
@@ -266,16 +272,35 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>删除整个虚拟 PLC（转发页面统一确认与级联删除）</summary>
     [RelayCommand]
     private Task RemoveSelfAsync() => _page.RemovePlcInternal(this);
+
     #endregion
 
     #region 数据区段管理
 
-    /// <summary>寄存器数据行（全部从站汇总展示）</summary>
+    /// <summary>寄存器/线圈数据行（全部从站汇总展示，每元素一行）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
 
-    /// <summary>向指定从站添加区段（从站不存在时自动创建；同从站同类型内不允许重叠）</summary>
-    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
+    /// <summary>
+    /// 向指定从站添加数据区段（类型化视图；从站不存在时自动创建；
+    /// 完全相同的区段重复添加将被拒绝；允许同地址不同类型并存）
+    /// </summary>
+    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort start, ushort count)
     {
+        var isBitArea = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+        if (count < 1
+            || (isBitArea && dataType != RegisterDataType.Bool)
+            || (!isBitArea && dataType == RegisterDataType.Bool))
+        {
+            return Strings.Get("Sim_SegmentInvalid");
+        }
+
+        var block = RegisterDataTypeInfo.RegisterCount(dataType);
+        long span = (long)count * block;
+        if (start > ushort.MaxValue || span - 1 > ushort.MaxValue - start)
+        {
+            return Strings.Get("Sim_SegmentInvalid");
+        }
+
         var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
         if (slaveConfig is null)
         {
@@ -285,13 +310,10 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(HasSlaves));
         }
 
-        var candidate = SegmentRange.FromCount(start, count);
-        var existingRanges = slaveConfig.Segments
-            .Where(s => s.FunctionCode == area)
-            .Select(s => SegmentRange.FromCount(s.Start, s.Count));
-        if (SimulatorSegments.AnyOverlap(existingRanges, candidate))
+        if (slaveConfig.Segments.Any(s =>
+                s.FunctionCode == area && s.DataType == dataType && s.Start == start && s.Count == count))
         {
-            return Strings.Get("Sim_SegmentOverlap");
+            return Strings.Get("Sim_SegmentExists");
         }
 
         slaveConfig.Segments.Add(new SimulatedSegmentConfig
@@ -299,209 +321,249 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             FunctionCode = area,
             Start = start,
             Count = count,
+            DataType = dataType,
         });
-        SyncMirror(unitId);
         RebuildRows();
         _page.RaiseProjectChanged();
         return null;
-    }
-
-
-    private void SyncMirror(byte unitId)
-    {
-        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
-        if (slaveConfig is null)
-        {
-            return;
-        }
-
-        foreach (var area in AreaOptions)
-        {
-            _server.SetSegments(
-                unitId,
-                area,
-                slaveConfig.Segments
-                    .Where(s => s.FunctionCode == area)
-                    .Select(s => SegmentRange.FromCount(s.Start, s.Count)));
-        }
     }
 
     #endregion
 
     #region 数据行写回与外部同步
 
-    /// <summary>界面编辑布尔值写回（配置持久化 + 运行缓冲）</summary>
-    internal void ApplyCoilValue(SimulatorRegisterRow row, bool value)
+    private SimulatedSlaveConfig? FindSlave(byte unitId)
+        => _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
+
+    /// <summary>位区行编辑写回（从站级稀疏存储 + 运行缓冲）</summary>
+    internal void ApplyBitValue(SimulatorRegisterRow row, bool value)
     {
-        var segment = FindSegment(row.SlaveId, row.FunctionCode, row.Address);
-        segment?.CoilValues[row.Address] = value;
-        if (IsRunning)
-        {
-            try
-            {
-                _server.WriteCoil(row.SlaveId, row.Address, value);
-            }
-            catch (InvalidOperationException)
-            {
-                // 运行状态刚切换时的竞态，忽略写缓冲失败
-            }
-        }
-
-        _page.RaiseProjectChanged();
-    }
-
-    /// <summary>界面编辑寄存器值写回（配置持久化 + 运行缓冲）</summary>
-    internal void ApplyRegisterValue(SimulatorRegisterRow row, ushort value)
-    {
-        var segment = FindSegment(row.SlaveId, row.FunctionCode, row.Address);
-        segment?.RegisterValues[row.Address] = value;
-        if (IsRunning)
-        {
-            try
-            {
-                _server.WriteRegister(row.SlaveId, row.Address, value);
-            }
-            catch (InvalidOperationException)
-            {
-                // 运行状态刚切换时的竞态，忽略写缓冲失败
-            }
-        }
-
-        _page.RaiseProjectChanged();
-    }
-
-    private SimulatedSegmentConfig? FindSegment(byte unitId, ModbusFunctionCode area, ushort address)
-        => _config.Slaves
-            .FirstOrDefault(s => s.UnitId == unitId)?
-            .Segments
-            .FirstOrDefault(s => s.FunctionCode == area
-                && address >= s.Start && address < s.Start + s.Count);
-
-    private void OnSegmentAutoAdded(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
-        => Dispatcher.UIThread.Post(() => MergeAutoSegment(unitId, area, start, count));
-
-    private void OnDataChanged(byte unitId, ModbusFunctionCode area, IReadOnlyList<int> addresses)
-        => Dispatcher.UIThread.Post(() => SyncExternalValues(unitId, area, addresses));
-
-    /// <summary>主站写入后：刷新行显示并把值持久化进区段配置</summary>
-    private void SyncExternalValues(byte unitId, ModbusFunctionCode area, IReadOnlyList<int> addresses)
-    {
-        foreach (var address in addresses)
-        {
-            if (!_server.IsRunning)
-            {
-                continue;
-            }
-
-            var row = _rowIndex.TryGetValue((unitId, area, address), out var found) ? found : null;
-            if (row is null)
-            {
-                continue;
-            }
-
-            var segment = FindSegment(unitId, area, (ushort)address);
-            if (segment is null)
-            {
-                continue;
-            }
-
-            if (row.IsCoil)
-            {
-                var value = _server.ReadCoil(unitId, (ushort)address);
-                segment.CoilValues[(ushort)address] = value;
-                row.SetValues(value, 0);
-            }
-            else
-            {
-                var value = _server.ReadRegister(unitId, (ushort)address);
-                segment.RegisterValues[(ushort)address] = value;
-                row.SetValues(false, value);
-            }
-        }
-
-        _page.RaiseProjectChanged();
-    }
-
-    /// <summary>主站访问触发：与已有区段合并（值按地址保留）并重建展示</summary>
-    private void MergeAutoSegment(byte unitId, ModbusFunctionCode area, ushort start, ushort count)
-    {
-        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
-        if (slaveConfig is null)
+        var slave = FindSlave(row.SlaveId);
+        if (slave is null)
         {
             return;
         }
 
-        var existing = slaveConfig.Segments
-            .Where(s => s.FunctionCode == area)
-            .ToList();
-        var merged = SimulatorSegments.Merge(
-            existing.Select(s => SegmentRange.FromCount(s.Start, s.Count))
-                .Append(SegmentRange.FromCount(start, count)));
-
-        var rebuilt = new List<SimulatedSegmentConfig>();
-        foreach (var range in merged)
+        if (row.FunctionCode == ModbusFunctionCode.ReadCoils)
         {
-            var config = new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                Start = range.Start,
-                Count = range.Count,
-            };
-            foreach (var old in existing)
-            {
-                var oldRange = SegmentRange.FromCount(old.Start, old.Count);
-                if (!SimulatorSegments.Overlaps(oldRange, range))
-                {
-                    continue;
-                }
+            slave.CoilValues[row.Address] = value;
+        }
+        else
+        {
+            slave.DiscreteInputValues[row.Address] = value;
+        }
 
-                foreach (var kv in old.CoilValues)
+        if (IsRunning)
+        {
+            try
+            {
+                if (row.FunctionCode == ModbusFunctionCode.ReadCoils)
                 {
-                    if (kv.Key >= range.Start && kv.Key <= range.End)
-                    {
-                        config.CoilValues[kv.Key] = kv.Value;
-                    }
+                    _server.WriteCoil(row.SlaveId, row.Address, value);
                 }
-
-                foreach (var kv in old.RegisterValues)
+                else
                 {
-                    if (kv.Key >= range.Start && kv.Key <= range.End)
-                    {
-                        config.RegisterValues[kv.Key] = kv.Value;
-                    }
+                    _server.WriteDiscreteInput(row.SlaveId, row.Address, value);
                 }
             }
-
-            rebuilt.Add(config);
+            catch (InvalidOperationException)
+            {
+                // 运行状态刚切换时的竞态，忽略写缓冲失败
+            }
         }
 
-        foreach (var old in existing)
-        {
-            slaveConfig.Segments.Remove(old);
-        }
-
-        slaveConfig.Segments.AddRange(rebuilt);
-        SyncMirror(unitId);
-        RebuildRows();
         _page.RaiseProjectChanged();
     }
 
-    /// <summary>启动后把持久化值写入运行缓冲</summary>
+    /// <summary>
+    /// 寄存器行编辑写回：按“字序 + 类型”解析文本并拆成原始字，
+    /// 写入从站级稀疏存储与运行缓冲；非法或溢出时行内回退
+    /// </summary>
+    internal void ApplyTypedValue(SimulatorRegisterRow row, string text)
+    {
+        var words = SimulatorTypedValue.Encode(text, _config.WordOrder, row.DataType);
+        if (words is null)
+        {
+            // 非法输入：回退为当前解码值
+            row.SetValues(row.BoolValue, DecodeRowText(row));
+            return;
+        }
+
+        var slave = FindSlave(row.SlaveId);
+        if (slave is null)
+        {
+            return;
+        }
+
+        if (row.FunctionCode == ModbusFunctionCode.ReadHoldingRegisters)
+        {
+            for (var i = 0; i < words.Length; i++)
+            {
+                slave.HoldingRegisterValues[(ushort)(row.Address + i)] = words[i];
+            }
+        }
+        else
+        {
+            for (var i = 0; i < words.Length; i++)
+            {
+                slave.InputRegisterValues[(ushort)(row.Address + i)] = words[i];
+            }
+        }
+
+        if (IsRunning)
+        {
+            try
+            {
+                for (var i = 0; i < words.Length; i++)
+                {
+                    if (row.FunctionCode == ModbusFunctionCode.ReadHoldingRegisters)
+                    {
+                        _server.WriteRegister(row.SlaveId, (ushort)(row.Address + i), words[i]);
+                    }
+                    else
+                    {
+                        _server.WriteInputRegister(row.SlaveId, (ushort)(row.Address + i), words[i]);
+                    }
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // 运行状态刚切换时的竞态，忽略写缓冲失败
+            }
+        }
+
+        RefreshRowsForArea(row.SlaveId, row.FunctionCode);
+        _page.RaiseProjectChanged();
+    }
+
+    /// <summary>读取行当前解码文本（运行中读缓冲，停止时读稀疏存储）</summary>
+    private string DecodeRowText(SimulatorRegisterRow row)
+    {
+        var slave = FindSlave(row.SlaveId);
+        if (slave is null)
+        {
+            return "0";
+        }
+
+        var block = RegisterDataTypeInfo.RegisterCount(row.DataType);
+        var words = new ushort[block];
+        for (var i = 0; i < block; i++)
+        {
+            var address = (ushort)(row.Address + i);
+            words[i] = IsRunning
+                ? row.FunctionCode == ModbusFunctionCode.ReadInputRegisters
+                    ? _server.ReadInputRegister(row.SlaveId, address)
+                    : _server.ReadRegister(row.SlaveId, address)
+                : row.FunctionCode == ModbusFunctionCode.ReadInputRegisters
+                    ? slave.InputRegisterValues.TryGetValue(address, out var v) ? v : (ushort)0
+                    : slave.HoldingRegisterValues.TryGetValue(address, out var v2) ? v2 : (ushort)0;
+        }
+
+        return SimulatorTypedValue.Decode(words, _config.WordOrder, row.DataType);
+    }
+
+    /// <summary>主站写入后：更新从站级稀疏存储并刷新同区相关行</summary>
+    private void OnDataChanged(byte unitId, ModbusFunctionCode area, IReadOnlyList<int> addresses)
+        => Dispatcher.UIThread.Post(() => SyncExternalValues(unitId, area, addresses));
+
+    private void SyncExternalValues(byte unitId, ModbusFunctionCode area, IReadOnlyList<int> addresses)
+    {
+        if (!_server.IsRunning)
+        {
+            return;
+        }
+
+        var slave = FindSlave(unitId);
+        if (slave is null)
+        {
+            return;
+        }
+
+        foreach (var address in addresses)
+        {
+            var addr = (ushort)address;
+            if (area == ModbusFunctionCode.ReadCoils)
+            {
+                slave.CoilValues[addr] = _server.ReadCoil(unitId, addr);
+            }
+            else if (area == ModbusFunctionCode.ReadHoldingRegisters)
+            {
+                slave.HoldingRegisterValues[addr] = _server.ReadRegister(unitId, addr);
+            }
+        }
+
+        RefreshRowsForArea(unitId, area);
+        _page.RaiseProjectChanged();
+    }
+
+    /// <summary>刷新同从站同区的全部行（按各自类型重新解码）</summary>
+    private void RefreshRowsForArea(byte unitId, ModbusFunctionCode area)
+    {
+        foreach (var kv in _rowIndex)
+        {
+            if (kv.Key.Unit == unitId && kv.Key.Area == area)
+            {
+                RefreshRow(kv.Value);
+            }
+        }
+    }
+
+    private void RefreshRow(SimulatorRegisterRow row)
+    {
+        if (row.IsBit)
+        {
+            var value = ReadBit(row);
+            row.SetValues(value, value ? "1" : "0");
+        }
+        else
+        {
+            row.SetValues(false, DecodeRowText(row));
+        }
+    }
+
+    private bool ReadBit(SimulatorRegisterRow row)
+    {
+        if (IsRunning)
+        {
+            return row.FunctionCode == ModbusFunctionCode.ReadCoils
+                ? _server.ReadCoil(row.SlaveId, row.Address)
+                : _server.ReadDiscreteInput(row.SlaveId, row.Address);
+        }
+
+        var slave = FindSlave(row.SlaveId);
+        if (slave is null)
+        {
+            return false;
+        }
+
+        return row.FunctionCode == ModbusFunctionCode.ReadCoils
+            ? slave.CoilValues.TryGetValue(row.Address, out var v) && v
+            : slave.DiscreteInputValues.TryGetValue(row.Address, out var v2) && v2;
+    }
+
+    /// <summary>启动后把从站级稀疏存储写入运行缓冲</summary>
     private void ApplyPersistedValues()
     {
         foreach (var slave in _config.Slaves)
         {
-            foreach (var segment in slave.Segments)
+            foreach (var kv in slave.CoilValues)
             {
-                foreach (var kv in segment.CoilValues)
-                {
-                    _server.WriteCoil(slave.UnitId, kv.Key, kv.Value);
-                }
+                _server.WriteCoil(slave.UnitId, kv.Key, kv.Value);
+            }
 
-                foreach (var kv in segment.RegisterValues)
-                {
-                    _server.WriteRegister(slave.UnitId, kv.Key, kv.Value);
-                }
+            foreach (var kv in slave.DiscreteInputValues)
+            {
+                _server.WriteDiscreteInput(slave.UnitId, kv.Key, kv.Value);
+            }
+
+            foreach (var kv in slave.InputRegisterValues)
+            {
+                _server.WriteInputRegister(slave.UnitId, kv.Key, kv.Value);
+            }
+
+            foreach (var kv in slave.HoldingRegisterValues)
+            {
+                _server.WriteRegister(slave.UnitId, kv.Key, kv.Value);
             }
         }
     }
@@ -509,7 +571,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     #endregion
 
     #region 展示重建
-
 
     private void RebuildRows()
     {
@@ -521,36 +582,53 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             {
                 foreach (var segment in slave.Segments.Where(s => s.FunctionCode == area).OrderBy(s => s.Start))
                 {
-                    for (int address = segment.Start; address < segment.Start + segment.Count; address++)
+                    var block = RegisterDataTypeInfo.RegisterCount(segment.DataType);
+                    for (var i = 0; i < segment.Count; i++)
                     {
-                        var row = CreateRow(slave.UnitId, area, (ushort)address, segment);
+                        var address = (ushort)(segment.Start + i * block);
+                        var row = CreateRow(slave, area, segment, address);
                         Rows.Add(row);
-                        _rowIndex[(slave.UnitId, area, address)] = row;
+                        _rowIndex[(slave.UnitId, area, segment.DataType, address)] = row;
                     }
                 }
             }
         }
     }
 
-    private SimulatorRegisterRow CreateRow(byte unitId, ModbusFunctionCode area, ushort address, SimulatedSegmentConfig segment)
+    private SimulatorRegisterRow CreateRow(
+        SimulatedSlaveConfig slave,
+        ModbusFunctionCode area,
+        SimulatedSegmentConfig segment,
+        ushort address)
     {
-        var isCoil = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
-        if (isCoil)
+        var isBit = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+        if (isBit)
         {
-            if (!segment.CoilValues.TryGetValue(address, out var boolValue) && IsRunning)
-            {
-                boolValue = _server.ReadCoil(unitId, address);
-            }
-
-            return new SimulatorRegisterRow(this, unitId, area, address, boolValue, 0);
+            var boolValue = IsRunning
+                ? area == ModbusFunctionCode.ReadCoils
+                    ? _server.ReadCoil(slave.UnitId, address)
+                    : _server.ReadDiscreteInput(slave.UnitId, address)
+                : area == ModbusFunctionCode.ReadCoils
+                    ? slave.CoilValues.TryGetValue(address, out var v) && v
+                    : slave.DiscreteInputValues.TryGetValue(address, out var v2) && v2;
+            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, boolValue, boolValue ? "1" : "0");
         }
 
-        if (!segment.RegisterValues.TryGetValue(address, out var registerValue) && IsRunning)
+        var words = new ushort[RegisterDataTypeInfo.RegisterCount(segment.DataType)];
+        for (var i = 0; i < words.Length; i++)
         {
-            registerValue = _server.ReadRegister(unitId, address);
+            var addr = (ushort)(address + i);
+            words[i] = IsRunning
+                ? area == ModbusFunctionCode.ReadInputRegisters
+                    ? _server.ReadInputRegister(slave.UnitId, addr)
+                    : _server.ReadRegister(slave.UnitId, addr)
+                : area == ModbusFunctionCode.ReadInputRegisters
+                    ? slave.InputRegisterValues.TryGetValue(addr, out var v) ? v : (ushort)0
+                    : slave.HoldingRegisterValues.TryGetValue(addr, out var v2) ? v2 : (ushort)0;
         }
 
-        return new SimulatorRegisterRow(this, unitId, area, address, false, registerValue);
+        var text = SimulatorTypedValue.Decode(words, _config.WordOrder, segment.DataType);
+        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, false, text);
     }
 
     #endregion
@@ -562,7 +640,6 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        _server.SegmentAutoAdded -= OnSegmentAutoAdded;
         _server.DataChanged -= OnDataChanged;
         _server.Dispose();
     }
@@ -583,7 +660,7 @@ public enum VirtualPlcStatus
     Failed,
 }
 
-/// <summary>PLC模拟器页：多虚拟 PLC 管理、标签筛选与寄存器表</summary>
+/// <summary>PLC模拟器页：多虚拟 PLC 管理、标签筛选与类型化寄存器表</summary>
 public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 {
     #region 字段与构造
@@ -717,6 +794,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         {
             SegmentTargetPlc = Plcs.FirstOrDefault();
         }
+
         RefreshTagFilters();
         RefreshAggregates();
         ApplyFilter();
@@ -777,7 +855,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial SerialStopBits NewPlcStopBits { get; set; } = SerialStopBits.One;
 
-    /// <summary>多寄存器排列方式（默认 ABCD 标准大端）</summary>
+    /// <summary>数据顺序（PLC 级，决定全部区段解码/编码字序）</summary>
     [ObservableProperty]
     public partial RegisterWordOrder NewPlcWordOrder { get; set; } = RegisterWordOrder.ABCD;
 
@@ -830,7 +908,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         SelectedTagSuggestion = null;
     }
 
-    /// <summary>新建虚拟 PLC（名称/端口唯一、RTU 参数与区段校验通过后创建卡片）</summary>
+    /// <summary>新建虚拟 PLC（名称/端口唯一、RTU 参数校验通过后创建卡片）</summary>
     [RelayCommand]
     private void AddPlc()
     {
@@ -895,7 +973,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Parity = NewPlcParity,
             StopBits = NewPlcStopBits,
             WordOrder = NewPlcWordOrder,
-            Slaves = [],
         };
         var plc = new VirtualPlcViewModel(this, config);
         Plcs.Add(plc);
@@ -922,7 +999,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             .OrderBy(t => t, StringComparer.Ordinal);
 
     #endregion
-
     #region 添加数据区段
 
     /// <summary>是否存在虚拟 PLC（区段操作可用性）</summary>
@@ -938,13 +1014,19 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     /// <summary>区类型下拉索引</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SegmentAreaIsBit))]
+    [NotifyPropertyChangedFor(nameof(SegmentDataTypeOptions))]
     public partial int SegmentAreaIndex { get; set; } = 2;
+
+    /// <summary>区段数据类型（位区固定 Bool，寄存器区默认 UInt16）</summary>
+    [ObservableProperty]
+    public partial RegisterDataType SegmentDataType { get; set; } = RegisterDataType.UInt16;
 
     /// <summary>区段起始地址文本</summary>
     [ObservableProperty]
     public partial string SegmentStartText { get; set; } = "0";
 
-    /// <summary>区段数量文本</summary>
+    /// <summary>区段数量文本（元素个数）</summary>
     [ObservableProperty]
     public partial string SegmentCountText { get; set; } = "10";
 
@@ -952,7 +1034,38 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? SegmentStatusText { get; set; }
 
-    /// <summary>向选中的虚拟 PLC 添加区段（从站不存在时自动创建）</summary>
+    /// <summary>当前区是否为位区（线圈/离散输入）</summary>
+    public bool SegmentAreaIsBit => SegmentAreaIndex is 0 or 1;
+
+    /// <summary>数据类型可选项：位区仅 Bool，寄存器区为完整类型集</summary>
+    public IReadOnlyList<RegisterDataType> SegmentDataTypeOptions => SegmentAreaIsBit
+        ? [RegisterDataType.Bool]
+        :
+        [
+            RegisterDataType.UInt16,
+            RegisterDataType.Int16,
+            RegisterDataType.UInt32,
+            RegisterDataType.Int32,
+            RegisterDataType.Float32,
+            RegisterDataType.UInt64,
+            RegisterDataType.Int64,
+            RegisterDataType.Float64,
+        ];
+
+    partial void OnSegmentAreaIndexChanged(int value)
+    {
+        // 位区固定 Bool；切回寄存器区时若仍是 Bool 则回退默认 UInt16
+        if (SegmentAreaIsBit)
+        {
+            SegmentDataType = RegisterDataType.Bool;
+        }
+        else if (SegmentDataType == RegisterDataType.Bool)
+        {
+            SegmentDataType = RegisterDataType.UInt16;
+        }
+    }
+
+    /// <summary>向选中的虚拟 PLC 添加数据区段（从站不存在时自动创建）</summary>
     [RelayCommand]
     private void AddSegmentToPlc()
     {
@@ -968,20 +1081,20 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         if (!byte.TryParse(SegmentSlaveIdText.Trim(), out var unitId)
             || unitId is < 1 or > 247
             || !ushort.TryParse(SegmentStartText.Trim(), out var start)
-            || !ushort.TryParse(SegmentCountText.Trim(), out var count)
-            || !SimulatorSegments.IsValid(start, count))
+            || !ushort.TryParse(SegmentCountText.Trim(), out var count))
         {
             SegmentStatusText = Strings.Get("Sim_SegmentInvalid");
             return;
         }
 
         var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(SegmentAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
-        var error = target.TryAddSegment(unitId, area, start, count);
+        var error = target.TryAddSegment(unitId, area, SegmentDataType, start, count);
         if (error is not null)
         {
             SegmentStatusText = error;
         }
     }
+
     #endregion
 
     #region 筛选
@@ -1005,7 +1118,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>重建标签下拉候选（聚合全部虚拟 PLC 标签，去重排序）</summary>
     private void RefreshTagSuggestions()
     {
         TagSuggestions.Clear();

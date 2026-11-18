@@ -128,21 +128,25 @@ public sealed class PollerProjectStoreTests : IDisposable
                             new SimulatedSlaveConfig
                             {
                                 UnitId = 1,
+                                HoldingRegisterValues = new Dictionary<ushort, ushort> { [3] = 42 },
+                                CoilValues = new Dictionary<ushort, bool> { [6] = true },
+                                InputRegisterValues = new Dictionary<ushort, ushort> { [5] = 7 },
+                                DiscreteInputValues = new Dictionary<ushort, bool> { [2] = true },
                                 Segments =
                                 [
                                     new SimulatedSegmentConfig
                                     {
                                         FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
                                         Start = 0,
-                                        Count = 10,
-                                        RegisterValues = new Dictionary<ushort, ushort> { [3] = 42 },
+                                        Count = 5,
+                                        DataType = RegisterDataType.Float32,
                                     },
                                     new SimulatedSegmentConfig
                                     {
                                         FunctionCode = ModbusFunctionCode.ReadCoils,
                                         Start = 5,
                                         Count = 5,
-                                        CoilValues = new Dictionary<ushort, bool> { [6] = true },
+                                        DataType = RegisterDataType.Bool,
                                     },
                                 ],
                             },
@@ -178,8 +182,13 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal(2, serverA.Slaves[0].Segments.Count);
         Assert.Equal(ModbusFunctionCode.ReadCoils, serverA.Slaves[0].Segments[1].FunctionCode);
         Assert.Equal((ushort)5, serverA.Slaves[0].Segments[1].Start);
-        Assert.True(serverA.Slaves[0].Segments[1].CoilValues[6]);
-        Assert.Equal((ushort)42, serverA.Slaves[0].Segments[0].RegisterValues[3]);
+        Assert.Equal(RegisterDataType.Float32, serverA.Slaves[0].Segments[0].DataType);
+        Assert.Equal(RegisterDataType.Bool, serverA.Slaves[0].Segments[1].DataType);
+        Assert.Equal((ushort)42, serverA.Slaves[0].HoldingRegisterValues[3]);
+        Assert.True(serverA.Slaves[0].CoilValues[6]);
+
+        Assert.Equal((ushort)7, serverA.Slaves[0].InputRegisterValues[5]);
+        Assert.True(serverA.Slaves[0].DiscreteInputValues[2]);
 
         var serverB = loaded.Simulator.Servers[1];
         Assert.Equal(ModbusTransport.Rtu, serverB.Protocol);
@@ -195,6 +204,29 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Contains("\"BADC\"", json);
         Assert.Contains("COM4", json);
         Assert.Contains("ReadHoldingRegisters", json);
+    }
+
+    [Fact]
+    public void Load_V1工程含模拟器数据时按门禁丢弃虚拟PLC()
+    {
+        const string v1Json = """
+            {
+              "SchemaVersion": 1,
+              "Connections": [],
+              "Simulator": {
+                "Servers": [
+                  { "Name": "OLD", "Protocol": "Tcp", "Port": 502,
+                    "Slaves": [ { "UnitId": 1, "Segments": [ { "FunctionCode": "ReadHoldingRegisters", "Start": 0, "Count": 10 } ] } ] }
+                ]
+              },
+              "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false }
+            }
+            """;
+        File.WriteAllText(_path, v1Json);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Empty(loaded.Simulator.Servers);
     }
 
     [Fact]
