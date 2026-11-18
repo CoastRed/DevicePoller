@@ -116,6 +116,37 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
 
 }
 
+/// <summary>新建虚拟 PLC 的数据区段编辑行</summary>
+public sealed partial class SimulatorSegmentDraftRow : ViewModelBase
+{
+    private readonly Action<SimulatorSegmentDraftRow> _remove;
+
+    /// <summary>移除自身命令（由页面注入删除逻辑）</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    /// <summary>从站号文本（1-247）</summary>
+    [ObservableProperty]
+    public partial string SlaveIdText { get; set; } = "1";
+
+    /// <summary>区类型下拉索引（对应四区顺序）</summary>
+    [ObservableProperty]
+    public partial int AreaIndex { get; set; } = 2;
+
+    /// <summary>起始地址文本</summary>
+    [ObservableProperty]
+    public partial string StartText { get; set; } = string.Empty;
+
+    /// <summary>数量文本</summary>
+    [ObservableProperty]
+    public partial string CountText { get; set; } = string.Empty;
+
+    public SimulatorSegmentDraftRow(Action<SimulatorSegmentDraftRow> remove)
+    {
+        _remove = remove;
+        RemoveCommand = new RelayCommand(() => _remove(this));
+    }
+}
+
 /// <summary>
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
 /// 持有对应 SimulatedPlcServer 与配置，区段/从站/数据变更双向同步并触发工程保存
@@ -903,26 +934,250 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     #region 新建虚拟 PLC
 
-    /// <summary>打开新建虚拟 PLC 模态对话框（协议/参数/多数据区段）</summary>
-    [RelayCommand]
-    private async Task ShowAddPlcDialogAsync()
+    /// <summary>新建 PLC 名称输入</summary>
+    [ObservableProperty]
+    public partial string NewPlcName { get; set; } = string.Empty;
+
+    /// <summary>新建 PLC 标签输入（逗号分隔）</summary>
+    [ObservableProperty]
+    public partial string NewPlcTags { get; set; } = string.Empty;
+
+    /// <summary>已有标签建议选中项（追加到输入框）</summary>
+    [ObservableProperty]
+    public partial string? SelectedTagSuggestion { get; set; }
+
+    /// <summary>已有标签候选</summary>
+    public ObservableCollection<string> TagSuggestions { get; } = [];
+
+    /// <summary>协议显示名（下拉，默认 Modbus Tcp，驱动参数区动态显隐）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPlcProtocol))]
+    [NotifyPropertyChangedFor(nameof(NewPlcIsTcp))]
+    [NotifyPropertyChangedFor(nameof(NewPlcIsRtu))]
+    public partial string NewPlcProtocolDisplay { get; set; } = ModbusTransportDisplay.Tcp;
+
+    /// <summary>TCP 绑定地址（留空提交时默认 127.0.0.1）</summary>
+    [ObservableProperty]
+    public partial string NewPlcHost { get; set; } = "127.0.0.1";
+
+    /// <summary>TCP 端口（默认 502）</summary>
+    [ObservableProperty]
+    public partial string NewPlcPort { get; set; } = "502";
+
+    /// <summary>RTU 串口名</summary>
+    [ObservableProperty]
+    public partial string NewPlcPortName { get; set; } = "COM1";
+
+    /// <summary>RTU 波特率（默认 9600）</summary>
+    [ObservableProperty]
+    public partial string NewPlcBaudRate { get; set; } = "9600";
+
+    /// <summary>RTU 校验位</summary>
+    [ObservableProperty]
+    public partial SerialParity NewPlcParity { get; set; } = SerialParity.None;
+
+    /// <summary>RTU 停止位</summary>
+    [ObservableProperty]
+    public partial SerialStopBits NewPlcStopBits { get; set; } = SerialStopBits.One;
+
+    /// <summary>多寄存器排列方式（默认 ABCD 标准大端）</summary>
+    [ObservableProperty]
+    public partial RegisterWordOrder NewPlcWordOrder { get; set; } = RegisterWordOrder.ABCD;
+
+    /// <summary>新建状态提示</summary>
+    [ObservableProperty]
+    public partial string? AddPlcStatusText { get; set; }
+
+    /// <summary>新建数据区段编辑行（确认创建时按从站号归组）</summary>
+    public ObservableCollection<SimulatorSegmentDraftRow> NewPlcSegments { get; } = [];
+
+    /// <summary>是否存在区段编辑行（表头与列表显隐）</summary>
+    public bool HasDraftSegments => NewPlcSegments.Count > 0;
+
+    /// <summary>新建协议枚举（由显示名映射）</summary>
+    public ModbusTransport NewPlcProtocol => ModbusTransportDisplay.ToTransport(NewPlcProtocolDisplay);
+
+    /// <summary>TCP 参数区显隐</summary>
+    public bool NewPlcIsTcp => NewPlcProtocol == ModbusTransport.Tcp;
+
+    /// <summary>RTU 参数区显隐</summary>
+    public bool NewPlcIsRtu => NewPlcProtocol == ModbusTransport.Rtu;
+
+    /// <summary>ComboBox 选项：协议显示名</summary>
+    public static string[] ProtocolDisplayOptions { get; } = ModbusTransportDisplay.All;
+
+    /// <summary>ComboBox 选项：校验位</summary>
+    public static SerialParity[] ParityOptions { get; } = [SerialParity.None, SerialParity.Even, SerialParity.Odd];
+
+    /// <summary>ComboBox 选项：停止位</summary>
+    public static SerialStopBits[] StopBitsOptions { get; } = [SerialStopBits.One, SerialStopBits.Two];
+
+    /// <summary>ComboBox 选项：寄存器排列方式</summary>
+    public static RegisterWordOrder[] WordOrderOptions { get; } =
+    [
+        RegisterWordOrder.ABCD,
+        RegisterWordOrder.BADC,
+        RegisterWordOrder.CDAB,
+        RegisterWordOrder.DCBA,
+    ];
+
+    /// <summary>ComboBox 选项：区类型（与卡片一致的四区顺序）</summary>
+    public static IReadOnlyList<ModbusFunctionCode> DraftAreaOptions => VirtualPlcViewModel.AreaOptions;
+
+    partial void OnSelectedTagSuggestionChanged(string? value)
     {
-        var dialog = new SimulatorPlcDialogViewModel(
-            Plcs.Select(p => p.Name).ToList(),
-            Plcs.Where(p => p.IsTcp).Select(p => p.ExportConfig().Port).ToList(),
-            EnumerateTagNames().ToList());
-        var result = await _dialogService.ShowSimulatorPlcDialogAsync(dialog);
-        if (result is null)
+        // 选中已有标签后追加到输入框，避免覆盖已输入内容
+        if (string.IsNullOrWhiteSpace(value))
         {
             return;
         }
 
-        Plcs.Add(new VirtualPlcViewModel(this, result));
+        var tags = ParseTags(NewPlcTags);
+        if (!tags.Contains(value, StringComparer.Ordinal))
+        {
+            tags.Add(value);
+        }
+
+        NewPlcTags = string.Join(',', tags);
+        SelectedTagSuggestion = null;
+    }
+
+    /// <summary>添加一条新建数据区段编辑行</summary>
+    [RelayCommand]
+    private void AddDraftSegment()
+    {
+        NewPlcSegments.Add(new SimulatorSegmentDraftRow(row =>
+        {
+            NewPlcSegments.Remove(row);
+            OnPropertyChanged(nameof(HasDraftSegments));
+        }));
+        OnPropertyChanged(nameof(HasDraftSegments));
+    }
+
+    /// <summary>新建虚拟 PLC（名称/端口唯一、RTU 参数与区段校验通过后创建卡片）</summary>
+    [RelayCommand]
+    private void AddPlc()
+    {
+        AddPlcStatusText = null;
+
+        var name = NewPlcName.Trim();
+        if (name.Length == 0)
+        {
+            AddPlcStatusText = Strings.Get("Sim_PlcNameRequired");
+            return;
+        }
+
+        if (Plcs.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            AddPlcStatusText = Strings.Get("Sim_PlcNameExists");
+            return;
+        }
+
+        var host = string.IsNullOrWhiteSpace(NewPlcHost) ? "127.0.0.1" : NewPlcHost.Trim();
+        var port = 0;
+        var portName = string.Empty;
+        var baudRate = 0;
+        if (NewPlcIsTcp)
+        {
+            if (!int.TryParse(NewPlcPort.Trim(), out port) || port is < 1 or > 65535)
+            {
+                AddPlcStatusText = Strings.Get("Sim_PortInvalid");
+                return;
+            }
+
+            if (Plcs.Where(p => p.IsTcp).Any(p => p.ExportConfig().Port == port))
+            {
+                AddPlcStatusText = Strings.Get("Sim_PortExists");
+                return;
+            }
+        }
+        else
+        {
+            portName = NewPlcPortName.Trim();
+            if (portName.Length == 0)
+            {
+                AddPlcStatusText = Strings.Get("Sim_InvalidPortName");
+                return;
+            }
+
+            if (!int.TryParse(NewPlcBaudRate.Trim(), out baudRate) || baudRate < 1)
+            {
+                AddPlcStatusText = Strings.Get("Sim_InvalidBaud");
+                return;
+            }
+        }
+
+        // 数据区段逐行解析：从站 1-247，同从站同类型内不允许重叠
+        var slaves = new List<SimulatedSlaveConfig>();
+        foreach (var row in NewPlcSegments)
+        {
+            if (!byte.TryParse(row.SlaveIdText.Trim(), out var unitId)
+                || unitId is < 1 or > 247
+                || !ushort.TryParse(row.StartText.Trim(), out var start)
+                || !ushort.TryParse(row.CountText.Trim(), out var count)
+                || !SimulatorSegments.IsValid(start, count))
+            {
+                AddPlcStatusText = Strings.Get("Sim_SegmentInvalid");
+                return;
+            }
+
+            var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(row.AreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
+            var slave = slaves.FirstOrDefault(s => s.UnitId == unitId);
+            if (slave is null)
+            {
+                slave = new SimulatedSlaveConfig { UnitId = unitId };
+                slaves.Add(slave);
+            }
+
+            var candidate = SegmentRange.FromCount(start, count);
+            var existingRanges = slave.Segments
+                .Where(s => s.FunctionCode == area)
+                .Select(s => SegmentRange.FromCount(s.Start, s.Count));
+            if (SimulatorSegments.AnyOverlap(existingRanges, candidate))
+            {
+                AddPlcStatusText = Strings.Get("Sim_SegmentOverlap");
+                return;
+            }
+
+            slave.Segments.Add(new SimulatedSegmentConfig
+            {
+                FunctionCode = area,
+                Start = start,
+                Count = count,
+            });
+        }
+
+        var config = new SimulatedServerConfig
+        {
+            Name = name,
+            Tags = ParseTags(NewPlcTags),
+            Protocol = NewPlcProtocol,
+            Host = host,
+            Port = port,
+            PortName = portName,
+            BaudRate = baudRate,
+            Parity = NewPlcParity,
+            StopBits = NewPlcStopBits,
+            WordOrder = NewPlcWordOrder,
+            Slaves = slaves,
+        };
+        Plcs.Add(new VirtualPlcViewModel(this, config));
+        NewPlcName = string.Empty;
+        NewPlcTags = string.Empty;
+        NewPlcSegments.Clear();
+        OnPropertyChanged(nameof(HasDraftSegments));
         RefreshTagFilters();
+        RefreshTagSuggestions();
         RefreshAggregates();
         ApplyFilter();
+        AddPlcStatusText = Strings.Get("Sim_PlcAdded");
         RaiseProjectChanged();
     }
+
+    private static List<string> ParseTags(string text)
+        => text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
     private IEnumerable<string> EnumerateTagNames()
         => Plcs
@@ -950,6 +1205,16 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
                 }
             };
             TagFilters.Add(item);
+        }
+    }
+
+    /// <summary>重建标签下拉候选（聚合全部虚拟 PLC 标签，去重排序）</summary>
+    private void RefreshTagSuggestions()
+    {
+        TagSuggestions.Clear();
+        foreach (var tag in EnumerateTagNames())
+        {
+            TagSuggestions.Add(tag);
         }
     }
 

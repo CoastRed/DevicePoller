@@ -17,8 +17,6 @@
                                 IsEnabled="{Binding !IsAnyRunning}" />
                         <Button Classes="primaryAction" Content="{loc:L Key=Sim_StopAll}" Command="{Binding StopAllCommand}"
                                 IsEnabled="{Binding IsAnyRunning}" />
-                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding ShowAddPlcDialogCommand}"
-                                VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText" VerticalAlignment="Center"
                                Margin="8,0,0,0" TextWrapping="Wrap" />
@@ -56,6 +54,101 @@
                         </Border>
                     </Popup>
                 </Grid>
+                <!-- 新建虚拟 PLC：协议切换动态参数 + 多数据区段（确认后统一校验） -->
+                <Border Classes="controlPanel">
+                    <StackPanel Spacing="10">
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_PlcName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="160" Text="{Binding NewPlcName}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="170" Text="{Binding NewPlcTags}"
+                                         PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
+                                <ComboBox Width="120" ItemsSource="{Binding TagSuggestions}"
+                                          SelectedItem="{Binding SelectedTagSuggestion}"
+                                          PlaceholderText="{loc:L Key=Sim_TagPick}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_Protocol}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="130" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
+                                          SelectedItem="{Binding NewPlcProtocolDisplay}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <!-- TCP 参数：绑定地址 + 端口 -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                        IsVisible="{Binding NewPlcIsTcp}">
+                                <TextBlock Text="{loc:L Key=Sim_Host}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="140" Text="{Binding NewPlcHost}" PlaceholderText="127.0.0.1" />
+                                <TextBlock Text="{loc:L Key=Sim_Port}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="90" Text="{Binding NewPlcPort}" PlaceholderText="502" />
+                            </StackPanel>
+                            <!-- RTU 参数：串口 + 波特率 + 校验位 + 停止位 -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                        IsVisible="{Binding NewPlcIsRtu}">
+                                <TextBlock Text="{loc:L Key=Sim_PortName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="110" Text="{Binding NewPlcPortName}" PlaceholderText="COM1" />
+                                <TextBlock Text="{loc:L Key=Sim_BaudRate}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="90" Text="{Binding NewPlcBaudRate}" PlaceholderText="9600" />
+                                <TextBlock Text="{loc:L Key=Sim_Parity}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="100" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ParityOptions}"
+                                          SelectedItem="{Binding NewPlcParity}" />
+                                <TextBlock Text="{loc:L Key=Sim_StopBits}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="100" ItemsSource="{x:Static vm:PlcSimulatorViewModel.StopBitsOptions}"
+                                          SelectedItem="{Binding NewPlcStopBits}" />
+                            </StackPanel>
+                            <!-- 数据顺序（TCP/RTU 共用） -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_WordOrder}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="140" ItemsSource="{x:Static vm:PlcSimulatorViewModel.WordOrderOptions}"
+                                          SelectedItem="{Binding NewPlcWordOrder}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </WrapPanel>
+                        <!-- 数据区段：多行添加，行多时内部滚动 -->
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{loc:L Key=Sim_Areas}" Classes="fieldLabel" VerticalAlignment="Center" />
+                            <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
+                                    Command="{Binding AddDraftSegmentCommand}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ScrollViewer MaxHeight="150" IsVisible="{Binding HasDraftSegments}">
+                            <ItemsControl ItemsSource="{Binding NewPlcSegments}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SimulatorSegmentDraftRow">
+                                        <Grid ColumnDefinitions="70,170,100,80,40" Margin="0,0,12,6">
+                                            <TextBox Grid.Column="0" Text="{Binding SlaveIdText}" Width="60"
+                                                     PlaceholderText="1" />
+                                            <ComboBox Grid.Column="1" Width="160" SelectedIndex="{Binding AreaIndex}"
+                                                      ItemsSource="{x:Static vm:PlcSimulatorViewModel.DraftAreaOptions}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}, Mode=OneWay}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBox Grid.Column="2" Text="{Binding StartText}" Width="90" PlaceholderText="0" />
+                                            <TextBox Grid.Column="3" Text="{Binding CountText}" Width="70" PlaceholderText="10" />
+                                            <Button Grid.Column="4" Classes="chipRemove" Content="✕"
+                                                    Command="{Binding RemoveCommand}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Classes="primaryAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
+                            <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
             </StackPanel>
         </Border>

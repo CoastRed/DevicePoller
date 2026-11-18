@@ -274,7 +274,5 @@ public sealed class PlcMonitorViewModelTests
         public Task<bool> ShowConfirmAsync(string title, string message)
             => Task.FromResult(false);
 
-        public Task<SimulatedServerConfig?> ShowSimulatorPlcDialogAsync(SimulatorPlcDialogViewModel viewModel)
-            => Task.FromResult<SimulatedServerConfig?>(null);
-    }
+  }
 }

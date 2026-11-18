@@ -12,6 +12,4 @@ public interface IDialogService
     /// <summary>显示删除确认对话框；返回 true 表示确认执行</summary>
     Task<bool> ShowConfirmAsync(string title, string message);
 
-    /// <summary>显示新建虚拟 PLC 对话框；返回 null 表示用户取消</summary>
-    Task<SimulatedServerConfig?> ShowSimulatorPlcDialogAsync(SimulatorPlcDialogViewModel viewModel);
 }

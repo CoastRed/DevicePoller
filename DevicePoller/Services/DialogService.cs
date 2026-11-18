@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using DevicePoller.Core.Configuration;
 using DevicePoller.ViewModels;
 
 namespace DevicePoller.Services;
@@ -28,15 +27,5 @@ public sealed class DialogService : IDialogService
         }
 
         return Views.ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
-    }
-
-    public async Task<SimulatedServerConfig?> ShowSimulatorPlcDialogAsync(SimulatorPlcDialogViewModel viewModel)
-    {
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
-                    ?? throw new InvalidOperationException("主窗口未就绪，无法显示对话框");
-
-        var dialog = new Views.SimulatorPlcDialogWindow { DataContext = viewModel };
-        await dialog.ShowDialog(owner);
-        return viewModel.Result;
     }
 }
