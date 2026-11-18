@@ -333,8 +333,10 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         return null;
     }
 
-    /// <summary>删除覆盖指定地址的区段（该段全部元素行随之移除；原始存储保留）</summary>
-    private void DeleteSegmentFor(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
+    /// <summary>
+    /// 删除行对应元素：单元素段整段删除；首/尾元素收缩段边界；中间元素拆分为两段（原始存储保留）
+    /// </summary>
+    private void DeleteRowFor(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
     {
         var slaveConfig = FindSlave(unitId);
         if (slaveConfig is null)
@@ -353,7 +355,52 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        var index = (int)((address - segment.Start) / block);
         slaveConfig.Segments.Remove(segment);
+
+        if (segment.Count == 1)
+        {
+            // 单元素段：整段删除
+        }
+        else if (index == 0)
+        {
+            slaveConfig.Segments.Add(new SimulatedSegmentConfig
+            {
+                FunctionCode = area,
+                DataType = dataType,
+                Start = (ushort)(segment.Start + block),
+                Count = (ushort)(segment.Count - 1),
+            });
+        }
+        else if (index == segment.Count - 1)
+        {
+            slaveConfig.Segments.Add(new SimulatedSegmentConfig
+            {
+                FunctionCode = area,
+                DataType = dataType,
+                Start = segment.Start,
+                Count = (ushort)(segment.Count - 1),
+            });
+        }
+        else
+        {
+            // 中间元素：拆分为前后两段
+            slaveConfig.Segments.Add(new SimulatedSegmentConfig
+            {
+                FunctionCode = area,
+                DataType = dataType,
+                Start = segment.Start,
+                Count = (ushort)index,
+            });
+            slaveConfig.Segments.Add(new SimulatedSegmentConfig
+            {
+                FunctionCode = area,
+                DataType = dataType,
+                Start = (ushort)(address + block),
+                Count = (ushort)(segment.Count - index - 1),
+            });
+        }
+
         RebuildRows();
         _page.RaiseProjectChanged();
     }
@@ -642,7 +689,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                     ? slave.CoilValues.TryGetValue(address, out var v) && v
                     : slave.DiscreteInputValues.TryGetValue(address, out var v2) && v2;
             return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, boolValue, boolValue ? "1" : "0",
-                () => DeleteSegmentFor(slave.UnitId, area, RegisterDataType.Bool, address));
+                () => DeleteRowFor(slave.UnitId, area, RegisterDataType.Bool, address));
         }
 
         var words = new ushort[RegisterDataTypeInfo.RegisterCount(segment.DataType)];
@@ -660,7 +707,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         var text = SimulatorTypedValue.Decode(words, _config.WordOrder, segment.DataType);
         return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, false, text,
-            () => DeleteSegmentFor(slave.UnitId, area, segment.DataType, address));
+            () => DeleteRowFor(slave.UnitId, area, segment.DataType, address));
     }
 
     #endregion

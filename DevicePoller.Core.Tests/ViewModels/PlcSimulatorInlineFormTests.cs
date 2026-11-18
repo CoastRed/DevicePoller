@@ -209,6 +209,91 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
+    public void 删除行_首元素_段起始后移数量减一()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var plc = Assert.Single(vm.Plcs);
+        plc.Rows[0].RemoveCommand.Execute(null);
+
+        var segment = Assert.Single(plc.ExportConfig().Slaves[0].Segments);
+        Assert.Equal((ushort)1, segment.Start);
+        Assert.Equal((ushort)9, segment.Count);
+        Assert.Equal(9, plc.Rows.Count);
+    }
+
+    [Fact]
+    public void 删除行_中间元素_拆分为前后两段()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var plc = Assert.Single(vm.Plcs);
+        plc.Rows[5].RemoveCommand.Execute(null);
+
+        var segments = plc.ExportConfig().Slaves[0].Segments;
+        Assert.Equal(2, segments.Count);
+        Assert.Equal((ushort)0, segments[0].Start);
+        Assert.Equal((ushort)5, segments[0].Count);
+        Assert.Equal((ushort)6, segments[1].Start);
+        Assert.Equal((ushort)4, segments[1].Count);
+        Assert.Equal(9, plc.Rows.Count);
+    }
+
+    [Fact]
+    public void 删除行_末元素_数量减一()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "10";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var plc = Assert.Single(vm.Plcs);
+        plc.Rows[^1].RemoveCommand.Execute(null);
+
+        var segment = Assert.Single(plc.ExportConfig().Slaves[0].Segments);
+        Assert.Equal((ushort)0, segment.Start);
+        Assert.Equal((ushort)9, segment.Count);
+        Assert.Equal(9, plc.Rows.Count);
+    }
+
+    [Fact]
+    public void 删除行_单元素段_整段移除()
+    {
+        var vm = CreateVm();
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.SegmentSlaveIdText = "1";
+        vm.SegmentAreaIndex = 2;
+        vm.SegmentStartText = "0";
+        vm.SegmentCountText = "1";
+        vm.AddSegmentToPlcCommand.Execute(null);
+
+        var plc = Assert.Single(vm.Plcs);
+        plc.Rows[0].RemoveCommand.Execute(null);
+
+        Assert.Empty(plc.ExportConfig().Slaves[0].Segments);
+        Assert.Empty(plc.Rows);
+    }
+
+    [Fact]
     public void AddSegmentToPlc_未选择目标时拒绝()
     {
         var vm = CreateVm();
