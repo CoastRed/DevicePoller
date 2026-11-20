@@ -45,6 +45,9 @@ public sealed class SimulatedServerConfig
     /// </summary>
     public RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
 
+    /// <summary>响应从站上限（预注册 1..N；未配置从站号返回全 0 数据而非断连）</summary>
+    public int MaxResponsiveUnitId { get; set; } = SimulatedPlcServer.DefaultMaxResponsiveUnitId;
+
     /// <summary>从站列表（UnitId 与数据区段、稀疏存储绑定）</summary>
     public List<SimulatedSlaveConfig> Slaves { get; set; } = [];
 }
@@ -82,6 +85,9 @@ public sealed class SimulatedSlaveConfig
 /// </summary>
 public sealed class SimulatedSegmentConfig
 {
+    /// <summary>点位名称（可选；单元素区段直接显示，多元素区段显示为 名称-序号）</summary>
+    public string Name { get; set; } = string.Empty;
+
     /// <summary>区类型（四个读功能码之一，决定数据区）</summary>
     public ModbusFunctionCode FunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 

@@ -7,14 +7,19 @@ namespace DevicePoller.Core.Modbus;
 /// <summary>
 /// 单个虚拟 PLC 的 Modbus 从站运行时（多实例并行；支持 Modbus TCP 与 Modbus RTU）
 /// 四个原始数据区（线圈/离散输入/输入寄存器/保持寄存器）按从站持有一块默认 0 的缓冲，
-/// 主站访问未配置地址照常按 0 响应；数据类型与字序仅在读取解码/编辑编码时使用，不进入存储
+/// 主站访问未配置地址照常按 0 响应；数据类型与字序仅在读取解码/编辑编码时使用，不进入存储；
+/// 启动时预注册 1..响应上限的从站，误配从站号返回全 0 数据而非断开连接
 /// </summary>
 public sealed class SimulatedPlcServer : IDisposable
 {
     #region 字段与构造
 
+    /// <summary>默认响应从站上限（预注册 1..N，未配置从站号返回全 0 数据而非断连）</summary>
+    public const int DefaultMaxResponsiveUnitId = 32;
+
     private readonly object _sync = new();
     private readonly HashSet<byte> _units = [];
+    private readonly HashSet<byte> _registeredUnits = [];
     private ModbusServer? _server;
     private bool _disposed;
 
@@ -41,10 +46,11 @@ public sealed class SimulatedPlcServer : IDisposable
 
     #region 启停控制
 
-    /// <summary>启动 Modbus TCP 从站（绑定指定地址与端口）</summary>
-    public void StartTcp(int port, string host)
+    /// <summary>启动 Modbus TCP 从站（绑定指定地址与端口；预注册 1..响应上限从站防误配断连）</summary>
+    public void StartTcp(int port, string host, int maxResponsiveUnitId = DefaultMaxResponsiveUnitId)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ValidateResponsiveLimit(maxResponsiveUnitId);
 
         if (!IPAddress.TryParse(string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host.Trim(), out var address))
         {
@@ -53,9 +59,10 @@ public sealed class SimulatedPlcServer : IDisposable
 
         var server = new ModbusTcpServer();
         ConfigureServer(server);
+        var units = BuildRegisteredUnits(maxResponsiveUnitId);
         try
         {
-            foreach (var unit in SnapshotUnits())
+            foreach (var unit in units)
             {
                 server.AddUnit(unit);
             }
@@ -71,20 +78,22 @@ public sealed class SimulatedPlcServer : IDisposable
             throw;
         }
 
-        StartCore(server, ModbusTransport.Tcp, $"{address}:{port}");
+        StartCore(server, units, ModbusTransport.Tcp, $"{address}:{port}");
     }
 
-    /// <summary>启动 Modbus RTU 从站（占用指定串口）</summary>
-    public void StartRtu(string portName, int baudRate, SerialParity parity, SerialStopBits stopBits)
+    /// <summary>启动 Modbus RTU 从站（占用指定串口；预注册 1..响应上限从站防误配断连）</summary>
+    public void StartRtu(string portName, int baudRate, SerialParity parity, SerialStopBits stopBits, int maxResponsiveUnitId = DefaultMaxResponsiveUnitId)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ValidateResponsiveLimit(maxResponsiveUnitId);
 
         if (string.IsNullOrWhiteSpace(portName))
         {
             throw new ArgumentException("串口名不能为空", nameof(portName));
         }
 
-        var server = new ModbusRtuServer([.. SnapshotUnits()], isAsynchronous: true);
+        var units = BuildRegisteredUnits(maxResponsiveUnitId);
+        var server = new ModbusRtuServer([.. units], isAsynchronous: true);
         ConfigureServer(server);
         try
         {
@@ -102,7 +111,7 @@ public sealed class SimulatedPlcServer : IDisposable
             throw;
         }
 
-        StartCore(server, ModbusTransport.Rtu, $"{portName.Trim()}@{baudRate}");
+        StartCore(server, units, ModbusTransport.Rtu, $"{portName.Trim()}@{baudRate}");
     }
 
     /// <summary>按默认绑定地址 127.0.0.1 启动 TCP 从站（兼容旧调用）</summary>
@@ -123,16 +132,23 @@ public sealed class SimulatedPlcServer : IDisposable
             _server.Stop();
             _server.Dispose();
             _server = null;
+            _registeredUnits.Clear();
             IsRunning = false;
             EndpointDisplay = string.Empty;
         }
     }
 
-    private void StartCore(ModbusServer server, ModbusTransport transport, string endpoint)
+    private void StartCore(ModbusServer server, List<byte> units, ModbusTransport transport, string endpoint)
     {
         lock (_sync)
         {
             _server = server;
+            _registeredUnits.Clear();
+            foreach (var unit in units)
+            {
+                _registeredUnits.Add(unit);
+            }
+
             Transport = transport;
             EndpointDisplay = endpoint;
             IsRunning = true;
@@ -160,25 +176,49 @@ public sealed class SimulatedPlcServer : IDisposable
                 return;
             }
 
-            _server?.AddUnit(unitId);
+            if (_server is not null && _registeredUnits.Add(unitId))
+            {
+                _server.AddUnit(unitId);
+            }
         }
     }
 
-    /// <summary>移除从站（运行中动态移除）</summary>
+    /// <summary>移除从站（数据清零；预注册范围内保留响应，误配从站号仍得到全 0）</summary>
     public void RemoveUnit(byte unitId)
     {
         lock (_sync)
         {
             _units.Remove(unitId);
-            _server?.RemoveUnit(unitId);
+            if (_server is null || !_registeredUnits.Contains(unitId))
+            {
+                return;
+            }
+
+            _server.GetCoilBuffer<bool>(unitId).Clear();
+            _server.GetDiscreteInputBuffer<bool>(unitId).Clear();
+            _server.GetInputRegisterBuffer<ushort>(unitId).Clear();
+            _server.GetHoldingRegisterBuffer<ushort>(unitId).Clear();
         }
     }
 
-    private byte[] SnapshotUnits()
+    /// <summary>合并预注册范围与配置从站，生成服务端注册列表</summary>
+    private List<byte> BuildRegisteredUnits(int maxResponsiveUnitId)
     {
         lock (_sync)
         {
-            return [.. _units];
+            return
+            [
+                .. Enumerable.Range(1, maxResponsiveUnitId).Select(i => (byte)i),
+                .. _units.Where(u => u == 0 || u > maxResponsiveUnitId),
+            ];
+        }
+    }
+
+    private static void ValidateResponsiveLimit(int maxResponsiveUnitId)
+    {
+        if (maxResponsiveUnitId is < 1 or > 247)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxResponsiveUnitId), "响应从站上限须为 1-247");
         }
     }
 
@@ -224,7 +264,7 @@ public sealed class SimulatedPlcServer : IDisposable
                 throw new InvalidOperationException("虚拟 PLC 未运行，无法写入缓冲");
             }
 
-            _server.GetInputRegisterBuffer<ushort>(unitId)[address] = value;
+            WriteRegisterWord(_server.GetInputRegisterBuffer<byte>(unitId), address, value);
         }
     }
 
@@ -238,7 +278,7 @@ public sealed class SimulatedPlcServer : IDisposable
                 throw new InvalidOperationException("虚拟 PLC 未运行，无法写入缓冲");
             }
 
-            _server.GetHoldingRegisterBuffer<ushort>(unitId)[address] = value;
+            WriteRegisterWord(_server.GetHoldingRegisterBuffer<byte>(unitId), address, value);
         }
     }
 
@@ -280,7 +320,7 @@ public sealed class SimulatedPlcServer : IDisposable
                 throw new InvalidOperationException("虚拟 PLC 未运行，无法读取缓冲");
             }
 
-            return _server.GetInputRegisterBuffer<ushort>(unitId)[address];
+            return ReadRegisterWord(_server.GetInputRegisterBuffer<byte>(unitId), address);
         }
     }
 
@@ -294,7 +334,7 @@ public sealed class SimulatedPlcServer : IDisposable
                 throw new InvalidOperationException("虚拟 PLC 未运行，无法读取缓冲");
             }
 
-            return _server.GetHoldingRegisterBuffer<ushort>(unitId)[address];
+            return ReadRegisterWord(_server.GetHoldingRegisterBuffer<byte>(unitId), address);
         }
     }
 
@@ -311,6 +351,17 @@ public sealed class SimulatedPlcServer : IDisposable
     #endregion
 
     #region 私有辅助
+
+    /// <summary>从字节缓冲按 Modbus 规范大端读寄存器（ushort 视图受本机字节序影响，禁止直接使用）</summary>
+    private static ushort ReadRegisterWord(Span<byte> bytes, ushort address)
+        => (ushort)(bytes[address * 2] << 8 | bytes[address * 2 + 1]);
+
+    /// <summary>按 Modbus 规范大端把寄存器写入字节缓冲</summary>
+    private static void WriteRegisterWord(Span<byte> bytes, ushort address, ushort value)
+    {
+        bytes[address * 2] = (byte)(value >> 8);
+        bytes[address * 2 + 1] = (byte)value;
+    }
 
     /// <summary>协议校验位 → System.IO.Ports 校验位</summary>
     private static Parity ToPortsParity(SerialParity parity)

@@ -129,6 +129,9 @@
   <data name="Sim_AddSegment" xml:space="preserve"><value>添加区段</value></data>
   <data name="Sim_SegmentInvalid" xml:space="preserve"><value>区段参数无效</value></data>
   <data name="Sim_SegmentOverlap" xml:space="preserve"><value>与已有区段重叠</value></data>
+  <data name="Sim_SegmentExists" xml:space="preserve"><value>区段已存在</value></data>
+  <data name="Sim_PointName" xml:space="preserve"><value>点位名称</value></data>
+  <data name="Sim_PointNameOptional" xml:space="preserve"><value>选填</value></data>
   <data name="Sim_SegmentDisplay" xml:space="preserve"><value>从站 {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>确认</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>取消</value></data>
@@ -139,6 +142,8 @@
   <data name="Sim_Parity" xml:space="preserve"><value>校验位</value></data>
   <data name="Sim_StopBits" xml:space="preserve"><value>停止位</value></data>
   <data name="Sim_WordOrder" xml:space="preserve"><value>数据顺序</value></data>
+  <data name="Sim_MaxUnit" xml:space="preserve"><value>响应从站上限</value></data>
+  <data name="Sim_MaxUnitInvalid" xml:space="preserve"><value>响应从站上限须为 1-247</value></data>
   <data name="Sim_Areas" xml:space="preserve"><value>数据区段</value></data>
   <data name="Sim_InvalidPortName" xml:space="preserve"><value>请输入串口名</value></data>
   <data name="Sim_InvalidBaud" xml:space="preserve"><value>波特率无效</value></data>
@@ -196,6 +201,7 @@
   <data name="Poll_TableScrollHint" xml:space="preserve"><value>表格内部滚动查看更多点位</value></data>
   <data name="Main_TabMonitor" xml:space="preserve"><value>PLC点位监控</value></data>
   <data name="Main_MonitorDescription" xml:space="preserve"><value>同时监控多个PLC点位</value></data>
+  <data name="Mon_GroupMissing" xml:space="preserve"><value>未找到关联连接</value></data>
   <data name="Mon_Idle" xml:space="preserve"><value>未启动</value></data>
   <data name="Mon_StartAll" xml:space="preserve"><value>全部开始</value></data>
   <data name="Mon_StopAll" xml:space="preserve"><value>全部停止</value></data>

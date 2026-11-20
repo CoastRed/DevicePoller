@@ -54,7 +54,7 @@ public sealed class SimulatedPlcServerTests
         server.DataChanged += (_, area, addresses) => changed.TrySetResult((area, addresses));
 
         using var client = new FluentModbus.ModbusTcpClient();
-        client.Connect(new IPEndPoint(IPAddress.Loopback, port));
+        client.Connect(new IPEndPoint(IPAddress.Loopback, port), FluentModbus.ModbusEndianness.BigEndian);
         client.WriteSingleRegister(1, 100, (ushort)42);
 
         var completed = await Task.WhenAny(changed.Task, Task.Delay(TimeSpan.FromSeconds(10)));
@@ -76,6 +76,78 @@ public sealed class SimulatedPlcServerTests
         server.RemoveUnit(2);
 
         Assert.Equal((ushort)0, server.ReadRegister(1, 0));
+    }
+
+    [Fact]
+    public void 读未配置从站号_预注册范围内返回0且连接保持()
+    {
+        using var server = new SimulatedPlcServer();
+        var port = GetFreePort();
+        server.EnsureUnit(1);
+        server.StartTcp(port, "127.0.0.1", 8);
+
+        using var client = new FluentModbus.ModbusTcpClient();
+        client.Connect(new IPEndPoint(IPAddress.Loopback, port), FluentModbus.ModbusEndianness.BigEndian);
+        Assert.Equal((ushort)0, client.ReadHoldingRegisters<ushort>(5, 10, 1)[0]);
+        Assert.Equal((ushort)0, client.ReadInputRegisters<ushort>(5, 10, 1)[0]);
+        Assert.Equal((byte)0, client.ReadCoils(5, 10, 1)[0]);
+
+        // 同连接后续请求保持可用（未因误配从站号断连）
+        server.WriteRegister(1, 20, 42);
+        Assert.Equal((ushort)42, client.ReadHoldingRegisters<ushort>(1, 20, 1)[0]);
+    }
+
+    [Fact]
+    public void RemoveUnit_预注册从站清零并保持响应()
+    {
+        using var server = new SimulatedPlcServer();
+        var port = GetFreePort();
+        server.EnsureUnit(2);
+        server.StartTcp(port, "127.0.0.1", 8);
+        server.WriteRegister(2, 10, 42);
+        server.WriteCoil(2, 3, true);
+
+        server.RemoveUnit(2);
+        Assert.Equal((ushort)0, server.ReadRegister(2, 10));
+        Assert.False(server.ReadCoil(2, 3));
+
+        using var client = new FluentModbus.ModbusTcpClient();
+        client.Connect(new IPEndPoint(IPAddress.Loopback, port));
+        Assert.Equal((ushort)0, client.ReadHoldingRegisters<ushort>(2, 10, 1)[0]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(248)]
+    public void StartTcp_响应上限越界时抛出并保持未运行(int maxResponsiveUnitId)
+    {
+        using var server = new SimulatedPlcServer();
+        server.EnsureUnit(1);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => server.StartTcp(GetFreePort(), "127.0.0.1", maxResponsiveUnitId));
+        Assert.False(server.IsRunning);
+    }
+
+    [Fact]
+    public void 标准大端写入_单寄存器值不被字节交换()
+    {
+        using var server = new SimulatedPlcServer();
+        var port = GetFreePort();
+        server.EnsureUnit(1);
+        server.StartTcp(port, "127.0.0.1");
+
+        using var client = new FluentModbus.ModbusTcpClient();
+        client.Connect(new IPEndPoint(IPAddress.Loopback, port), FluentModbus.ModbusEndianness.BigEndian);
+        client.WriteSingleRegister(1, 0, (ushort)1);
+        client.WriteSingleRegister(1, 1, (ushort)256);
+
+        Assert.Equal((ushort)1, server.ReadRegister(1, 0));
+        Assert.Equal((ushort)256, server.ReadRegister(1, 1));
+
+        // 服务端写回的值，标准大端客户端读回一致
+        server.WriteRegister(1, 2, 1);
+        Assert.Equal((ushort)1, client.ReadHoldingRegisters<ushort>(1, 2, 1)[0]);
     }
 
     private static int GetFreePort()

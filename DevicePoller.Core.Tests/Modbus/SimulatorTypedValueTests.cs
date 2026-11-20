@@ -42,6 +42,18 @@ public sealed class SimulatorTypedValueTests
     }
 
     [Fact]
+    public void EncodeDecode_Float32_CDAB_文本往返保持位一致()
+    {
+        var words = SimulatorTypedValue.Encode("-78.9", RegisterWordOrder.CDAB, RegisterDataType.Float32);
+        Assert.NotNull(words);
+
+        var text = SimulatorTypedValue.Decode(words, RegisterWordOrder.CDAB, RegisterDataType.Float32);
+        var words2 = SimulatorTypedValue.Encode(text, RegisterWordOrder.CDAB, RegisterDataType.Float32);
+        Assert.NotNull(words2);
+        Assert.Equal(words, words2);
+    }
+
+    [Fact]
     public void EncodeDecode_Float64_DCBA_按字序往返()
     {
         const double value = 1234.5678;

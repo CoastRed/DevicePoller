@@ -111,6 +111,11 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
                             </StackPanel>
+                            <!-- 响应从站上限（TCP/RTU 共用） -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_MaxUnit}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="70" Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
+                            </StackPanel>
                         </WrapPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -126,7 +131,7 @@
                         <WrapPanel ItemSpacing="16" LineSpacing="10">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="220" ItemsSource="{Binding Plcs}"
+                                <ComboBox Width="170" ItemsSource="{Binding Plcs}"
                                           SelectedItem="{Binding SegmentTargetPlc}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
@@ -136,10 +141,13 @@
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:L Key=Sim_PointName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="120" Text="{Binding SegmentNameText}"
+                                         PlaceholderText="{loc:L Key=Sim_PointNameOptional}" />
                                 <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
                                 <TextBox Width="90" Text="{Binding SegmentSlaveIdText}" PlaceholderText="1" />
                                 <TextBlock Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="170" SelectedIndex="{Binding SegmentAreaIndex}"
+                                <ComboBox Width="200" SelectedIndex="{Binding SegmentAreaIndex}"
                                           ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
@@ -148,9 +156,8 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
                                 <TextBlock Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="110" ItemsSource="{Binding SegmentDataTypeOptions}"
-                                                                          SelectedItem="{Binding SegmentDataType}"
-                                                                          IsEnabled="{Binding !SegmentAreaIsBit}">
+                                <ComboBox Width="170" ItemsSource="{x:Static vm:PlcSimulatorViewModel.SegmentDataTypeOptions}"
+                                                                          SelectedItem="{Binding SegmentDataType}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Converter={x:Static loc:DataTypeDisplayConverter.Instance}, Mode=OneWay}" />
@@ -187,32 +194,54 @@
                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                             <Border Classes="operationCard" Margin="0,0,0,4">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}"
-                                                 VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="16" FontWeight="Bold"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="footText"
-                                                   VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <Button Grid.Column="3" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                            <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center">
+                                            <!-- 收起外观：浅蓝圆 + 蓝色右箭头 -->
+                                            <Ellipse Fill="{StaticResource BrandBlueSoftBrush}" Stroke="{StaticResource BrandBlueBorderBrush}" StrokeThickness="1"
+                                                IsVisible="{Binding !IsExpanded}" />
+                                            <Path Data="M 0 0 L 5.5 5.5 L 0 11" Stroke="{StaticResource BrandBlueBrush}" StrokeThickness="2"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsExpanded}" />
+                                            <!-- 展开外观：实心蓝圆 + 白色下箭头 -->
+                                            <Ellipse Fill="{StaticResource BrandBlueBrush}" Stroke="{StaticResource BrandBlueDeepBrush}" StrokeThickness="1"
+                                                IsVisible="{Binding IsExpanded}" />
+                                            <Path Data="M 0 0 L 5.5 5.5 L 11 0" Stroke="White" StrokeThickness="2"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsExpanded}" />
+                                            <!-- 透明点击层：直接指针事件切换，不依赖按钮模板 -->
+                                            <Border Background="Transparent" PointerPressed="OnExpandTogglePointerPressed" />
+</Grid>
+                                            <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{Binding StatusBrush}"
+                                                VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="16" FontWeight="Bold"
+                                                VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                                                Margin="8,0,0,0">
+                                                <TextBlock Text="{loc:L Key=Sim_WordOrder}" Classes="footText" />
+                                                <TextBlock Text="{Binding WordOrderDisplay, Mode=OneWay}" Classes="footText"
+                                                    Margin="4,0,0,0" FontWeight="Bold" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="4" Text="{Binding StatusText}" Classes="footText"
+                                                VerticalAlignment="Center" Margin="8,0,0,0"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Button Grid.Column="5" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-                                        <Button Grid.Column="4" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
+                                            <Button Grid.Column="6" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
-                                        <Button Grid.Column="5" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
+                                            <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
                                                 Command="{Binding RemoveSelfCommand}" />
-                                        <TextBox Grid.Column="6" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
-                                                 PlaceholderText="{loc:L Key=Sim_SlaveId}" VerticalAlignment="Center" />
-                                        <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
+                                            <TextBox Grid.Column="8" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="{loc:L Key=Sim_SlaveId}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="9" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
                                                 Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
-                                        <TextBlock Grid.Column="8" Text="{Binding SlaveStatusText}" Classes="footText"
-                                                 VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
-                                                 TextTrimming="CharacterEllipsis" />
-                                    </Grid>
+                                            <TextBlock Grid.Column="10" Text="{Binding SlaveStatusText}" Classes="footText"
+                                                VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
+                                                TextTrimming="CharacterEllipsis" />
+</Grid>
                                     <DataGrid Classes="resultGrid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
-                                              IsReadOnly="True" HeadersVisibility="Column" MaxHeight="380"
+                                              IsReadOnly="True" HeadersVisibility="Column" IsVisible="{Binding IsExpanded}"
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
                                         <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_PointName}" Binding="{Binding PointName}"
+                                                                Width="130" />
                                             <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}"
                                                                 Width="80" />
                                             <DataGridTemplateColumn Header="{loc:L Key=Sim_AreaType}" Width="180">
@@ -311,7 +340,6 @@
             <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
             <Setter Property="Foreground" Value="#FFFFFF" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.18" />

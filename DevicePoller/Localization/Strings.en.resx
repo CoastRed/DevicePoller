@@ -129,6 +129,9 @@
   <data name="Sim_AddSegment" xml:space="preserve"><value>Add segment</value></data>
   <data name="Sim_SegmentInvalid" xml:space="preserve"><value>Invalid segment parameters</value></data>
   <data name="Sim_SegmentOverlap" xml:space="preserve"><value>Overlaps an existing segment</value></data>
+  <data name="Sim_SegmentExists" xml:space="preserve"><value>Segment already exists</value></data>
+  <data name="Sim_PointName" xml:space="preserve"><value>Point name</value></data>
+  <data name="Sim_PointNameOptional" xml:space="preserve"><value>Optional</value></data>
   <data name="Sim_SegmentDisplay" xml:space="preserve"><value>Unit {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>Confirm</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>Cancel</value></data>
@@ -139,6 +142,8 @@
   <data name="Sim_Parity" xml:space="preserve"><value>Parity</value></data>
   <data name="Sim_StopBits" xml:space="preserve"><value>Stop bits</value></data>
   <data name="Sim_WordOrder" xml:space="preserve"><value>Word order</value></data>
+  <data name="Sim_MaxUnit" xml:space="preserve"><value>Max Unit ID</value></data>
+  <data name="Sim_MaxUnitInvalid" xml:space="preserve"><value>Max unit ID must be 1-247</value></data>
   <data name="Sim_Areas" xml:space="preserve"><value>Data segments</value></data>
   <data name="Sim_InvalidPortName" xml:space="preserve"><value>Please enter a serial port name</value></data>
   <data name="Sim_InvalidBaud" xml:space="preserve"><value>Invalid baud rate</value></data>
@@ -196,6 +201,7 @@
   <data name="Poll_TableScrollHint" xml:space="preserve"><value>Scroll inside the table for more points</value></data>
   <data name="Main_TabMonitor" xml:space="preserve"><value>PLC Point Monitor</value></data>
   <data name="Main_MonitorDescription" xml:space="preserve"><value>Monitor points of multiple PLCs</value></data>
+  <data name="Mon_GroupMissing" xml:space="preserve"><value>Linked connection not found</value></data>
   <data name="Mon_Idle" xml:space="preserve"><value>Not started</value></data>
   <data name="Mon_StartAll" xml:space="preserve"><value>Start All</value></data>
   <data name="Mon_StopAll" xml:space="preserve"><value>Stop All</value></data>

@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,6 +5,8 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
+using System.Collections.ObjectModel;
+using System.IO.Ports;
 
 namespace DevicePoller.ViewModels;
 
@@ -31,6 +31,9 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     /// <summary>元素首地址（0 基）</summary>
     public ushort Address { get; }
 
+    /// <summary>点位名称（单元素区段为名称本身，多元素为 名称-序号；未命名为空）</summary>
+    public string PointName { get; }
+
     /// <summary>是否为位区（线圈/离散输入，布尔编辑）</summary>
     public bool IsBit => FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
 
@@ -51,6 +54,7 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         ModbusFunctionCode functionCode,
         RegisterDataType dataType,
         ushort address,
+        string pointName,
         bool boolValue,
         string valueText,
         Action remove)
@@ -61,6 +65,7 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         FunctionCode = functionCode;
         DataType = dataType;
         Address = address;
+        PointName = pointName;
         _suppressChanged = true;
         BoolValue = boolValue;
         ValueText = valueText;
@@ -140,6 +145,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>标签列表</summary>
     public IReadOnlyList<string> Tags => _config.Tags;
 
+    /// <summary>字序说明（如 ABCD，卡片头展示）</summary>
+    public string WordOrderDisplay => _config.WordOrder.ToString();
+
     /// <summary>是否为 TCP 协议</summary>
     public bool IsTcp => _config.Protocol == ModbusTransport.Tcp;
 
@@ -154,6 +162,15 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>状态文本</summary>
     [ObservableProperty]
     public partial string StatusText { get; set; }
+
+    /// <summary>是否展开数据表格（收起后仅显示分组头）</summary>
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; } = true;
+
+    /// <summary>切换展开/收起</summary>
+    [RelayCommand]
+    private void ToggleExpanded()
+        => IsExpanded = !IsExpanded;
 
     /// <summary>状态点颜色</summary>
     public Avalonia.Media.IBrush StatusBrush => StatusKind switch
@@ -176,6 +193,13 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         try
         {
+            if (_config.MaxResponsiveUnitId is < 1 or > 247)
+            {
+                StatusKind = VirtualPlcStatus.Failed;
+                StatusText = Strings.Get("Sim_MaxUnitInvalid");
+                return Task.CompletedTask;
+            }
+
             if (_config.Protocol == ModbusTransport.Tcp)
             {
                 var port = _config.Port;
@@ -228,6 +252,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     }
 
     #endregion
+
     #region 从站管理
 
     /// <summary>是否存在从站</summary>
@@ -289,7 +314,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// 向指定从站添加数据区段（类型化视图；从站不存在时自动创建；
     /// 完全相同的区段重复添加将被拒绝；允许同地址不同类型并存）
     /// </summary>
-    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort start, ushort count)
+    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort start, ushort count, string name)
     {
         var isBitArea = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (count < 1
@@ -323,6 +348,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
         slaveConfig.Segments.Add(new SimulatedSegmentConfig
         {
+            Name = name.Trim(),
             FunctionCode = area,
             Start = start,
             Count = count,
@@ -653,22 +679,30 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     {
         Rows.Clear();
         _rowIndex.Clear();
+        var entries = new List<(SimulatedSlaveConfig Slave, ModbusFunctionCode Area, SimulatedSegmentConfig Segment, ushort Address, int Index)>();
         foreach (var slave in _config.Slaves)
         {
-            foreach (var area in AreaOptions)
+            foreach (var segment in slave.Segments)
             {
-                foreach (var segment in slave.Segments.Where(s => s.FunctionCode == area).OrderBy(s => s.Start))
+                var block = RegisterDataTypeInfo.RegisterCount(segment.DataType);
+                for (var i = 0; i < segment.Count; i++)
                 {
-                    var block = RegisterDataTypeInfo.RegisterCount(segment.DataType);
-                    for (var i = 0; i < segment.Count; i++)
-                    {
-                        var address = (ushort)(segment.Start + i * block);
-                        var row = CreateRow(slave, area, segment, address);
-                        Rows.Add(row);
-                        _rowIndex[(slave.UnitId, area, segment.DataType, address)] = row;
-                    }
+                    entries.Add((slave, segment.FunctionCode, segment, (ushort)(segment.Start + i * block), i));
                 }
             }
+        }
+
+        // 排序规则：从站号 → 区类型 → 地址 → 数据类型
+        var areaOrder = AreaOptions.Select((area, index) => (area, index)).ToDictionary(x => x.area, x => x.index);
+        foreach (var entry in entries
+                     .OrderBy(e => e.Slave.UnitId)
+                     .ThenBy(e => areaOrder[e.Area])
+                     .ThenBy(e => e.Address)
+                     .ThenBy(e => e.Segment.DataType))
+        {
+            var row = CreateRow(entry.Slave, entry.Area, entry.Segment, entry.Address, entry.Index);
+            Rows.Add(row);
+            _rowIndex[(entry.Slave.UnitId, entry.Area, entry.Segment.DataType, entry.Address)] = row;
         }
     }
 
@@ -676,8 +710,12 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         SimulatedSlaveConfig slave,
         ModbusFunctionCode area,
         SimulatedSegmentConfig segment,
-        ushort address)
+        ushort address,
+        int index)
     {
+        var pointName = string.IsNullOrEmpty(segment.Name)
+            ? string.Empty
+            : segment.Count == 1 ? segment.Name : $"{segment.Name}-{index + 1}";
         var isBit = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (isBit)
         {
@@ -688,7 +726,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                 : area == ModbusFunctionCode.ReadCoils
                     ? slave.CoilValues.TryGetValue(address, out var v) && v
                     : slave.DiscreteInputValues.TryGetValue(address, out var v2) && v2;
-            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, boolValue, boolValue ? "1" : "0",
+            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, pointName, boolValue, boolValue ? "1" : "0",
                 () => DeleteRowFor(slave.UnitId, area, RegisterDataType.Bool, address));
         }
 
@@ -706,7 +744,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         var text = SimulatorTypedValue.Decode(words, _config.WordOrder, segment.DataType);
-        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, false, text,
+        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, pointName, false, text,
             () => DeleteRowFor(slave.UnitId, area, segment.DataType, address));
     }
 
@@ -938,6 +976,10 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial RegisterWordOrder NewPlcWordOrder { get; set; } = RegisterWordOrder.ABCD;
 
+    /// <summary>响应从站上限输入（1-247，默认 32）</summary>
+    [ObservableProperty]
+    public partial string NewPlcMaxUnitText { get; set; } = SimulatedPlcServer.DefaultMaxResponsiveUnitId.ToString();
+
     /// <summary>新建状态提示</summary>
     [ObservableProperty]
     public partial string? AddPlcStatusText { get; set; }
@@ -950,6 +992,10 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     /// <summary>RTU 参数区显隐</summary>
     public bool NewPlcIsRtu => NewPlcProtocol == ModbusTransport.Rtu;
+
+    /// <summary>系统可用串口（RTU 串口名下拉候选，支持手动输入兜底）</summary>
+    public IReadOnlyList<string> SerialPortNames { get; } =
+        [.. SerialPort.GetPortNames().OrderBy(p => p, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>ComboBox 选项：协议显示名</summary>
     public static string[] ProtocolDisplayOptions { get; } = ModbusTransportDisplay.All;
@@ -1006,6 +1052,12 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        if (!int.TryParse(NewPlcMaxUnitText.Trim(), out var maxUnit) || maxUnit is < 1 or > 247)
+        {
+            AddPlcStatusText = Strings.Get("Sim_MaxUnitInvalid");
+            return;
+        }
+
         var host = string.IsNullOrWhiteSpace(NewPlcHost) ? "127.0.0.1" : NewPlcHost.Trim();
         var port = 0;
         var portName = string.Empty;
@@ -1052,6 +1104,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Parity = NewPlcParity,
             StopBits = NewPlcStopBits,
             WordOrder = NewPlcWordOrder,
+            MaxResponsiveUnitId = maxUnit,
         };
         var plc = new VirtualPlcViewModel(this, config);
         Plcs.Add(plc);
@@ -1093,13 +1146,15 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     /// <summary>区类型下拉索引</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SegmentAreaIsBit))]
-    [NotifyPropertyChangedFor(nameof(SegmentDataTypeOptions))]
     public partial int SegmentAreaIndex { get; set; } = 2;
 
-    /// <summary>区段数据类型（位区固定 Bool，寄存器区默认 UInt16）</summary>
+    /// <summary>区段数据类型（与客户端读取区一致：位区固定 Bool，寄存器区默认 Int16）</summary>
     [ObservableProperty]
-    public partial RegisterDataType SegmentDataType { get; set; } = RegisterDataType.UInt16;
+    public partial RegisterDataType SegmentDataType { get; set; } = RegisterDataType.Int16;
+
+    /// <summary>点位名称输入（可选；多元素区段按 名称-序号 展开）</summary>
+    [ObservableProperty]
+    public partial string SegmentNameText { get; set; } = string.Empty;
 
     /// <summary>区段起始地址文本</summary>
     [ObservableProperty]
@@ -1113,34 +1168,30 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? SegmentStatusText { get; set; }
 
-    /// <summary>当前区是否为位区（线圈/离散输入）</summary>
-    public bool SegmentAreaIsBit => SegmentAreaIndex is 0 or 1;
-
-    /// <summary>数据类型可选项：位区仅 Bool，寄存器区为完整类型集</summary>
-    public IReadOnlyList<RegisterDataType> SegmentDataTypeOptions => SegmentAreaIsBit
-        ? [RegisterDataType.Bool]
-        :
-        [
-            RegisterDataType.UInt16,
-            RegisterDataType.Int16,
-            RegisterDataType.UInt32,
-            RegisterDataType.Int32,
-            RegisterDataType.Float32,
-            RegisterDataType.UInt64,
-            RegisterDataType.Int64,
-            RegisterDataType.Float64,
-        ];
+    /// <summary>数据类型可选项（与客户端读取区一致：固定全量，含 Bool）</summary>
+    public static RegisterDataType[] SegmentDataTypeOptions { get; } =
+    [
+        RegisterDataType.Bool,
+        RegisterDataType.Int16,
+        RegisterDataType.UInt16,
+        RegisterDataType.Int32,
+        RegisterDataType.UInt32,
+        RegisterDataType.Float32,
+        RegisterDataType.Int64,
+        RegisterDataType.UInt64,
+        RegisterDataType.Float64,
+    ];
 
     partial void OnSegmentAreaIndexChanged(int value)
     {
-        // 位区固定 Bool；切回寄存器区时若仍是 Bool 则回退默认 UInt16
-        if (SegmentAreaIsBit)
+        // 位区固定 Bool；寄存器区从 Bool 切回时恢复 Int16（与客户端读取区一致）
+        if (value is 0 or 1)
         {
             SegmentDataType = RegisterDataType.Bool;
         }
         else if (SegmentDataType == RegisterDataType.Bool)
         {
-            SegmentDataType = RegisterDataType.UInt16;
+            SegmentDataType = RegisterDataType.Int16;
         }
     }
 
@@ -1167,10 +1218,14 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         }
 
         var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(SegmentAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
-        var error = target.TryAddSegment(unitId, area, SegmentDataType, start, count);
+        var error = target.TryAddSegment(unitId, area, SegmentDataType, start, count, SegmentNameText);
         if (error is not null)
         {
             SegmentStatusText = error;
+        }
+        else
+        {
+            SegmentNameText = string.Empty;
         }
     }
 
