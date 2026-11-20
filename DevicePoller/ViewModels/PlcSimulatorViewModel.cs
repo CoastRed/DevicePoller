@@ -96,6 +96,221 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         ValueText = valueText;
         _suppressChanged = false;
     }
+}
+
+/// <summary>一键写入点位选项：汇总页面内已配置的类型化数据行供脚本选择</summary>
+public sealed class SimulatorWritePointViewModel
+{
+    public SimulatorWritePointViewModel(VirtualPlcViewModel plc, SimulatorRegisterRow row)
+    {
+        Plc = plc;
+        Row = row;
+    }
+
+    /// <summary>目标虚拟 PLC</summary>
+    public VirtualPlcViewModel Plc { get; }
+
+    /// <summary>目标类型化数据行</summary>
+    public SimulatorRegisterRow Row { get; }
+
+    /// <summary>点位名称；未命名时显示“未命名”</summary>
+    public string PointName => string.IsNullOrWhiteSpace(Row.PointName)
+        ? Strings.Get("Sim_PointUnnamed")
+        : Row.PointName;
+
+    /// <summary>下拉显示文本；点位名称放最前，便于按名称查找</summary>
+    public string Display => string.Join(" / ",
+    [
+        PointName,
+        Plc.Name,
+        Strings.Format("Sim_SlaveUnit", Row.SlaveId),
+        Strings.Get("FC_" + Row.FunctionCode),
+        Row.Address.ToString(),
+        Row.TypeDisplay,
+    ]);
+}
+
+/// <summary>一键写入脚本：可跨虚拟 PLC 按步骤顺序写入多个点位</summary>
+public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly PlcSimulatorViewModel _page;
+
+    internal SimulatorWriteScriptViewModel(PlcSimulatorViewModel page, SimulatorWriteScriptConfig config)
+    {
+        _page = page;
+        Config = config;
+        Name = config.Name;
+        ExecuteCommand = new RelayCommand(() => _page.ExecuteWriteScript(this));
+        foreach (var step in config.Steps)
+        {
+            Steps.Add(new SimulatorWriteStepViewModel(this, step));
+        }
+        RefreshSteps();
+    }
+
+    #endregion
+
+    #region 脚本属性
+
+    internal SimulatorWriteScriptConfig Config { get; }
+
+    /// <summary>脚本名称</summary>
+    [ObservableProperty]
+    public partial string Name { get; set; }
+
+    /// <summary>写入步骤；列表顺序即执行顺序</summary>
+    public ObservableCollection<SimulatorWriteStepViewModel> Steps { get; } = [];
+
+    /// <summary>执行脚本命令</summary>
+    public RelayCommand ExecuteCommand { get; }
+
+    /// <summary>步骤数量展示</summary>
+    public string StepCountDisplay => Strings.Format("Sim_ScriptStepCount", Steps.Count);
+
+    partial void OnNameChanged(string value) => Config.Name = value;
+
+    #endregion
+
+    #region 步骤管理
+
+    internal void AddStep(SimulatorWriteStepConfig config)
+    {
+        Config.Steps.Add(config);
+        Steps.Add(new SimulatorWriteStepViewModel(this, config));
+        RefreshSteps();
+    }
+
+    internal void MoveStep(SimulatorWriteStepViewModel step, int offset)
+    {
+        var index = Steps.IndexOf(step);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= Steps.Count)
+        {
+            return;
+        }
+
+        Steps.Move(index, target);
+        var configIndex = Config.Steps.IndexOf(step.Config);
+        if (configIndex >= 0)
+        {
+            Config.Steps.RemoveAt(configIndex);
+            Config.Steps.Insert(target, step.Config);
+        }
+
+        RefreshSteps();
+        _page.RaiseProjectChanged();
+    }
+
+    internal void RemoveStep(SimulatorWriteStepViewModel step)
+    {
+        if (Steps.Remove(step))
+        {
+            Config.Steps.Remove(step.Config);
+            RefreshSteps();
+            _page.RaiseProjectChanged();
+        }
+    }
+
+    internal void RefreshSteps()
+    {
+        for (var i = 0; i < Steps.Count; i++)
+        {
+            Steps[i].Refresh(i);
+        }
+        OnPropertyChanged(nameof(StepCountDisplay));
+    }
+
+    internal SimulatorWritePointViewModel? FindPoint(SimulatorWriteStepConfig config)
+        => _page.FindWritePoint(config);
+
+    #endregion
+}
+
+/// <summary>一键写入步骤：展示并编辑一个点位的写入值</summary>
+public sealed partial class SimulatorWriteStepViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly SimulatorWriteScriptViewModel _owner;
+
+    internal SimulatorWriteStepViewModel(SimulatorWriteScriptViewModel owner, SimulatorWriteStepConfig config)
+    {
+        _owner = owner;
+        Config = config;
+        ValueText = config.ValueText;
+        MoveUpCommand = new RelayCommand(() => _owner.MoveStep(this, -1));
+        MoveDownCommand = new RelayCommand(() => _owner.MoveStep(this, 1));
+        RemoveCommand = new RelayCommand(() => _owner.RemoveStep(this));
+    }
+
+    #endregion
+
+    #region 步骤属性
+
+    internal SimulatorWriteStepConfig Config { get; }
+
+    /// <summary>执行顺序，从 1 开始</summary>
+    public int Sequence { get; private set; }
+
+    /// <summary>目标虚拟 PLC 名称</summary>
+    public string ServerName => Config.ServerName;
+
+    /// <summary>目标从站号</summary>
+    public byte SlaveId => Config.SlaveId;
+
+    /// <summary>目标区类型</summary>
+    public ModbusFunctionCode FunctionCode => Config.FunctionCode;
+
+    /// <summary>目标区类型显示名</summary>
+    public string AreaDisplay => Strings.Get("FC_" + Config.FunctionCode);
+
+    /// <summary>目标地址</summary>
+    public ushort Address => Config.Address;
+
+    /// <summary>目标数据类型简称</summary>
+    public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
+
+    /// <summary>点位名称展示；引用失效时显示缺失提示</summary>
+    public string PointNameDisplay { get; private set; } = string.Empty;
+
+    /// <summary>点位是否已不存在</summary>
+    public bool IsPointMissing { get; private set; } = true;
+
+    /// <summary>是否可上移</summary>
+    public bool CanMoveUp { get; private set; }
+
+    /// <summary>是否可下移</summary>
+    public bool CanMoveDown { get; private set; }
+
+    /// <summary>写入值文本；Bool 支持 0/1/True/False</summary>
+    [ObservableProperty]
+    public partial string ValueText { get; set; }
+
+    /// <summary>上移命令</summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>下移命令</summary>
+    public RelayCommand MoveDownCommand { get; }
+
+    /// <summary>删除步骤命令</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    partial void OnValueTextChanged(string value) => Config.ValueText = value;
+
+    internal void Refresh(int index)
+    {
+        Sequence = index + 1;
+        CanMoveUp = index > 0;
+        CanMoveDown = index < _owner.Steps.Count - 1;
+        var point = _owner.FindPoint(Config);
+        IsPointMissing = point is null;
+        PointNameDisplay = point?.PointName ?? Strings.Get("Sim_PointMissing");
+        OnPropertyChanged(string.Empty);
+    }
+
+    #endregion
 }/// <summary>
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
 /// 原始存储按“从站 × 四区”稀疏持久化；数据区段是存储之上的类型化视图；
@@ -144,6 +359,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     /// <summary>标签列表</summary>
     public IReadOnlyList<string> Tags => _config.Tags;
+
+    /// <summary>PLC 级数据顺序（供页面脚本按目标 PLC 编码）</summary>
+    public RegisterWordOrder WordOrder => _config.WordOrder;
 
     /// <summary>字序说明（如 ABCD，卡片头展示）</summary>
     public string WordOrderDisplay => _config.WordOrder.ToString();
@@ -294,6 +512,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         _server.RemoveUnit(unitId);
         OnPropertyChanged(nameof(HasSlaves));
         RebuildRows();
+        _page.RefreshWritePointOptions();
         SlaveStatusText = null;
         _page.RaiseProjectChanged();
         _page.RefreshAggregates();
@@ -309,6 +528,10 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     /// <summary>寄存器/线圈数据行（全部从站汇总展示，每元素一行）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
+
+    /// <summary>按类型化点位键查找数据行；同地址多类型时使用数据类型消歧</summary>
+    public SimulatorRegisterRow? FindRegisterRow(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
+        => _rowIndex.TryGetValue((unitId, area, dataType, address), out var row) ? row : null;
 
     /// <summary>
     /// 向指定从站添加数据区段（类型化视图；从站不存在时自动创建；
@@ -355,6 +578,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             DataType = dataType,
         });
         RebuildRows();
+        _page.RefreshWritePointOptions();
         _page.RaiseProjectChanged();
         return null;
     }
@@ -428,6 +652,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         RebuildRows();
+        _page.RefreshWritePointOptions();
         _page.RaiseProjectChanged();
     }
 
@@ -440,6 +665,13 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     /// <summary>位区行编辑写回（从站级稀疏存储 + 运行缓冲）</summary>
     internal void ApplyBitValue(SimulatorRegisterRow row, bool value)
+    {
+        WriteBitValue(row, value);
+        _page.RaiseProjectChanged();
+    }
+
+    /// <summary>位区脚本写入：由页面在批量完成后统一保存工程</summary>
+    internal void WriteBitValue(SimulatorRegisterRow row, bool value)
     {
         var slave = FindSlave(row.SlaveId);
         if (slave is null)
@@ -475,9 +707,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             }
         }
 
-        _page.RaiseProjectChanged();
+        RefreshRow(row);
     }
-
     /// <summary>
     /// 寄存器行编辑写回：按“字序 + 类型”解析文本并拆成原始字，
     /// 写入从站级稀疏存储与运行缓冲；非法或溢出时行内回退
@@ -492,6 +723,13 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        WriteTypedValue(row, words);
+        _page.RaiseProjectChanged();
+    }
+
+    /// <summary>寄存器脚本写入：由页面在批量完成后统一保存工程</summary>
+    internal void WriteTypedValue(SimulatorRegisterRow row, ushort[] words)
+    {
         var slave = FindSlave(row.SlaveId);
         if (slave is null)
         {
@@ -536,9 +774,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         RefreshRowsForArea(row.SlaveId, row.FunctionCode);
-        _page.RaiseProjectChanged();
     }
-
     /// <summary>读取行当前解码文本（运行中读缓冲，停止时读稀疏存储）</summary>
     private string DecodeRowText(SimulatorRegisterRow row)
     {
@@ -795,8 +1031,17 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Plcs.Add(new VirtualPlcViewModel(this, server));
         }
 
+        foreach (var script in project.Simulator.WriteScripts)
+        {
+            WriteScripts.Add(new SimulatorWriteScriptViewModel(this, script));
+        }
+
+        SelectedWriteScript = WriteScripts.FirstOrDefault();
+        RefreshWritePointOptions();
+
         SegmentTargetPlc = Plcs.FirstOrDefault();
         RefreshTagFilters();
+        RefreshWritePointOptions();
         RefreshAggregates();
         ApplyFilter();
     }
@@ -913,6 +1158,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         }
 
         RefreshTagFilters();
+        RefreshWritePointOptions();
         RefreshAggregates();
         ApplyFilter();
         RaiseProjectChanged();
@@ -1109,6 +1355,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         var plc = new VirtualPlcViewModel(this, config);
         Plcs.Add(plc);
         SegmentTargetPlc ??= plc;
+        RefreshWritePointOptions();
         NewPlcName = string.Empty;
         NewPlcTags = string.Empty;
         RefreshTagFilters();
@@ -1231,6 +1478,289 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     #endregion
 
+    #region 一键写入脚本
+
+    /// <summary>一键写入脚本集合（可跨虚拟 PLC）</summary>
+    public ObservableCollection<SimulatorWriteScriptViewModel> WriteScripts { get; } = [];
+
+    /// <summary>可选点位集合（来自全部虚拟 PLC 的已配置数据行）</summary>
+    public ObservableCollection<SimulatorWritePointViewModel> WritePointOptions { get; } = [];
+
+    /// <summary>当前编辑的脚本</summary>
+    [ObservableProperty]
+    public partial SimulatorWriteScriptViewModel? SelectedWriteScript { get; set; }
+
+    /// <summary>当前选择的点位</summary>
+    [ObservableProperty]
+    public partial SimulatorWritePointViewModel? SelectedWritePoint { get; set; }
+
+    /// <summary>新建脚本名称输入</summary>
+    [ObservableProperty]
+    public partial string NewWriteScriptName { get; set; } = string.Empty;
+
+    /// <summary>添加点位时同步输入的写入值；选择点位后先带出当前值</summary>
+    [ObservableProperty]
+    public partial string NewWriteStepValueText { get; set; } = string.Empty;
+
+    /// <summary>脚本操作状态提示</summary>
+    [ObservableProperty]
+    public partial string? WriteScriptStatusText { get; set; }
+
+    /// <summary>是否存在脚本</summary>
+    public bool HasWriteScripts => WriteScripts.Count > 0;
+
+    /// <summary>是否已选中脚本</summary>
+    public bool HasSelectedWriteScript => SelectedWriteScript is not null;
+
+    /// <summary>是否存在可选点位</summary>
+    public bool HasWritePoints => WritePointOptions.Count > 0;
+
+    /// <summary>写入值输入提示；Bool 点位提示可接受的文本</summary>
+    public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsBit == true
+        ? Strings.Get("Sim_BoolValuePlaceholder")
+        : Strings.Get("Sim_WriteValuePlaceholder");
+
+    partial void OnSelectedWritePointChanged(SimulatorWritePointViewModel? value)
+    {
+        NewWriteStepValueText = value?.Row.ValueText ?? string.Empty;
+        OnPropertyChanged(nameof(NewWriteStepValuePlaceholder));
+    }
+
+    partial void OnSelectedWriteScriptChanged(SimulatorWriteScriptViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasWriteScripts));
+        OnPropertyChanged(nameof(HasSelectedWriteScript));
+    }
+
+    /// <summary>新建脚本（名称非空且工程内唯一）</summary>
+    [RelayCommand]
+    private void AddWriteScript()
+    {
+        WriteScriptStatusText = null;
+        var name = NewWriteScriptName.Trim();
+        if (name.Length == 0)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_ScriptNameRequired");
+            return;
+        }
+
+        if (WriteScripts.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            WriteScriptStatusText = Strings.Get("Sim_ScriptNameExists");
+            return;
+        }
+
+        var script = new SimulatorWriteScriptViewModel(this, new SimulatorWriteScriptConfig { Name = name });
+        WriteScripts.Add(script);
+        SelectedWriteScript = script;
+        NewWriteScriptName = string.Empty;
+        OnPropertyChanged(nameof(HasWriteScripts));
+        WriteScriptStatusText = Strings.Get("Sim_ScriptAdded");
+        RaiseProjectChanged();
+    }
+
+    /// <summary>删除脚本（确认后保留其引用的 PLC 与区段不变）</summary>
+    [RelayCommand]
+    private async Task RemoveWriteScriptAsync(SimulatorWriteScriptViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        var confirmed = await ConfirmAsync(
+            Strings.Get("Sim_DeleteScriptTitle"),
+            Strings.Format("Sim_DeleteScriptMessage", script.Name));
+        if (!confirmed)
+        {
+            return;
+        }
+
+        WriteScripts.Remove(script);
+        if (SelectedWriteScript == script)
+        {
+            SelectedWriteScript = WriteScripts.FirstOrDefault();
+        }
+
+        OnPropertyChanged(nameof(HasWriteScripts));
+        WriteScriptStatusText = Strings.Get("Sim_ScriptRemoved");
+        RaiseProjectChanged();
+    }
+
+    /// <summary>向当前脚本添加选中的点位；添加前按目标 PLC 的类型与字序校验写入值</summary>
+    [RelayCommand]
+    private void AddWriteStep()
+    {
+        WriteScriptStatusText = null;
+        if (SelectedWriteScript is null)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_NoScript");
+            return;
+        }
+
+        if (SelectedWritePoint is null)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_NoWritePoint");
+            return;
+        }
+
+        var point = SelectedWritePoint;
+        var valueText = NewWriteStepValueText.Trim();
+        var isValid = point.Row.IsBit
+            ? TryParseBoolText(valueText, out _)
+            : SimulatorTypedValue.Encode(valueText, point.Plc.WordOrder, point.Row.DataType) is not null;
+        if (!isValid)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_ScriptNewValueInvalid");
+            return;
+        }
+
+        SelectedWriteScript.AddStep(new SimulatorWriteStepConfig
+        {
+            ServerName = point.Plc.Name,
+            SlaveId = point.Row.SlaveId,
+            FunctionCode = point.Row.FunctionCode,
+            DataType = point.Row.DataType,
+            Address = point.Row.Address,
+            ValueText = valueText,
+        });
+        RaiseProjectChanged();
+    }
+
+    /// <summary>刷新可选点位并同步脚本步骤的失效状态</summary>
+    public void RefreshWritePointOptions()
+    {
+        var selectedKey = SelectedWritePoint is null
+            ? default((string, byte, ModbusFunctionCode, RegisterDataType, ushort)?)
+            : GetPointKey(SelectedWritePoint);
+        WritePointOptions.Clear();
+        foreach (var plc in Plcs)
+        {
+            foreach (var row in plc.Rows)
+            {
+                WritePointOptions.Add(new SimulatorWritePointViewModel(plc, row));
+            }
+        }
+
+        SelectedWritePoint = WritePointOptions.FirstOrDefault(p => GetPointKey(p) == selectedKey)
+            ?? WritePointOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(HasWritePoints));
+        foreach (var script in WriteScripts)
+        {
+            script.RefreshSteps();
+        }
+    }
+
+    internal SimulatorWritePointViewModel? FindWritePoint(SimulatorWriteStepConfig config)
+        => WritePointOptions.FirstOrDefault(p =>
+            string.Equals(p.Plc.Name, config.ServerName, StringComparison.OrdinalIgnoreCase)
+            && p.Row.SlaveId == config.SlaveId
+            && p.Row.FunctionCode == config.FunctionCode
+            && p.Row.DataType == config.DataType
+            && p.Row.Address == config.Address);
+
+    /// <summary>执行脚本：先整体校验全部步骤，通过后按列表顺序写入</summary>
+    internal void ExecuteWriteScript(SimulatorWriteScriptViewModel? script)
+    {
+        WriteScriptStatusText = null;
+        if (script is null)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_NoScript");
+            return;
+        }
+
+        if (script.Steps.Count == 0)
+        {
+            WriteScriptStatusText = Strings.Get("Sim_ScriptNoSteps");
+            return;
+        }
+
+        var prepared = new List<PreparedWriteStep>();
+        foreach (var step in script.Steps)
+        {
+            var point = FindWritePoint(step.Config);
+            if (point is null)
+            {
+                WriteScriptStatusText = Strings.Format("Sim_ScriptPointMissing", step.Sequence);
+                return;
+            }
+
+            if (point.Row.IsBit)
+            {
+                if (!TryParseBoolText(step.ValueText, out var boolValue))
+                {
+                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", step.Sequence);
+                    return;
+                }
+
+                prepared.Add(new PreparedWriteStep(point, boolValue, []));
+            }
+            else
+            {
+                var words = SimulatorTypedValue.Encode(step.ValueText, point.Plc.WordOrder, step.Config.DataType);
+                if (words is null)
+                {
+                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", step.Sequence);
+                    return;
+                }
+
+                prepared.Add(new PreparedWriteStep(point, false, words));
+            }
+        }
+
+        try
+        {
+            foreach (var item in prepared)
+            {
+                if (item.Point.Row.IsBit)
+                {
+                    item.Point.Plc.WriteBitValue(item.Point.Row, item.BoolValue);
+                }
+                else
+                {
+                    item.Point.Plc.WriteTypedValue(item.Point.Row, item.Words);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException)
+        {
+            WriteScriptStatusText = Strings.Format("Sim_ScriptPartialFailed", script.Name, ex.Message);
+            RaiseProjectChanged();
+            return;
+        }
+
+        WriteScriptStatusText = null;
+        RaiseProjectChanged();
+    }
+
+    private static (string ServerName, byte Unit, ModbusFunctionCode Area, RegisterDataType Type, ushort Address) GetPointKey(
+        SimulatorWritePointViewModel point)
+        => (point.Plc.Name, point.Row.SlaveId, point.Row.FunctionCode, point.Row.DataType, point.Row.Address);
+
+    private static bool TryParseBoolText(string text, out bool value)
+    {
+        switch (text.Trim().ToLowerInvariant())
+        {
+            case "0":
+            case "false":
+                value = false;
+                return true;
+            case "1":
+            case "true":
+                value = true;
+                return true;
+            default:
+                value = false;
+                return false;
+        }
+    }
+
+    private sealed record PreparedWriteStep(
+        SimulatorWritePointViewModel Point,
+        bool BoolValue,
+        ushort[] Words);
+
+    #endregion
     #region 筛选
 
     private void RefreshTagFilters()
@@ -1293,7 +1823,11 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
     /// <summary>导出模拟器配置（保存工程用）</summary>
     public SimulatorConfig ExportSimulatorConfig()
-        => new() { Servers = Plcs.Select(p => p.ExportConfig()).ToList() };
+        => new()
+        {
+            Servers = Plcs.Select(p => p.ExportConfig()).ToList(),
+            WriteScripts = WriteScripts.Select(s => s.Config).ToList(),
+        };
 
     /// <summary>通知外壳保存工程</summary>
     public void RaiseProjectChanged()

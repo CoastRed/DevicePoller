@@ -239,4 +239,29 @@
   <data name="Mon_Tags" xml:space="preserve"><value>标签</value></data>
   <data name="Mon_TagsOptional" xml:space="preserve"><value>多个以,分隔</value></data>
   <data name="Mon_TagPick" xml:space="preserve"><value>选择已有标签</value></data>
-</root>
+  <data name="Sim_WriteScripts" xml:space="preserve"><value>一键写入脚本</value></data>
+  <data name="Sim_ScriptName" xml:space="preserve"><value>脚本名称</value></data>
+  <data name="Sim_AddScript" xml:space="preserve"><value>新建脚本</value></data>
+  <data name="Sim_ScriptAdded" xml:space="preserve"><value>脚本已创建</value></data>
+  <data name="Sim_ScriptNameRequired" xml:space="preserve"><value>请输入脚本名称</value></data>
+  <data name="Sim_ScriptNameExists" xml:space="preserve"><value>脚本名称已存在</value></data>
+  <data name="Sim_DeleteScriptTitle" xml:space="preserve"><value>删除脚本</value></data>
+  <data name="Sim_DeleteScriptMessage" xml:space="preserve"><value>确定删除脚本“{0}”？虚拟 PLC 与区段不会受影响</value></data>
+  <data name="Sim_ScriptRemoved" xml:space="preserve"><value>脚本已删除</value></data>
+  <data name="Sim_NoScript" xml:space="preserve"><value>请先选择脚本</value></data>
+  <data name="Sim_NoWritePoint" xml:space="preserve"><value>请先选择点位</value></data>
+  <data name="Sim_WritePoint" xml:space="preserve"><value>选择点位</value></data>
+  <data name="Sim_AddWriteStep" xml:space="preserve"><value>添加点位</value></data>
+  <data name="Sim_ScriptStepCount" xml:space="preserve"><value>{0} 步</value></data>
+  <data name="Sim_ScriptNoSteps" xml:space="preserve"><value>脚本没有写入步骤</value></data>
+  <data name="Sim_ScriptPointMissing" xml:space="preserve"><value>第 {0} 步点位不存在，已取消执行</value></data>
+  <data name="Sim_ScriptStepValueInvalid" xml:space="preserve"><value>第 {0} 步写入值无效，已取消执行</value></data>
+  <data name="Sim_ScriptPartialFailed" xml:space="preserve"><value>脚本“{0}”部分执行失败：{1}</value></data>
+  <data name="Sim_PointUnnamed" xml:space="preserve"><value>未命名</value></data>
+  <data name="Sim_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
+  <data name="Sim_ExecuteScript" xml:space="preserve"><value>一键写入</value></data>
+  <data name="Sim_ScriptNone" xml:space="preserve"><value>暂无脚本，请先新建</value></data>
+  <data name="Sim_ColSequence" xml:space="preserve"><value>顺序</value></data>  <data name="Sim_DeleteScript" xml:space="preserve"><value>删除脚本</value></data>
+  <data name="Sim_ScriptNewValueInvalid" xml:space="preserve"><value>写入值无效，未添加点位</value></data>
+  <data name="Sim_WriteValuePlaceholder" xml:space="preserve"><value>写入值</value></data>
+  <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data></root>

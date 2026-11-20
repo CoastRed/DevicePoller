@@ -7,6 +7,9 @@ public sealed class SimulatorConfig
 {
     /// <summary>虚拟 PLC 列表（每个实例独立端口/串口，可并行运行）</summary>
     public List<SimulatedServerConfig> Servers { get; set; } = [];
+
+    /// <summary>一键写入脚本列表（步骤按列表顺序执行）</summary>
+    public List<SimulatorWriteScriptConfig> WriteScripts { get; set; } = [];
 }
 
 /// <summary>虚拟 PLC（一个 Modbus 从站服务实例）</summary>
@@ -99,4 +102,36 @@ public sealed class SimulatedSegmentConfig
 
     /// <summary>数据类型（位区固定 Bool；寄存器区默认 UInt16，不可为 Bool）</summary>
     public RegisterDataType DataType { get; set; } = RegisterDataType.UInt16;
+}
+
+/// <summary>一键写入脚本：把不同虚拟 PLC 的点位按可控顺序写入指定值</summary>
+public sealed class SimulatorWriteScriptConfig
+{
+    /// <summary>脚本名称（工程内唯一）</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>写入步骤列表；列表顺序即执行顺序，允许同一点位出现多次</summary>
+    public List<SimulatorWriteStepConfig> Steps { get; set; } = [];
+}
+
+/// <summary>一键写入步骤：引用已配置的类型化点位及其目标值</summary>
+public sealed class SimulatorWriteStepConfig
+{
+    /// <summary>目标虚拟 PLC 名称</summary>
+    public string ServerName { get; set; } = string.Empty;
+
+    /// <summary>目标从站号</summary>
+    public byte SlaveId { get; set; }
+
+    /// <summary>目标区类型</summary>
+    public ModbusFunctionCode FunctionCode { get; set; }
+
+    /// <summary>目标数据类型；同地址多类型并存时用于消歧</summary>
+    public RegisterDataType DataType { get; set; }
+
+    /// <summary>目标元素首地址（0 基）</summary>
+    public ushort Address { get; set; }
+
+    /// <summary>写入值文本；Bool 支持 0/1/True/False</summary>
+    public string ValueText { get; set; } = string.Empty;
 }

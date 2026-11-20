@@ -176,6 +176,107 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
+                <!-- 一键写入脚本：页面级跨虚拟 PLC 按顺序写入 -->
+                <Border Classes="controlPanel">
+                    <Expander IsExpanded="False">
+                        <Expander.Header>
+                            <TextBlock Text="{loc:L Key=Sim_WriteScripts}" FontWeight="SemiBold" />
+                        </Expander.Header>
+                        <StackPanel Spacing="12" Margin="0,12,0,0">
+                            <WrapPanel ItemSpacing="12" LineSpacing="10">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:L Key=Sim_ScriptName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Width="180" Text="{Binding NewWriteScriptName}" />
+                                </StackPanel>
+                                <Button Classes="softAction" Content="{loc:L Key=Sim_AddScript}"
+                                        Command="{Binding AddWriteScriptCommand}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding WriteScriptStatusText}" Classes="footText" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <Grid ColumnDefinitions="260,*" ColumnSpacing="14">
+                                <ListBox Grid.Column="0" MinHeight="180" MaxHeight="260"
+                                         ItemsSource="{Binding WriteScripts}"
+                                         SelectedItem="{Binding SelectedWriteScript}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SimulatorWriteScriptViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding StepCountDisplay}" Classes="footText"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <StackPanel Grid.Column="1" Spacing="10"
+                                            IsEnabled="{Binding HasSelectedWriteScript}">
+                                    <WrapPanel ItemSpacing="10" LineSpacing="8">
+                                        <TextBox Width="220" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
+                                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_ExecuteScript}"
+                                                Command="{Binding SelectedWriteScript.ExecuteCommand}" />
+                                        <Button Classes="ghostAction" Content="{loc:L Key=Sim_DeleteScript}"
+                                                Command="{Binding RemoveWriteScriptCommand}"
+                                                CommandParameter="{Binding SelectedWriteScript}" />
+                                    </WrapPanel>
+                                    <WrapPanel ItemSpacing="10" LineSpacing="8">
+                                        <TextBlock Text="{loc:L Key=Sim_WritePoint}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <ComboBox Width="460" ItemsSource="{Binding WritePointOptions}"
+                                                  SelectedItem="{Binding SelectedWritePoint}"
+                                                  IsEnabled="{Binding HasWritePoints}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SimulatorWritePointViewModel">
+                                                    <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Text="{loc:L Key=Sim_ColValue}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Width="140" Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
+                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddWriteStep}"
+                                                Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText"
+                                               IsVisible="{Binding !HasSelectedWriteScript}" />
+                                    <DataGrid Classes="resultGrid" ItemsSource="{Binding SelectedWriteScript.Steps}"
+                                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                              CanUserReorderColumns="False" CanUserSortColumns="False" MaxHeight="300">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_ColSequence}" Binding="{Binding Sequence}" Width="60" />
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_PointName}" Binding="{Binding PointNameDisplay}" Width="150" />
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_PlcName}" Binding="{Binding ServerName}" Width="120" />
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}" Width="70" />
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_AreaType}" Binding="{Binding AreaDisplay}" Width="150" />
+                                            <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}" Width="80" />
+                                            <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}" Width="80" />
+                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColValue}" Width="150">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
+                                                        <TextBox Text="{Binding ValueText, Mode=TwoWay}"
+                                                                 BorderThickness="0" Background="Transparent" Width="120"
+                                                                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColAction}" Width="150">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
+                                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                            <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
+                                                                    IsEnabled="{Binding CanMoveUp}" Height="28" MinWidth="0" Padding="8,0" />
+                                                            <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
+                                                                    IsEnabled="{Binding CanMoveDown}" Height="28" MinWidth="0" Padding="8,0" />
+                                                            <Button Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
+                                                                    Command="{Binding RemoveCommand}" Height="28" MinWidth="0" Padding="8,0" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+                </Border>
             </StackPanel>
         </Border>
         <ScrollViewer Grid.Row="1" Margin="16,14,16,16">
