@@ -7,26 +7,29 @@
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
              x:Class="DevicePoller.Views.PlcSimulatorView"
              x:DataType="vm:PlcSimulatorViewModel">
-    <Grid RowDefinitions="Auto,*">
+<Grid>
+    <Grid ColumnDefinitions="*,Auto">
+        <!-- 主区域：顶部 PLC 操作固定，下方仅虚拟 PLC 卡片滚动 -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,*">
         <!-- 顶部操作区固定显示，下方仅虚拟 PLC 卡片滚动 -->
         <Border Classes="operationCard" Margin="16,16,16,0">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,40" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
                         <Button Classes="primaryAction" Content="{loc:L Key=Sim_StartAll}" Command="{Binding StartAllCommand}"
-                                IsEnabled="{Binding !IsAnyRunning}" />
+                                MinWidth="0" Padding="10,0" IsEnabled="{Binding !IsAnyRunning}" />
                         <Button Classes="primaryAction" Content="{loc:L Key=Sim_StopAll}" Command="{Binding StopAllCommand}"
-                                IsEnabled="{Binding IsAnyRunning}" />
+                                MinWidth="0" Padding="10,0" IsEnabled="{Binding IsAnyRunning}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText" VerticalAlignment="Center"
-                               Margin="8,0,0,0" TextWrapping="Wrap" />
-                    <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger" Width="180">
+                               Margin="6,0,0,0" TextTrimming="CharacterEllipsis" />
+                    <ToggleButton Grid.Column="2" x:Name="TagFilterToggle" Classes="filterTrigger" Width="120">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Text="{Binding TagFilterSummary}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="10,0,0,0" />
+                            <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="6,0,0,0" />
                         </Grid>
                     </ToggleButton>
-                    <TextBox Grid.Column="4" Classes="monitorSearch" Width="180" VerticalAlignment="Center"
+                    <TextBox Grid.Column="3" Classes="monitorSearch" Width="150" VerticalAlignment="Center"
                              PlaceholderText="{loc:L Key=Sim_SearchPlc}"
                              Text="{Binding PlcSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              TextChanged="OnSearchTextChanged">
@@ -53,230 +56,20 @@
                             </ItemsControl>
                         </Border>
                     </Popup>
+                    <ToggleButton Grid.Column="4" x:Name="WriteScriptDialogToggle" Classes="scriptManagerToggle"
+                                  MinWidth="112" IsChecked="False" Content="{loc:L Key=Sim_ScriptManager}" />
+                    <ToggleButton Grid.Column="5" x:Name="SidebarToggle" Classes="sidebarToggle" Width="40"
+                                  IsChecked="True" ToolTip.Tip="{loc:L Key=Sim_ToggleSidebar}">
+                        <Panel Width="18" Height="18">
+                            <Path Data="M 2 3 H 16 V 15 H 2 Z" Stroke="{Binding #SidebarToggle.Foreground}"
+                                  StrokeThickness="1.5" Fill="Transparent" />
+                            <Path Data="M 6.5 3 V 15" Stroke="{Binding #SidebarToggle.Foreground}"
+                                  StrokeThickness="1.5" />
+                            <Path Data="M 9.5 6 H 14 M 9.5 9 H 14 M 9.5 12 H 13" Stroke="{Binding #SidebarToggle.Foreground}"
+                                  StrokeThickness="1.5" />
+                        </Panel>
+                    </ToggleButton>
                 </Grid>
-                <!-- 新建虚拟 PLC：协议切换动态参数 + 多数据区段（确认后统一校验） -->
-                <Border Classes="controlPanel">
-                    <StackPanel Spacing="10">
-                        <WrapPanel ItemSpacing="16" LineSpacing="10">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_PlcName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="160" Text="{Binding NewPlcName}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="200" Text="{Binding NewPlcTags}"
-                                         PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
-                                <ComboBox Width="170" ItemsSource="{Binding TagSuggestions}"
-                                          SelectedItem="{Binding SelectedTagSuggestion}"
-                                          PlaceholderText="{loc:L Key=Sim_TagPick}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_Protocol}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="150" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
-                                          SelectedItem="{Binding NewPlcProtocolDisplay}" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <WrapPanel ItemSpacing="16" LineSpacing="10">
-                            <!-- TCP 参数：绑定地址 + 端口 -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                                        IsVisible="{Binding NewPlcIsTcp}">
-                                <TextBlock Text="{loc:L Key=Sim_Host}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="140" Text="{Binding NewPlcHost}" PlaceholderText="127.0.0.1" />
-                                <TextBlock Text="{loc:L Key=Sim_Port}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="90" Text="{Binding NewPlcPort}" PlaceholderText="502" />
-                            </StackPanel>
-                            <!-- RTU 参数：串口 + 波特率 + 校验位 + 停止位 -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                                        IsVisible="{Binding NewPlcIsRtu}">
-                                <TextBlock Text="{loc:L Key=Sim_PortName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="110" Text="{Binding NewPlcPortName}" PlaceholderText="COM1" />
-                                <TextBlock Text="{loc:L Key=Sim_BaudRate}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="90" Text="{Binding NewPlcBaudRate}" PlaceholderText="9600" />
-                                <TextBlock Text="{loc:L Key=Sim_Parity}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="100" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ParityOptions}"
-                                          SelectedItem="{Binding NewPlcParity}" />
-                                <TextBlock Text="{loc:L Key=Sim_StopBits}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="100" ItemsSource="{x:Static vm:PlcSimulatorViewModel.StopBitsOptions}"
-                                          SelectedItem="{Binding NewPlcStopBits}" />
-                            </StackPanel>
-                            <!-- 数据顺序（TCP/RTU 共用） -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_WordOrder}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="140" ItemsSource="{x:Static vm:PlcSimulatorViewModel.WordOrderOptions}"
-                                          SelectedItem="{Binding NewPlcWordOrder}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <!-- 响应从站上限（TCP/RTU 共用） -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_MaxUnit}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="70" Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
-                            </StackPanel>
-                        </WrapPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button Classes="primaryAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
-                            <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                <!-- 添加数据区段：先下拉选择已添加的虚拟 PLC，区段直接挂到对应 PLC -->
-                <Border Classes="controlPanel" IsEnabled="{Binding HasPlcs}">
-                    <StackPanel Spacing="10">
-                        <WrapPanel ItemSpacing="16" LineSpacing="10">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="170" ItemsSource="{Binding Plcs}"
-                                          SelectedItem="{Binding SegmentTargetPlc}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:VirtualPlcViewModel">
-                                            <TextBlock Text="{Binding Name}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:L Key=Sim_PointName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="120" Text="{Binding SegmentNameText}"
-                                         PlaceholderText="{loc:L Key=Sim_PointNameOptional}" />
-                                <TextBlock Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="90" Text="{Binding SegmentSlaveIdText}" PlaceholderText="1" />
-                                <TextBlock Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="200" SelectedIndex="{Binding SegmentAreaIndex}"
-                                          ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}, Mode=OneWay}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="170" ItemsSource="{x:Static vm:PlcSimulatorViewModel.SegmentDataTypeOptions}"
-                                                                          SelectedItem="{Binding SegmentDataType}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Converter={x:Static loc:DataTypeDisplayConverter.Instance}, Mode=OneWay}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Text="{loc:L Key=Sim_SegmentStart}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="90" Text="{Binding SegmentStartText}" PlaceholderText="0" />
-                                <TextBlock Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="80" Text="{Binding SegmentCountText}" PlaceholderText="10" />
-                                <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
-                                        Command="{Binding AddSegmentToPlcCommand}" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <TextBlock Text="{Binding SegmentStatusText}" Classes="footText" TextWrapping="Wrap"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-                <!-- 一键写入脚本：页面级跨虚拟 PLC 按顺序写入 -->
-                <Border Classes="controlPanel">
-                    <Expander IsExpanded="False">
-                        <Expander.Header>
-                            <TextBlock Text="{loc:L Key=Sim_WriteScripts}" FontWeight="SemiBold" />
-                        </Expander.Header>
-                        <StackPanel Spacing="12" Margin="0,12,0,0">
-                            <WrapPanel ItemSpacing="12" LineSpacing="10">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="{loc:L Key=Sim_ScriptName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                    <TextBox Width="180" Text="{Binding NewWriteScriptName}" />
-                                </StackPanel>
-                                <Button Classes="softAction" Content="{loc:L Key=Sim_AddScript}"
-                                        Command="{Binding AddWriteScriptCommand}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding WriteScriptStatusText}" Classes="footText" TextWrapping="Wrap"
-                                           VerticalAlignment="Center" />
-                            </WrapPanel>
-                            <Grid ColumnDefinitions="260,*" ColumnSpacing="14">
-                                <ListBox Grid.Column="0" MinHeight="180" MaxHeight="260"
-                                         ItemsSource="{Binding WriteScripts}"
-                                         SelectedItem="{Binding SelectedWriteScript}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SimulatorWriteScriptViewModel">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Grid.Column="1" Text="{Binding StepCountDisplay}" Classes="footText"
-                                                           VerticalAlignment="Center" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                                <StackPanel Grid.Column="1" Spacing="10"
-                                            IsEnabled="{Binding HasSelectedWriteScript}">
-                                    <WrapPanel ItemSpacing="10" LineSpacing="8">
-                                        <TextBox Width="220" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
-                                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_ExecuteScript}"
-                                                Command="{Binding SelectedWriteScript.ExecuteCommand}" />
-                                        <Button Classes="ghostAction" Content="{loc:L Key=Sim_DeleteScript}"
-                                                Command="{Binding RemoveWriteScriptCommand}"
-                                                CommandParameter="{Binding SelectedWriteScript}" />
-                                    </WrapPanel>
-                                    <WrapPanel ItemSpacing="10" LineSpacing="8">
-                                        <TextBlock Text="{loc:L Key=Sim_WritePoint}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                        <ComboBox Width="460" ItemsSource="{Binding WritePointOptions}"
-                                                  SelectedItem="{Binding SelectedWritePoint}"
-                                                  IsEnabled="{Binding HasWritePoints}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:SimulatorWritePointViewModel">
-                                                    <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                        <TextBlock Text="{loc:L Key=Sim_ColValue}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                        <TextBox Width="140" Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
-                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddWriteStep}"
-                                                Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText"
-                                               IsVisible="{Binding !HasSelectedWriteScript}" />
-                                    <DataGrid Classes="resultGrid" ItemsSource="{Binding SelectedWriteScript.Steps}"
-                                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                              CanUserReorderColumns="False" CanUserSortColumns="False" MaxHeight="300">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_ColSequence}" Binding="{Binding Sequence}" Width="60" />
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_PointName}" Binding="{Binding PointNameDisplay}" Width="150" />
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_PlcName}" Binding="{Binding ServerName}" Width="120" />
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}" Width="70" />
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_AreaType}" Binding="{Binding AreaDisplay}" Width="150" />
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}" Width="80" />
-                                            <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}" Width="80" />
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColValue}" Width="150">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
-                                                        <TextBox Text="{Binding ValueText, Mode=TwoWay}"
-                                                                 BorderThickness="0" Background="Transparent" Width="120"
-                                                                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColAction}" Width="150">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
-                                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                            <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
-                                                                    IsEnabled="{Binding CanMoveUp}" Height="28" MinWidth="0" Padding="8,0" />
-                                                            <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
-                                                                    IsEnabled="{Binding CanMoveDown}" Height="28" MinWidth="0" Padding="8,0" />
-                                                            <Button Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
-                                                                    Command="{Binding RemoveCommand}" Height="28" MinWidth="0" Padding="8,0" />
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Expander>
-                </Border>
             </StackPanel>
         </Border>
         <ScrollViewer Grid.Row="1" Margin="16,14,16,16">
@@ -342,7 +135,7 @@
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="{loc:L Key=Sim_PointName}" Binding="{Binding PointName}"
-                                                                Width="130" />
+                                                                Width="130" FontWeight="Bold"/>
                                             <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}"
                                                                 Width="80" />
                                             <DataGridTemplateColumn Header="{loc:L Key=Sim_AreaType}" Width="180">
@@ -390,7 +183,291 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
+        </Grid>
+
+        <!-- 配置侧栏：新建 PLC 与数据区段独立切换，默认显示 -->
+        <Grid Grid.Column="1" x:Name="SidebarHost" Classes="sidebarHost sidebarHostOpen">
+            <Border Classes="operationCard" Width="400" Margin="14,16,16,16" HorizontalAlignment="Right">
+                <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_SimulatorConfig}" FontSize="18" FontWeight="Bold" />
+
+                    <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="12">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <RadioButton Width="178" HorizontalAlignment="Stretch" x:Name="NewPlcTab" Classes="configTab" GroupName="SimulatorConfig"
+                                         IsChecked="True" Content="{loc:L Key=Sim_TabNewPlc}" />
+                            <RadioButton Grid.Column="1" Width="178" HorizontalAlignment="Stretch" x:Name="SegmentTab" Classes="configTab" GroupName="SimulatorConfig"
+                                         IsChecked="False" Content="{loc:L Key=Sim_TabSegments}" />
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                                      IsVisible="{Binding #NewPlcTab.IsChecked}">
+                            <Border Classes="controlPanel" Margin="0,12,0,0">
+                                <Grid ColumnDefinitions="118,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                      Margin="0,2,0,0" RowSpacing="10">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_PlcName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding NewPlcName}" />
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewPlcTags}"
+                                             PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Sim_TagPick}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TagSuggestions}"
+                                              SelectedItem="{Binding SelectedTagSuggestion}"
+                                              PlaceholderText="{loc:L Key=Sim_TagPick}" HorizontalAlignment="Stretch" />
+
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Sim_Protocol}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
+                                              SelectedItem="{Binding NewPlcProtocolDisplay}" HorizontalAlignment="Stretch" />
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=Sim_Host}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsTcp}" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding NewPlcHost}" PlaceholderText="127.0.0.1"
+                                             IsVisible="{Binding NewPlcIsTcp}" />
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=Sim_PortName}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsRtu}" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding NewPlcPortName}" PlaceholderText="COM1"
+                                             IsVisible="{Binding NewPlcIsRtu}" />
+
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_Port}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsTcp}" />
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NewPlcPort}" PlaceholderText="502"
+                                             IsVisible="{Binding NewPlcIsTcp}" />
+
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_BaudRate}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsRtu}" />
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NewPlcBaudRate}" PlaceholderText="9600"
+                                             IsVisible="{Binding NewPlcIsRtu}" />
+
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_Parity}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsRtu}" />
+                                    <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ParityOptions}"
+                                              SelectedItem="{Binding NewPlcParity}" IsVisible="{Binding NewPlcIsRtu}" HorizontalAlignment="Stretch" />
+
+                                    <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:L Key=Sim_StopBits}" Classes="fieldLabel" VerticalAlignment="Center"
+                                               IsVisible="{Binding NewPlcIsRtu}" />
+                                    <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.StopBitsOptions}"
+                                              SelectedItem="{Binding NewPlcStopBits}" IsVisible="{Binding NewPlcIsRtu}" HorizontalAlignment="Stretch" />
+
+                                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:L Key=Sim_WordOrder}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.WordOrderOptions}"
+                                              SelectedItem="{Binding NewPlcWordOrder}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:L Key=Sim_MaxUnit}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
+
+                                    <StackPanel Grid.Row="10" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
+                                        <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </ScrollViewer>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                                      IsVisible="{Binding #SegmentTab.IsChecked}">
+                            <Border Classes="controlPanel" Margin="0,12,0,0" IsEnabled="{Binding HasPlcs}">
+                                <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                      Margin="0,2,0,0" RowSpacing="10">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Plcs}"
+                                              SelectedItem="{Binding SegmentTargetPlc}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:VirtualPlcViewModel">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_PointName}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SegmentNameText}"
+                                             PlaceholderText="{loc:L Key=Sim_PointNameOptional}" />
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SegmentSlaveIdText}" PlaceholderText="1" />
+
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Row="3" Grid.Column="1" SelectedIndex="{Binding SegmentAreaIndex}"
+                                              ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static loc:FunctionCodeDisplayConverter.Instance}, Mode=OneWay}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.SegmentDataTypeOptions}"
+                                              SelectedItem="{Binding SegmentDataType}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static loc:DataTypeDisplayConverter.Instance}, Mode=OneWay}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_SegmentStart}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SegmentStartText}" PlaceholderText="0" />
+
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding SegmentCountText}" PlaceholderText="10" />
+
+                                    <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
+                                                Command="{Binding AddSegmentToPlcCommand}" />
+                                        <TextBlock Text="{Binding SegmentStatusText}" Classes="footText" TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+            </Border>
+        </Grid>
     </Grid>
+
+    <!-- 一键写入脚本：页面级蒙版弹框，与配置侧栏解耦 -->
+    <Border Classes="modalOverlay" IsVisible="{Binding #WriteScriptDialogToggle.IsChecked}">
+        <Border Classes="modalDialog" MaxWidth="1120" MaxHeight="740" Margin="48"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:L Key=Sim_WriteScripts}" FontSize="20" FontWeight="Bold" />
+                        <TextBlock Text="{loc:L Key=Sim_WriteScriptDialogSubtitle}" Classes="footText" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Classes="modalClose" Width="40" Height="40"
+                                  IsChecked="{Binding #WriteScriptDialogToggle.IsChecked, Mode=TwoWay}" Content="×" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
+                    <StackPanel Spacing="14">
+                        <Border Classes="controlPanel">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="112,*,Auto" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_ScriptName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1" Text="{Binding NewWriteScriptName}" />
+                                    <Button Grid.Column="2" Classes="softAction" Content="{loc:L Key=Sim_AddScript}"
+                                            Command="{Binding AddWriteScriptCommand}" />
+                                </Grid>
+                                <TextBlock Text="{Binding WriteScriptStatusText}" Classes="footText" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid ColumnDefinitions="280,*" ColumnSpacing="16">
+                            <ListBox Grid.Column="0" MinHeight="260" MaxHeight="440"
+                                     ItemsSource="{Binding WriteScripts}"
+                                     SelectedItem="{Binding SelectedWriteScript}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SimulatorWriteScriptViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding StepCountDisplay}" Classes="footText"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel Grid.Column="1" Spacing="14" IsEnabled="{Binding HasSelectedWriteScript}">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                    <TextBox Grid.Column="0" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
+                                    <Button Grid.Column="1" Classes="primaryAction" Content="{loc:L Key=Sim_ExecuteScript}"
+                                            Command="{Binding SelectedWriteScript.ExecuteCommand}" />
+                                    <Button Grid.Column="2" Classes="ghostAction" Content="{loc:L Key=Sim_DeleteScript}"
+                                            Command="{Binding RemoveWriteScriptCommand}"
+                                            CommandParameter="{Binding SelectedWriteScript}" />
+                                </Grid>
+
+                                <Border Classes="controlPanel">
+                                    <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_WritePoint}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding WritePointOptions}"
+                                                  SelectedItem="{Binding SelectedWritePoint}" IsEnabled="{Binding HasWritePoints}"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SimulatorWritePointViewModel">
+                                                    <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_ColValue}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
+
+                                        <Button Grid.Row="2" Grid.Column="1" Classes="softAction" Content="{loc:L Key=Sim_AddWriteStep}"
+                                                Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}"
+                                                HorizontalAlignment="Left" />
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText"
+                                           IsVisible="{Binding !HasSelectedWriteScript}" />
+
+                                <ItemsControl ItemsSource="{Binding SelectedWriteScript.Steps}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
+                                            <Border Classes="stepCard">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                                    <StackPanel Grid.Column="0" Spacing="10">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                            <Border Grid.Column="0" Classes="stepBadge">
+                                                                <TextBlock Text="{Binding Sequence}" FontWeight="Bold" FontSize="13" />
+                                                            </Border>
+                                                            <TextBlock Grid.Column="1" Text="{Binding PointNameDisplay}" FontWeight="SemiBold"
+                                                                       FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="2" Classes="stepMissing" Text="{loc:L Key=Sim_PointMissing}"
+                                                                       IsVisible="{Binding IsPointMissing}" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                        <Grid ColumnDefinitions="88,*,96,*,96,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="stepLabel" Text="{loc:L Key=Sim_PlcName}" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="stepValue" Text="{Binding ServerName}" TextWrapping="Wrap" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="stepLabel" Text="{loc:L Key=Sim_SlaveId}" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="3" Classes="stepValue" Text="{Binding SlaveId}" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="4" Classes="stepLabel" Text="{loc:L Key=Sim_ColAddress}" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="5" Classes="stepValue" Text="{Binding Address}" />
+
+                                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="stepLabel" Text="{loc:L Key=Sim_AreaType}" />
+                                                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="stepValue" Text="{Binding AreaDisplay}" TextWrapping="Wrap" />
+                                                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="stepLabel" Text="{loc:L Key=RW_DataType}" />
+                                                            <TextBlock Grid.Row="1" Grid.Column="3" Classes="stepValue" Text="{Binding TypeDisplay}" />
+                                                            <TextBlock Grid.Row="1" Grid.Column="4" Classes="stepLabel" Text="{loc:L Key=Sim_ColValue}" />
+                                                            <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding ValueText, Mode=TwoWay}"
+                                                                     HorizontalAlignment="Stretch" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="8" VerticalAlignment="Center">
+                                                        <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
+                                                                IsEnabled="{Binding CanMoveUp}" Width="44" Height="34" MinWidth="0" Padding="0" />
+                                                        <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
+                                                                IsEnabled="{Binding CanMoveDown}" Width="44" Height="34" MinWidth="0" Padding="0" />
+                                                        <Button Classes="ghostAction" Content="×" Command="{Binding RemoveCommand}"
+                                                                Width="44" Height="34" MinWidth="0" Padding="0" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Border>
+</Grid>
     <UserControl.Styles>
         <Style Selector="Border.operationCard">
             <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
@@ -510,6 +587,208 @@
             <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
             <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="Border.modalOverlay">
+            <Setter Property="Background" Value="#8A0F172A" />
+            <Setter Property="ZIndex" Value="100" />
+        </Style>
+        <Style Selector="Border.modalDialog">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="22" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BoxShadow" Value="0 18 48 0 #660F172A" />
+        </Style>
+        <Style Selector="ToggleButton.modalClose">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ToggleButton.modalClose:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.modalClose:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.scriptManagerToggle">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ToggleButton.scriptManagerToggle:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.scriptManagerToggle:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.scriptManagerToggle:checked:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.sidebarToggle">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.15" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ToggleButton.sidebarToggle:unchecked:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.sidebarToggle:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.sidebarToggle:checked:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Grid.sidebarHost">
+            <Setter Property="Width" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Width" Duration="0:0:0.30" Easing="CubicEaseOut" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Grid.sidebarHost.sidebarHostOpen">
+            <Setter Property="Width" Value="430" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid.sidebarHost.sidebarHostClosed">
+            <Setter Property="Width" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="RadioButton.configTab">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+            <Setter Property="Template">
+                <ControlTemplate TargetType="RadioButton">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.configTab:pointerover">
+            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="RadioButton.configTab:pressed">
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="RadioButton.configTab:checked">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="RadioButton.configTab:checked:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.stepCard">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="Border.stepBadge">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.stepBadge TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.stepLabel">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.stepValue">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.stepMissing">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#DC2626" />
         </Style>
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />

@@ -224,7 +224,8 @@
   <data name="Mon_GroupRunning" xml:space="preserve"><value>监控中</value></data>
   <data name="Mon_ColTags" xml:space="preserve"><value>标签</value></data>
   <data name="Mon_SourceConnection" xml:space="preserve"><value>PLC连接</value></data>
-  <data name="Mon_TagNoMatch" xml:space="preserve"><value>无匹配标签的连接</value></data>  <data name="Mon_PointName" xml:space="preserve"><value>点位名称</value></data>
+  <data name="Mon_TagNoMatch" xml:space="preserve"><value>无匹配标签的连接</value></data>
+  <data name="Mon_PointName" xml:space="preserve"><value>点位名称</value></data>
   <data name="Mon_PointNameOptional" xml:space="preserve"><value>可留空</value></data>
   <data name="Mon_TagAll" xml:space="preserve"><value>全部标签</value></data>
   <data name="Mon_SearchPoint" xml:space="preserve"><value>按点位名称搜索</value></data>
@@ -261,7 +262,17 @@
   <data name="Sim_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
   <data name="Sim_ExecuteScript" xml:space="preserve"><value>一键写入</value></data>
   <data name="Sim_ScriptNone" xml:space="preserve"><value>暂无脚本，请先新建</value></data>
-  <data name="Sim_ColSequence" xml:space="preserve"><value>顺序</value></data>  <data name="Sim_DeleteScript" xml:space="preserve"><value>删除脚本</value></data>
+  <data name="Sim_ColSequence" xml:space="preserve"><value>顺序</value></data>
+  <data name="Sim_DeleteScript" xml:space="preserve"><value>删除脚本</value></data>
   <data name="Sim_ScriptNewValueInvalid" xml:space="preserve"><value>写入值无效，未添加点位</value></data>
   <data name="Sim_WriteValuePlaceholder" xml:space="preserve"><value>写入值</value></data>
-  <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data></root>
+  <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data>
+  <data name="Sim_ConfigSidebar" xml:space="preserve"><value>配置侧栏</value></data>
+  <data name="Sim_SimulatorConfig" xml:space="preserve"><value>模拟器配置</value></data>
+  <data name="Sim_TabNewPlc" xml:space="preserve"><value>新建 PLC</value></data>
+  <data name="Sim_TabSegments" xml:space="preserve"><value>数据区段</value></data>
+  <data name="Sim_ConfigSidebarHint" xml:space="preserve"><value>点击按钮可显示 / 隐藏</value></data>
+  <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>跨虚拟 PLC 组合点位，按步骤顺序一键写入</value></data>
+  <data name="Sim_ScriptManager" xml:space="preserve"><value>脚本管理</value></data>
+  <data name="Sim_ToggleSidebar" xml:space="preserve"><value>显示/隐藏侧边栏</value></data>
+</root>

@@ -224,7 +224,8 @@
   <data name="Mon_GroupRunning" xml:space="preserve"><value>Monitoring</value></data>
   <data name="Mon_ColTags" xml:space="preserve"><value>Tags</value></data>
   <data name="Mon_SourceConnection" xml:space="preserve"><value>PLC Connection</value></data>
-  <data name="Mon_TagNoMatch" xml:space="preserve"><value>No connections match this tag</value></data>  <data name="Mon_PointName" xml:space="preserve"><value>Point Name</value></data>
+  <data name="Mon_TagNoMatch" xml:space="preserve"><value>No connections match this tag</value></data>
+  <data name="Mon_PointName" xml:space="preserve"><value>Point Name</value></data>
   <data name="Mon_PointNameOptional" xml:space="preserve"><value>Optional</value></data>
   <data name="Mon_TagAll" xml:space="preserve"><value>All tags</value></data>
   <data name="Mon_SearchPoint" xml:space="preserve"><value>Search by point name</value></data>
@@ -261,7 +262,17 @@
   <data name="Sim_PointMissing" xml:space="preserve"><value>Point missing</value></data>
   <data name="Sim_ExecuteScript" xml:space="preserve"><value>Write all</value></data>
   <data name="Sim_ScriptNone" xml:space="preserve"><value>No script yet. Create one first.</value></data>
-  <data name="Sim_ColSequence" xml:space="preserve"><value>Order</value></data>  <data name="Sim_DeleteScript" xml:space="preserve"><value>Delete script</value></data>
+  <data name="Sim_ColSequence" xml:space="preserve"><value>Order</value></data>
+  <data name="Sim_DeleteScript" xml:space="preserve"><value>Delete script</value></data>
   <data name="Sim_ScriptNewValueInvalid" xml:space="preserve"><value>Invalid write value; point not added</value></data>
   <data name="Sim_WriteValuePlaceholder" xml:space="preserve"><value>Write value</value></data>
-  <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data></root>
+  <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data>
+  <data name="Sim_ConfigSidebar" xml:space="preserve"><value>Config sidebar</value></data>
+  <data name="Sim_SimulatorConfig" xml:space="preserve"><value>Simulator configuration</value></data>
+  <data name="Sim_TabNewPlc" xml:space="preserve"><value>New PLC</value></data>
+  <data name="Sim_TabSegments" xml:space="preserve"><value>Segments</value></data>
+  <data name="Sim_ConfigSidebarHint" xml:space="preserve"><value>Click to show / hide</value></data>
+  <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>Combine points across virtual PLCs and write them in order</value></data>
+  <data name="Sim_ScriptManager" xml:space="preserve"><value>Script Manager</value></data>
+  <data name="Sim_ToggleSidebar" xml:space="preserve"><value>Show / hide sidebar</value></data>
+</root>
