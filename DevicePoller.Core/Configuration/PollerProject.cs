@@ -64,8 +64,8 @@ public sealed class MonitorGroupConfig
 /// <summary>工程文件根模型（一个 JSON = 一个工程）</summary>
 public sealed class PollerProject
 {
-    /// <summary>配置结构版本：2 = 模拟器存储模型 v2（区段为类型化视图、稀疏值在从站级）</summary>
-    public int SchemaVersion { get; set; } = 2;
+    /// <summary>配置结构版本：3 = 模拟器点位模型 v3（点位直接持久化、稀疏值在从站级）</summary>
+    public int SchemaVersion { get; set; } = 3;
 
     /// <summary>连接列表</summary>
     public List<ConnectionConfig> Connections { get; set; } = [];
@@ -73,7 +73,7 @@ public sealed class PollerProject
     /// <summary>监控点位分组列表（PLC点位监控页，独立于连接轮询配置）</summary>
     public List<MonitorGroupConfig> MonitorGroups { get; set; } = [];
 
-    /// <summary>模拟器配置（PLC模拟器页，虚拟 PLC / 从站 / 数据区段）</summary>
+    /// <summary>模拟器配置（PLC模拟器页，虚拟 PLC / 数据点位 / 从站原始值）</summary>
     public SimulatorConfig Simulator { get; set; } = new();
 
     /// <summary>日志配置</summary>

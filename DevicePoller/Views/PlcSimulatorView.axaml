@@ -134,8 +134,15 @@
                                               IsReadOnly="True" HeadersVisibility="Column" IsVisible="{Binding IsExpanded}"
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_PointName}" Binding="{Binding PointName}"
-                                                                Width="130" FontWeight="Bold"/>
+                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_PointName}" Width="130">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:SimulatorRegisterRow">
+                                                        <TextBox Text="{Binding PointName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                 Margin="8,0,4,0" VerticalAlignment="Center"
+                                                                 AcceptsReturn="False" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}"
                                                                 Width="80" />
                                             <DataGridTemplateColumn Header="{loc:L Key=Sim_AreaType}" Width="180">
@@ -185,7 +192,7 @@
         </ScrollViewer>
         </Grid>
 
-        <!-- 配置侧栏：新建 PLC 与数据区段独立切换，默认显示 -->
+        <!-- 配置侧栏：新建 PLC 与数据点位独立切换，默认显示 -->
         <Grid Grid.Column="1" x:Name="SidebarHost" Classes="sidebarHost sidebarHostOpen">
             <Border Classes="operationCard" Width="400" Margin="14,16,16,16" HorizontalAlignment="Right">
                 <Grid RowDefinitions="Auto,*" RowSpacing="10">
@@ -195,8 +202,8 @@
                         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="10">
                             <RadioButton Width="178" HorizontalAlignment="Stretch" x:Name="NewPlcTab" Classes="configTab" GroupName="SimulatorConfig"
                                          IsChecked="True" Content="{loc:L Key=Sim_TabNewPlc}" />
-                            <RadioButton Grid.Column="1" Width="178" HorizontalAlignment="Stretch" x:Name="SegmentTab" Classes="configTab" GroupName="SimulatorConfig"
-                                         IsChecked="False" Content="{loc:L Key=Sim_TabSegments}" />
+                            <RadioButton Grid.Column="1" Width="178" HorizontalAlignment="Stretch" x:Name="PointTab" Classes="configTab" GroupName="SimulatorConfig"
+                                         IsChecked="False" Content="{loc:L Key=Sim_TabPoints}" />
                         </Grid>
 
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
@@ -273,13 +280,13 @@
                         </ScrollViewer>
 
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
-                                      IsVisible="{Binding #SegmentTab.IsChecked}">
+                                      IsVisible="{Binding #PointTab.IsChecked}">
                             <Border Classes="controlPanel" Margin="0,12,0,0" IsEnabled="{Binding HasPlcs}">
                                 <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       Margin="0,2,0,0" RowSpacing="10">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Plcs}"
-                                              SelectedItem="{Binding SegmentTargetPlc}" HorizontalAlignment="Stretch">
+                                              SelectedItem="{Binding PointTargetPlc}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                                                 <TextBlock Text="{Binding Name}" />
@@ -288,14 +295,14 @@
                                     </ComboBox>
 
                                     <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_PointName}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SegmentNameText}"
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PointNameText}"
                                              PlaceholderText="{loc:L Key=Sim_PointNameOptional}" />
 
                                     <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SegmentSlaveIdText}" PlaceholderText="1" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PointSlaveIdText}" PlaceholderText="1" />
 
                                     <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                    <ComboBox Grid.Row="3" Grid.Column="1" SelectedIndex="{Binding SegmentAreaIndex}"
+                                    <ComboBox Grid.Row="3" Grid.Column="1" SelectedIndex="{Binding PointAreaIndex}"
                                               ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
@@ -305,8 +312,8 @@
                                     </ComboBox>
 
                                     <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.SegmentDataTypeOptions}"
-                                              SelectedItem="{Binding SegmentDataType}" HorizontalAlignment="Stretch">
+                                    <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.PointDataTypeOptions}"
+                                              SelectedItem="{Binding PointDataType}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding Converter={x:Static loc:DataTypeDisplayConverter.Instance}, Mode=OneWay}" />
@@ -314,16 +321,16 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_SegmentStart}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SegmentStartText}" PlaceholderText="0" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_PointStart}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding PointStartText}" PlaceholderText="0" />
 
-                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_SegmentCount}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding SegmentCountText}" PlaceholderText="10" />
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_PointCount}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PointCountText}" PlaceholderText="10" />
 
                                     <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
-                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddSegment}"
-                                                Command="{Binding AddSegmentToPlcCommand}" />
-                                        <TextBlock Text="{Binding SegmentStatusText}" Classes="footText" TextWrapping="Wrap"
+                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddPoints}"
+                                                Command="{Binding AddPointsToPlcCommand}" />
+                                        <TextBlock Text="{Binding PointStatusText}" Classes="footText" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Grid>
@@ -336,134 +343,170 @@
         </Grid>
     </Grid>
 
-    <!-- 一键写入脚本：页面级蒙版弹框，与配置侧栏解耦 -->
+    <!-- 一键写入脚本：页面级蒙版弹框，左侧脚本列表 + 右侧步骤工作台 -->
     <Border Classes="modalOverlay" IsVisible="{Binding #WriteScriptDialogToggle.IsChecked}">
-        <Border Classes="modalDialog" MaxWidth="1120" MaxHeight="740" Margin="48"
+        <Border Classes="modalDialog scriptDialog" MaxWidth="1180" MaxHeight="760" Margin="48"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-            <Grid RowDefinitions="Auto,*">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:L Key=Sim_WriteScripts}" FontSize="20" FontWeight="Bold" />
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="{loc:L Key=Sim_WriteScripts}" Classes="scriptTitle" />
                         <TextBlock Text="{loc:L Key=Sim_WriteScriptDialogSubtitle}" Classes="footText" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Classes="modalClose" Width="40" Height="40"
                                   IsChecked="{Binding #WriteScriptDialogToggle.IsChecked, Mode=TwoWay}" Content="×" />
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
-                    <StackPanel Spacing="14">
-                        <Border Classes="controlPanel">
-                            <StackPanel Spacing="12">
-                                <Grid ColumnDefinitions="112,*,Auto" ColumnSpacing="10">
-                                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_ScriptName}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                    <TextBox Grid.Column="1" Text="{Binding NewWriteScriptName}" />
-                                    <Button Grid.Column="2" Classes="softAction" Content="{loc:L Key=Sim_AddScript}"
-                                            Command="{Binding AddWriteScriptCommand}" />
-                                </Grid>
-                                <TextBlock Text="{Binding WriteScriptStatusText}" Classes="footText" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
+                <Border Grid.Row="1" Classes="scriptStatusBar" IsVisible="{Binding WriteScriptStatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding WriteScriptStatusText}" Classes="scriptStatusText" TextWrapping="Wrap" />
+                </Border>
 
-                        <Grid ColumnDefinitions="280,*" ColumnSpacing="16">
-                            <ListBox Grid.Column="0" MinHeight="260" MaxHeight="440"
-                                     ItemsSource="{Binding WriteScripts}"
-                                     SelectedItem="{Binding SelectedWriteScript}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SimulatorWriteScriptViewModel">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                            <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="1" Text="{Binding StepCountDisplay}" Classes="footText"
-                                                       VerticalAlignment="Center" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                <Grid Grid.Row="2" ColumnDefinitions="330,*" ColumnSpacing="18">
+                    <Border Grid.Column="0" Classes="scriptRail">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBox Grid.Column="0" Height="40" Text="{Binding NewWriteScriptName}"
+                                         PlaceholderText="{loc:L Key=Sim_ScriptName}" />
+                                <Button Grid.Column="1" Classes="softAction" Height="40" MinWidth="0" Padding="14,0"
+                                        Content="{loc:L Key=Sim_AddScript}"
+                                        Command="{Binding AddWriteScriptCommand}" />
+                            </Grid>
 
-                            <StackPanel Grid.Column="1" Spacing="14" IsEnabled="{Binding HasSelectedWriteScript}">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                    <TextBox Grid.Column="0" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
-                                    <Button Grid.Column="1" Classes="primaryAction" Content="{loc:L Key=Sim_ExecuteScript}"
+                            <Panel Grid.Row="1">
+                                <ListBox Classes="scriptList" IsVisible="{Binding HasWriteScripts}"
+                                         ItemsSource="{Binding WriteScripts}"
+                                         SelectedItem="{Binding SelectedWriteScript}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SimulatorWriteScriptViewModel">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" Classes="scriptItemName"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding StepCountDisplay}" Classes="scriptItemMeta" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="›" Classes="scriptItemChevron"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Classes="scriptEmptyState" IsVisible="{Binding !HasWriteScripts}">
+                                    <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="≡" Classes="emptyStateIcon" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText" TextWrapping="Wrap"
+                                                   TextAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
+                            </Panel>
+                        </Grid>
+                    </Border>
+
+                    <Panel Grid.Column="1">
+                        <Border Classes="scriptWorkbench" IsVisible="{Binding HasSelectedWriteScript}">
+                            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                                <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                    <TextBox Grid.Column="0" Height="40" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
+                                    <Button Grid.Column="1" Classes="primaryAction" Height="40" MinWidth="104"
+                                            Content="{loc:L Key=Sim_ExecuteScript}"
                                             Command="{Binding SelectedWriteScript.ExecuteCommand}" />
-                                    <Button Grid.Column="2" Classes="ghostAction" Content="{loc:L Key=Sim_DeleteScript}"
+                                    <Button Grid.Column="2" Classes="ghostAction scriptDeleteAction" Height="40" MinWidth="104"
+                                            Content="{loc:L Key=Sim_DeleteScript}"
                                             Command="{Binding RemoveWriteScriptCommand}"
                                             CommandParameter="{Binding SelectedWriteScript}" />
                                 </Grid>
 
-                                <Border Classes="controlPanel">
-                                    <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_WritePoint}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding WritePointOptions}"
-                                                  SelectedItem="{Binding SelectedWritePoint}" IsEnabled="{Binding HasWritePoints}"
-                                                  HorizontalAlignment="Stretch">
+                                <Border Grid.Row="1" Classes="stepComposer">
+                                    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,200,Auto" RowSpacing="8" ColumnSpacing="10">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_WritePoint}" Classes="miniLabel" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{loc:L Key=Sim_ColValue}" Classes="miniLabel" />
+                                        <ComboBox Grid.Row="1" Grid.Column="0" Height="40" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding WritePointOptions}"
+                                                  SelectedItem="{Binding SelectedWritePoint}" IsEnabled="{Binding HasWritePoints}">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:SimulatorWritePointViewModel">
                                                     <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
-
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_ColValue}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBox Grid.Row="1" Grid.Column="1" Height="40"
+                                                 Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                  PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
-
-                                        <Button Grid.Row="2" Grid.Column="1" Classes="softAction" Content="{loc:L Key=Sim_AddWriteStep}"
-                                                Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}"
-                                                HorizontalAlignment="Left" />
+                                        <Button Grid.Row="1" Grid.Column="2" Classes="softAction" Height="40" MinWidth="104"
+                                                Content="{loc:L Key=Sim_AddWriteStep}"
+                                                Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Classes="miniLabel"
+                                                   Text="{loc:L Key=Sim_NoWritePoint}" IsVisible="{Binding !HasWritePoints}" />
                                     </Grid>
                                 </Border>
 
-                                <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText"
-                                           IsVisible="{Binding !HasSelectedWriteScript}" />
-
-                                <ItemsControl ItemsSource="{Binding SelectedWriteScript.Steps}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
-                                            <Border Classes="stepCard">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                                                    <StackPanel Grid.Column="0" Spacing="10">
-                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                                    <Panel>
+                                        <ItemsControl ItemsSource="{Binding SelectedWriteScript.Steps}"
+                                                      IsVisible="{Binding SelectedWriteScript.HasSteps}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SimulatorWriteStepViewModel">
+                                                    <Border Classes="scriptStepRow" Margin="0,0,0,10">
+                                                        <Grid ColumnDefinitions="36,*,180,128" ColumnSpacing="12">
                                                             <Border Grid.Column="0" Classes="stepBadge">
                                                                 <TextBlock Text="{Binding Sequence}" FontWeight="Bold" FontSize="13" />
                                                             </Border>
-                                                            <TextBlock Grid.Column="1" Text="{Binding PointNameDisplay}" FontWeight="SemiBold"
-                                                                       FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="2" Classes="stepMissing" Text="{loc:L Key=Sim_PointMissing}"
-                                                                       IsVisible="{Binding IsPointMissing}" VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                                    <TextBlock Grid.Column="0" Text="{Binding PointNameDisplay}"
+                                                                               FontWeight="SemiBold" FontSize="15"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Grid.Column="1" Classes="stepMissing"
+                                                                               Text="{loc:L Key=Sim_PointMissing}"
+                                                                               IsVisible="{Binding IsPointMissing}" />
+                                                                </Grid>
+                                                                <WrapPanel ItemSpacing="6" LineSpacing="4">
+                                                                    <TextBlock Classes="scriptMetaValue" Text="{Binding ServerName}" />
+                                                                    <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                    <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=Sim_SlaveId}" />
+                                                                    <TextBlock Classes="scriptMetaValue" Text="{Binding SlaveId}" />
+                                                                    <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                    <TextBlock Classes="scriptMetaValue" Text="{Binding AreaDisplay}" />
+                                                                    <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                    <TextBlock Classes="scriptMetaValue" Text="{Binding TypeDisplay}" />
+                                                                    <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                    <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=Sim_ColAddress}" />
+                                                                    <TextBlock Classes="scriptMetaValue" Text="{Binding Address}" />
+                                                                </WrapPanel>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Spacing="5">
+                                                                <TextBlock Text="{loc:L Key=Sim_ColValue}" Classes="miniLabel" />
+                                                                <TextBox Text="{Binding ValueText, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                                                        VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                                <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
+                                                                        IsEnabled="{Binding CanMoveUp}" Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                                <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
+                                                                        IsEnabled="{Binding CanMoveDown}" Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                                <Button Classes="ghostAction scriptStepDelete" Content="×" Command="{Binding RemoveCommand}"
+                                                                        Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                            </StackPanel>
                                                         </Grid>
-                                                        <Grid ColumnDefinitions="88,*,96,*,96,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-                                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="stepLabel" Text="{loc:L Key=Sim_PlcName}" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="stepValue" Text="{Binding ServerName}" TextWrapping="Wrap" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="stepLabel" Text="{loc:L Key=Sim_SlaveId}" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="3" Classes="stepValue" Text="{Binding SlaveId}" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="4" Classes="stepLabel" Text="{loc:L Key=Sim_ColAddress}" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="5" Classes="stepValue" Text="{Binding Address}" />
-
-                                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="stepLabel" Text="{loc:L Key=Sim_AreaType}" />
-                                                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="stepValue" Text="{Binding AreaDisplay}" TextWrapping="Wrap" />
-                                                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="stepLabel" Text="{loc:L Key=RW_DataType}" />
-                                                            <TextBlock Grid.Row="1" Grid.Column="3" Classes="stepValue" Text="{Binding TypeDisplay}" />
-                                                            <TextBlock Grid.Row="1" Grid.Column="4" Classes="stepLabel" Text="{loc:L Key=Sim_ColValue}" />
-                                                            <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding ValueText, Mode=TwoWay}"
-                                                                     HorizontalAlignment="Stretch" />
-                                                        </Grid>
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="8" VerticalAlignment="Center">
-                                                        <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
-                                                                IsEnabled="{Binding CanMoveUp}" Width="44" Height="34" MinWidth="0" Padding="0" />
-                                                        <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
-                                                                IsEnabled="{Binding CanMoveDown}" Width="44" Height="34" MinWidth="0" Padding="0" />
-                                                        <Button Classes="ghostAction" Content="×" Command="{Binding RemoveCommand}"
-                                                                Width="44" Height="34" MinWidth="0" Padding="0" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Classes="scriptEmptyState" IsVisible="{Binding !SelectedWriteScript.HasSteps}">
+                                            <TextBlock Text="{loc:L Key=Sim_ScriptNoSteps}" Classes="mutedText"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Panel>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                        <Border Classes="scriptEmptyState" IsVisible="{Binding !HasSelectedWriteScript}">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="≡" Classes="emptyStateIcon" HorizontalAlignment="Center" />
+                                <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText" TextAlignment="Center" />
                             </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
+                        </Border>
+                    </Panel>
+                </Grid>
             </Grid>
         </Border>
     </Border>
@@ -622,6 +665,182 @@
             <Setter Property="Background" Value="{StaticResource BrandBlueDeepBrush}" />
             <Setter Property="Foreground" Value="White" />
         </Style>
+        <Style Selector="Border.scriptDialog">
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="CornerRadius" Value="18" />
+        </Style>
+        <Style Selector="TextBlock.scriptTitle">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Border.scriptStatusBar">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style Selector="TextBlock.scriptStatusText">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.scriptRail">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.scriptWorkbench">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="ListBox.scriptList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem">
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="ItemCard"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <Style Selector="ListBox.scriptList ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:pointerover">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:selected">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:selected:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem TextBlock.scriptItemName">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem TextBlock.scriptItemMeta">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem TextBlock.scriptItemChevron">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:pointerover TextBlock.scriptItemName">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:pointerover TextBlock.scriptItemChevron">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:selected TextBlock.scriptItemName">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:selected TextBlock.scriptItemMeta">
+            <Setter Property="Foreground" Value="#D8E7FF" />
+        </Style>
+        <Style Selector="ListBox.scriptList ListBoxItem:selected TextBlock.scriptItemChevron">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.scriptEmptyState">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.emptyStateIcon">
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="Border.stepComposer">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.miniLabel">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.scriptStepRow">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BoxShadow" Value="0 1 5 0 #0D0F172A" />
+        </Style>
+        <Style Selector="TextBlock.scriptMetaLabel">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.scriptMetaValue">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.scriptMetaDot">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style Selector="Button.scriptDeleteAction:pointerover">
+            <Setter Property="Background" Value="#FFDFDF" />
+            <Setter Property="BorderBrush" Value="#DC2626" />
+            <Setter Property="Foreground" Value="#DC2626" />
+        </Style>
+        <Style Selector="Button.scriptStepDelete:pointerover">
+            <Setter Property="Background" Value="#FFDFDF" />
+            <Setter Property="BorderBrush" Value="#DC2626" />
+            <Setter Property="Foreground" Value="#DC2626" />
+        </Style>
         <Style Selector="ToggleButton.scriptManagerToggle">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="14,0" />
@@ -751,15 +970,6 @@
             <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
             <Setter Property="Foreground" Value="White" />
         </Style>
-        <Style Selector="Border.stepCard">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="12" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
-        </Style>
         <Style Selector="Border.stepBadge">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
@@ -772,17 +982,6 @@
         <Style Selector="Border.stepBadge TextBlock">
             <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.stepLabel">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.stepValue">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="TextBlock.stepMissing">

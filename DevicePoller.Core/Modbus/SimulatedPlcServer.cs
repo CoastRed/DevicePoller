@@ -117,7 +117,7 @@ public sealed class SimulatedPlcServer : IDisposable
     /// <summary>按默认绑定地址 127.0.0.1 启动 TCP 从站（兼容旧调用）</summary>
     public void Start(int port) => StartTcp(port, "127.0.0.1");
 
-    /// <summary>停止虚拟 PLC（配置与区段保留，重启后延续）</summary>
+    /// <summary>停止虚拟 PLC（配置与原始值保留，重启后延续）</summary>
     public void Stop()
     {
         lock (_sync)

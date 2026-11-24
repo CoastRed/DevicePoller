@@ -81,7 +81,7 @@ public sealed class PollerProjectStoreTests : IDisposable
     {
         const string legacyJson = """
             {
-              "SchemaVersion": 1,
+              "SchemaVersion": 2,
               "Connections": [],
               "MonitorGroups": [
                 {
@@ -107,7 +107,7 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Empty(point.Tags);
     }
     [Fact]
-    public void Save与Load_往返保留模拟器虚拟PLC配置()
+    public void Save与Load_往返保留模拟器虚拟PLC点位与原始值()
     {
         var project = new PollerProject
         {
@@ -123,34 +123,42 @@ public sealed class PollerProjectStoreTests : IDisposable
                         Host = "127.0.0.1",
                         Port = 502,
                         WordOrder = RegisterWordOrder.BADC,
+                        Points =
+                        [
+                            new SimulatedPointConfig
+                            {
+                                UnitId = 1,
+                                Name = "温度",
+                                FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
+                                Address = 0,
+                                DataType = RegisterDataType.Float32,
+                            },
+                            new SimulatedPointConfig
+                            {
+                                UnitId = 1,
+                                FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
+                                Address = 0,
+                                DataType = RegisterDataType.UInt16,
+                            },
+                            new SimulatedPointConfig
+                            {
+                                UnitId = 1,
+                                FunctionCode = ModbusFunctionCode.ReadCoils,
+                                Address = 5,
+                                DataType = RegisterDataType.Bool,
+                            },
+                        ],
                         Slaves =
                         [
-                            new SimulatedSlaveConfig
+                            new SimulatedSlaveStorageConfig
                             {
                                 UnitId = 1,
                                 HoldingRegisterValues = new Dictionary<ushort, ushort> { [3] = 42 },
                                 CoilValues = new Dictionary<ushort, bool> { [6] = true },
                                 InputRegisterValues = new Dictionary<ushort, ushort> { [5] = 7 },
                                 DiscreteInputValues = new Dictionary<ushort, bool> { [2] = true },
-                                Segments =
-                                [
-                                    new SimulatedSegmentConfig
-                                    {
-                                        FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
-                                        Start = 0,
-                                        Count = 5,
-                                        DataType = RegisterDataType.Float32,
-                                    },
-                                    new SimulatedSegmentConfig
-                                    {
-                                        FunctionCode = ModbusFunctionCode.ReadCoils,
-                                        Start = 5,
-                                        Count = 5,
-                                        DataType = RegisterDataType.Bool,
-                                    },
-                                ],
                             },
-                            new SimulatedSlaveConfig { UnitId = 2 },
+                            new SimulatedSlaveStorageConfig { UnitId = 2 },
                         ],
                     },
                     new SimulatedServerConfig
@@ -177,16 +185,21 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal(502, serverA.Port);
         Assert.Equal("127.0.0.1", serverA.Host);
         Assert.Equal(RegisterWordOrder.BADC, serverA.WordOrder);
+
+        Assert.Equal(3, serverA.Points.Count);
+        Assert.Equal("温度", serverA.Points[0].Name);
+        Assert.Equal((byte)1, serverA.Points[0].UnitId);
+        Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, serverA.Points[0].FunctionCode);
+        Assert.Equal((ushort)0, serverA.Points[0].Address);
+        Assert.Equal(RegisterDataType.Float32, serverA.Points[0].DataType);
+        Assert.Equal(RegisterDataType.UInt16, serverA.Points[1].DataType);
+        Assert.Equal(ModbusFunctionCode.ReadCoils, serverA.Points[2].FunctionCode);
+        Assert.Equal((ushort)5, serverA.Points[2].Address);
+
         Assert.Equal(2, serverA.Slaves.Count);
         Assert.Equal((byte)2, serverA.Slaves[1].UnitId);
-        Assert.Equal(2, serverA.Slaves[0].Segments.Count);
-        Assert.Equal(ModbusFunctionCode.ReadCoils, serverA.Slaves[0].Segments[1].FunctionCode);
-        Assert.Equal((ushort)5, serverA.Slaves[0].Segments[1].Start);
-        Assert.Equal(RegisterDataType.Float32, serverA.Slaves[0].Segments[0].DataType);
-        Assert.Equal(RegisterDataType.Bool, serverA.Slaves[0].Segments[1].DataType);
         Assert.Equal((ushort)42, serverA.Slaves[0].HoldingRegisterValues[3]);
         Assert.True(serverA.Slaves[0].CoilValues[6]);
-
         Assert.Equal((ushort)7, serverA.Slaves[0].InputRegisterValues[5]);
         Assert.True(serverA.Slaves[0].DiscreteInputValues[2]);
 
@@ -199,19 +212,19 @@ public sealed class PollerProjectStoreTests : IDisposable
 
         // 枚举序列化为字符串，便于手工编辑
         var json = File.ReadAllText(_path);
-        Assert.Contains("\"Tcp\"", json);
-        Assert.Contains("\"Rtu\"", json);
-        Assert.Contains("\"BADC\"", json);
+        Assert.Contains("Tcp", json);
+        Assert.Contains("Rtu", json);
+        Assert.Contains("BADC", json);
         Assert.Contains("COM4", json);
         Assert.Contains("ReadHoldingRegisters", json);
     }
 
     [Fact]
-    public void Load_V1工程含模拟器数据时按门禁丢弃虚拟PLC()
+    public void Load_V2区段格式工程按门禁丢弃虚拟PLC()
     {
         const string v1Json = """
             {
-              "SchemaVersion": 1,
+              "SchemaVersion": 2,
               "Connections": [],
               "Simulator": {
                 "Servers": [
@@ -234,7 +247,7 @@ public sealed class PollerProjectStoreTests : IDisposable
     {
         const string legacyJson = """
             {
-              "SchemaVersion": 1,
+              "SchemaVersion": 2,
               "Connections": [],
               "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false }
             }

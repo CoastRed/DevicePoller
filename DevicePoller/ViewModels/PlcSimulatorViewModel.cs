@@ -10,7 +10,7 @@ using System.IO.Ports;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>寄存器/线圈数据行：区段的类型化元素（每元素一行，按字序+类型解码显示、可编辑）</summary>
+/// <summary>寄存器/线圈数据行：持久化点位的类型化视图（按字序+类型解码显示、可编辑）</summary>
 public sealed partial class SimulatorRegisterRow : ViewModelBase
 {
     private readonly VirtualPlcViewModel _owner;
@@ -31,8 +31,9 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     /// <summary>元素首地址（0 基）</summary>
     public ushort Address { get; }
 
-    /// <summary>点位名称（单元素区段为名称本身，多元素为 名称-序号；未命名为空）</summary>
-    public string PointName { get; }
+    /// <summary>点位名称（未命名为空；编辑提交后同步配置）</summary>
+    [ObservableProperty]
+    public partial string PointName { get; set; }
 
     /// <summary>是否为位区（线圈/离散输入，布尔编辑）</summary>
     public bool IsBit => FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
@@ -45,7 +46,7 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     [ObservableProperty]
     public partial string ValueText { get; set; }
 
-    /// <summary>删除本行所属区段命令（由所属虚拟 PLC 注入删除逻辑）</summary>
+    /// <summary>删除本数据点位命令（由所属虚拟 PLC 注入删除逻辑）</summary>
     public RelayCommand RemoveCommand { get; }
 
     public SimulatorRegisterRow(
@@ -65,8 +66,8 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         FunctionCode = functionCode;
         DataType = dataType;
         Address = address;
-        PointName = pointName;
         _suppressChanged = true;
+        PointName = pointName;
         BoolValue = boolValue;
         ValueText = valueText;
         _suppressChanged = false;
@@ -77,6 +78,22 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         if (!_suppressChanged)
         {
             _owner.ApplyBitValue(this, value);
+        }
+    }
+
+    partial void OnPointNameChanged(string value)
+    {
+        var trimmed = value?.Trim() ?? string.Empty;
+        if (!string.Equals(value, trimmed, StringComparison.Ordinal))
+        {
+            _suppressChanged = true;
+            PointName = trimmed;
+            _suppressChanged = false;
+        }
+
+        if (!_suppressChanged)
+        {
+            _owner.ApplyPointName(this, PointName);
         }
     }
 
@@ -169,6 +186,9 @@ public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
     /// <summary>步骤数量展示</summary>
     public string StepCountDisplay => Strings.Format("Sim_ScriptStepCount", Steps.Count);
 
+    /// <summary>是否已有写入步骤（供空状态展示）</summary>
+    public bool HasSteps => Steps.Count > 0;
+
     partial void OnNameChanged(string value) => Config.Name = value;
 
     #endregion
@@ -220,6 +240,7 @@ public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
             Steps[i].Refresh(i);
         }
         OnPropertyChanged(nameof(StepCountDisplay));
+        OnPropertyChanged(nameof(HasSteps));
     }
 
     internal SimulatorWritePointViewModel? FindPoint(SimulatorWriteStepConfig config)
@@ -313,8 +334,8 @@ public sealed partial class SimulatorWriteStepViewModel : ViewModelBase
     #endregion
 }/// <summary>
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
-/// 原始存储按“从站 × 四区”稀疏持久化；数据区段是存储之上的类型化视图；
-/// 字序为 PLC 级，决定全部区段解码/编码时的字序；数据变更双向同步并触发工程保存
+/// 原始存储按“从站 × 四区”稀疏持久化；数据点位是存储之上的类型化视图；
+/// 字序为 PLC 级，决定全部点位解码/编码时的字序；数据变更双向同步并触发工程保存
 /// </summary>
 public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 {
@@ -341,9 +362,11 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         _server = new SimulatedPlcServer();
         _server.DataChanged += OnDataChanged;
 
-        foreach (var slave in config.Slaves)
+        foreach (var unitId in config.Slaves.Select(s => s.UnitId)
+                     .Concat(config.Points.Select(p => p.UnitId))
+                     .Distinct())
         {
-            _server.EnsureUnit(slave.UnitId);
+            EnsureStorage(unitId);
         }
 
         RebuildRows();
@@ -484,7 +507,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? SlaveStatusText { get; set; }
 
-    /// <summary>按输入删除从站（确认后级联删除其区段；原始存储随从站一并删除）</summary>
+    /// <summary>按输入删除从站（确认后级联删除其点位定义；原始存储随从站一并删除）</summary>
     [RelayCommand]
     private async Task RemoveSlaveAsync()
     {
@@ -507,6 +530,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         if (slaveConfig is not null)
         {
             _config.Slaves.Remove(slaveConfig);
+            _config.Points.RemoveAll(p => p.UnitId == unitId);
         }
 
         _server.RemoveUnit(unitId);
@@ -524,131 +548,109 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     #endregion
 
-    #region 数据区段管理
+    #region 数据点位管理
 
-    /// <summary>寄存器/线圈数据行（全部从站汇总展示，每元素一行）</summary>
+    /// <summary>寄存器/线圈数据行（全部从站汇总展示，每个持久化点位一行）</summary>
     public ObservableCollection<SimulatorRegisterRow> Rows { get; } = [];
 
     /// <summary>按类型化点位键查找数据行；同地址多类型时使用数据类型消歧</summary>
     public SimulatorRegisterRow? FindRegisterRow(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
         => _rowIndex.TryGetValue((unitId, area, dataType, address), out var row) ? row : null;
 
+    /// <summary>应用点位名称修改；按点位完整键定位，避免同地址多类型互相覆盖</summary>
+    internal void ApplyPointName(SimulatorRegisterRow row, string name)
+    {
+        var trimmed = name?.Trim() ?? string.Empty;
+        var point = _config.Points.FirstOrDefault(p =>
+            p.UnitId == row.SlaveId
+            && p.FunctionCode == row.FunctionCode
+            && p.DataType == row.DataType
+            && p.Address == row.Address);
+        if (point is null || string.Equals(point.Name, trimmed, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        point.Name = trimmed;
+        _page.RefreshWritePointOptions();
+        _page.RaiseProjectChanged();
+    }
+
+    /// <summary>获取从站原始值存储；不存在时创建并注册到运行服务</summary>
+    private SimulatedSlaveStorageConfig EnsureStorage(byte unitId)
+    {
+        var slave = FindSlave(unitId);
+        if (slave is not null)
+        {
+            return slave;
+        }
+
+        slave = new SimulatedSlaveStorageConfig { UnitId = unitId };
+        _config.Slaves.Add(slave);
+        _server.EnsureUnit(unitId);
+        OnPropertyChanged(nameof(HasSlaves));
+        return slave;
+    }
+
     /// <summary>
-    /// 向指定从站添加数据区段（类型化视图；从站不存在时自动创建；
-    /// 完全相同的区段重复添加将被拒绝；允许同地址不同类型并存）
+    /// 向虚拟 PLC 批量添加持久化点位；任一重复或越界时整批拒绝。
+    /// 同地址不同数据类型允许并存，共享从站原始值
     /// </summary>
-    public string? TryAddSegment(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort start, ushort count, string name)
+    public string? TryAddPoints(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort start, ushort count, string name)
     {
         var isBitArea = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (count < 1
             || (isBitArea && dataType != RegisterDataType.Bool)
             || (!isBitArea && dataType == RegisterDataType.Bool))
         {
-            return Strings.Get("Sim_SegmentInvalid");
+            return Strings.Get("Sim_PointInvalid");
         }
 
         var block = RegisterDataTypeInfo.RegisterCount(dataType);
-        long span = (long)count * block;
-        if (start > ushort.MaxValue || span - 1 > ushort.MaxValue - start)
+        var span = (long)count * block;
+        if (span - 1 > ushort.MaxValue - start)
         {
-            return Strings.Get("Sim_SegmentInvalid");
+            return Strings.Get("Sim_PointInvalid");
         }
 
-        var slaveConfig = _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
-        if (slaveConfig is null)
+        var points = new List<SimulatedPointConfig>();
+        for (var i = 0; i < count; i++)
         {
-            slaveConfig = new SimulatedSlaveConfig { UnitId = unitId };
-            _config.Slaves.Add(slaveConfig);
-            _server.EnsureUnit(unitId);
-            OnPropertyChanged(nameof(HasSlaves));
+            points.Add(new SimulatedPointConfig
+            {
+                UnitId = unitId,
+                Name = string.IsNullOrWhiteSpace(name)
+                    ? string.Empty
+                    : count == 1 ? name.Trim() : $"{name.Trim()}-{i + 1}",
+                FunctionCode = area,
+                Address = (ushort)(start + (long)i * block),
+                DataType = dataType,
+            });
         }
 
-        if (slaveConfig.Segments.Any(s =>
-                s.FunctionCode == area && s.DataType == dataType && s.Start == start && s.Count == count))
+        if (points.Any(point => _config.Points.Any(existing =>
+                existing.UnitId == point.UnitId
+                && existing.FunctionCode == point.FunctionCode
+                && existing.DataType == point.DataType
+                && existing.Address == point.Address)))
         {
-            return Strings.Get("Sim_SegmentExists");
+            return Strings.Get("Sim_PointExists");
         }
 
-        slaveConfig.Segments.Add(new SimulatedSegmentConfig
-        {
-            Name = name.Trim(),
-            FunctionCode = area,
-            Start = start,
-            Count = count,
-            DataType = dataType,
-        });
+        EnsureStorage(unitId);
+        _config.Points.AddRange(points);
         RebuildRows();
         _page.RefreshWritePointOptions();
         _page.RaiseProjectChanged();
         return null;
     }
 
-    /// <summary>
-    /// 删除行对应元素：单元素段整段删除；首/尾元素收缩段边界；中间元素拆分为两段（原始存储保留）
-    /// </summary>
-    private void DeleteRowFor(byte unitId, ModbusFunctionCode area, RegisterDataType dataType, ushort address)
+    /// <summary>删除点位定义；从站原始值保留，供后续补建同定义点位时恢复</summary>
+    private void RemovePoint(SimulatedPointConfig point)
     {
-        var slaveConfig = FindSlave(unitId);
-        if (slaveConfig is null)
+        if (!_config.Points.Remove(point))
         {
             return;
-        }
-
-        var block = RegisterDataTypeInfo.RegisterCount(dataType);
-        var segment = slaveConfig.Segments.FirstOrDefault(s =>
-            s.FunctionCode == area
-            && s.DataType == dataType
-            && address >= s.Start
-            && address < s.Start + (long)s.Count * block);
-        if (segment is null)
-        {
-            return;
-        }
-
-        var index = (int)((address - segment.Start) / block);
-        slaveConfig.Segments.Remove(segment);
-
-        if (segment.Count == 1)
-        {
-            // 单元素段：整段删除
-        }
-        else if (index == 0)
-        {
-            slaveConfig.Segments.Add(new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                DataType = dataType,
-                Start = (ushort)(segment.Start + block),
-                Count = (ushort)(segment.Count - 1),
-            });
-        }
-        else if (index == segment.Count - 1)
-        {
-            slaveConfig.Segments.Add(new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                DataType = dataType,
-                Start = segment.Start,
-                Count = (ushort)(segment.Count - 1),
-            });
-        }
-        else
-        {
-            // 中间元素：拆分为前后两段
-            slaveConfig.Segments.Add(new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                DataType = dataType,
-                Start = segment.Start,
-                Count = (ushort)index,
-            });
-            slaveConfig.Segments.Add(new SimulatedSegmentConfig
-            {
-                FunctionCode = area,
-                DataType = dataType,
-                Start = (ushort)(address + block),
-                Count = (ushort)(segment.Count - index - 1),
-            });
         }
 
         RebuildRows();
@@ -657,10 +659,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     }
 
     #endregion
-
     #region 数据行写回与外部同步
 
-    private SimulatedSlaveConfig? FindSlave(byte unitId)
+    private SimulatedSlaveStorageConfig? FindSlave(byte unitId)
         => _config.Slaves.FirstOrDefault(s => s.UnitId == unitId);
 
     /// <summary>位区行编辑写回（从站级稀疏存储 + 运行缓冲）</summary>
@@ -915,77 +916,71 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     {
         Rows.Clear();
         _rowIndex.Clear();
-        var entries = new List<(SimulatedSlaveConfig Slave, ModbusFunctionCode Area, SimulatedSegmentConfig Segment, ushort Address, int Index)>();
-        foreach (var slave in _config.Slaves)
-        {
-            foreach (var segment in slave.Segments)
-            {
-                var block = RegisterDataTypeInfo.RegisterCount(segment.DataType);
-                for (var i = 0; i < segment.Count; i++)
-                {
-                    entries.Add((slave, segment.FunctionCode, segment, (ushort)(segment.Start + i * block), i));
-                }
-            }
-        }
-
-        // 排序规则：从站号 → 区类型 → 地址 → 数据类型
         var areaOrder = AreaOptions.Select((area, index) => (area, index)).ToDictionary(x => x.area, x => x.index);
-        foreach (var entry in entries
-                     .OrderBy(e => e.Slave.UnitId)
-                     .ThenBy(e => areaOrder[e.Area])
-                     .ThenBy(e => e.Address)
-                     .ThenBy(e => e.Segment.DataType))
+        foreach (var point in _config.Points
+                     .OrderBy(p => p.UnitId)
+                     .ThenBy(p => areaOrder[p.FunctionCode])
+                     .ThenBy(p => p.Address)
+                     .ThenBy(p => p.DataType))
         {
-            var row = CreateRow(entry.Slave, entry.Area, entry.Segment, entry.Address, entry.Index);
+            var slave = EnsureStorage(point.UnitId);
+            var row = CreateRow(slave, point);
             Rows.Add(row);
-            _rowIndex[(entry.Slave.UnitId, entry.Area, entry.Segment.DataType, entry.Address)] = row;
+            _rowIndex[(point.UnitId, point.FunctionCode, point.DataType, point.Address)] = row;
         }
     }
 
-    private SimulatorRegisterRow CreateRow(
-        SimulatedSlaveConfig slave,
-        ModbusFunctionCode area,
-        SimulatedSegmentConfig segment,
-        ushort address,
-        int index)
+    private SimulatorRegisterRow CreateRow(SimulatedSlaveStorageConfig slave, SimulatedPointConfig point)
     {
-        var pointName = string.IsNullOrEmpty(segment.Name)
-            ? string.Empty
-            : segment.Count == 1 ? segment.Name : $"{segment.Name}-{index + 1}";
-        var isBit = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+        var isBit = point.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (isBit)
         {
             var boolValue = IsRunning
-                ? area == ModbusFunctionCode.ReadCoils
-                    ? _server.ReadCoil(slave.UnitId, address)
-                    : _server.ReadDiscreteInput(slave.UnitId, address)
-                : area == ModbusFunctionCode.ReadCoils
-                    ? slave.CoilValues.TryGetValue(address, out var v) && v
-                    : slave.DiscreteInputValues.TryGetValue(address, out var v2) && v2;
-            return new SimulatorRegisterRow(this, slave.UnitId, area, RegisterDataType.Bool, address, pointName, boolValue, boolValue ? "1" : "0",
-                () => DeleteRowFor(slave.UnitId, area, RegisterDataType.Bool, address));
+                ? point.FunctionCode == ModbusFunctionCode.ReadCoils
+                    ? _server.ReadCoil(slave.UnitId, point.Address)
+                    : _server.ReadDiscreteInput(slave.UnitId, point.Address)
+                : point.FunctionCode == ModbusFunctionCode.ReadCoils
+                    ? slave.CoilValues.TryGetValue(point.Address, out var v) && v
+                    : slave.DiscreteInputValues.TryGetValue(point.Address, out var v2) && v2;
+            return new SimulatorRegisterRow(
+                this,
+                slave.UnitId,
+                point.FunctionCode,
+                RegisterDataType.Bool,
+                point.Address,
+                point.Name,
+                boolValue,
+                boolValue ? "1" : "0",
+                () => RemovePoint(point));
         }
 
-        var words = new ushort[RegisterDataTypeInfo.RegisterCount(segment.DataType)];
+        var words = new ushort[RegisterDataTypeInfo.RegisterCount(point.DataType)];
         for (var i = 0; i < words.Length; i++)
         {
-            var addr = (ushort)(address + i);
+            var address = (ushort)(point.Address + i);
             words[i] = IsRunning
-                ? area == ModbusFunctionCode.ReadInputRegisters
-                    ? _server.ReadInputRegister(slave.UnitId, addr)
-                    : _server.ReadRegister(slave.UnitId, addr)
-                : area == ModbusFunctionCode.ReadInputRegisters
-                    ? slave.InputRegisterValues.TryGetValue(addr, out var v) ? v : (ushort)0
-                    : slave.HoldingRegisterValues.TryGetValue(addr, out var v2) ? v2 : (ushort)0;
+                ? point.FunctionCode == ModbusFunctionCode.ReadInputRegisters
+                    ? _server.ReadInputRegister(slave.UnitId, address)
+                    : _server.ReadRegister(slave.UnitId, address)
+                : point.FunctionCode == ModbusFunctionCode.ReadInputRegisters
+                    ? slave.InputRegisterValues.TryGetValue(address, out var v) ? v : (ushort)0
+                    : slave.HoldingRegisterValues.TryGetValue(address, out var v2) ? v2 : (ushort)0;
         }
 
-        var text = SimulatorTypedValue.Decode(words, _config.WordOrder, segment.DataType);
-        return new SimulatorRegisterRow(this, slave.UnitId, area, segment.DataType, address, pointName, false, text,
-            () => DeleteRowFor(slave.UnitId, area, segment.DataType, address));
+        var text = SimulatorTypedValue.Decode(words, _config.WordOrder, point.DataType);
+        return new SimulatorRegisterRow(
+            this,
+            slave.UnitId,
+            point.FunctionCode,
+            point.DataType,
+            point.Address,
+            point.Name,
+            false,
+            text,
+            () => RemovePoint(point));
     }
 
     #endregion
-
     #region 导出与生命周期
 
     /// <summary>导出当前卡片配置（直接返回被持续更新的配置对象）</summary>
@@ -1039,7 +1034,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         SelectedWriteScript = WriteScripts.FirstOrDefault();
         RefreshWritePointOptions();
 
-        SegmentTargetPlc = Plcs.FirstOrDefault();
+        PointTargetPlc = Plcs.FirstOrDefault();
         RefreshTagFilters();
         RefreshWritePointOptions();
         RefreshAggregates();
@@ -1134,7 +1129,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     private Task RemovePlcAsync(VirtualPlcViewModel? plc)
         => RemovePlcInternal(plc);
 
-    /// <summary>删除虚拟 PLC（确认后级联删除从站、区段与数据；卡片命令与页面命令共用）</summary>
+    /// <summary>删除虚拟 PLC（确认后级联删除从站、点位与数据；卡片命令与页面命令共用）</summary>
     internal async Task RemovePlcInternal(VirtualPlcViewModel? plc)
     {
         if (plc is null)
@@ -1152,9 +1147,9 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
 
         plc.Dispose();
         Plcs.Remove(plc);
-        if (SegmentTargetPlc == plc)
+        if (PointTargetPlc == plc)
         {
-            SegmentTargetPlc = Plcs.FirstOrDefault();
+            PointTargetPlc = Plcs.FirstOrDefault();
         }
 
         RefreshTagFilters();
@@ -1218,7 +1213,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial SerialStopBits NewPlcStopBits { get; set; } = SerialStopBits.One;
 
-    /// <summary>数据顺序（PLC 级，决定全部区段解码/编码字序）</summary>
+    /// <summary>数据顺序（PLC 级，决定全部点位解码/编码字序）</summary>
     [ObservableProperty]
     public partial RegisterWordOrder NewPlcWordOrder { get; set; } = RegisterWordOrder.ABCD;
 
@@ -1354,7 +1349,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         };
         var plc = new VirtualPlcViewModel(this, config);
         Plcs.Add(plc);
-        SegmentTargetPlc ??= plc;
+        PointTargetPlc ??= plc;
         RefreshWritePointOptions();
         NewPlcName = string.Empty;
         NewPlcTags = string.Empty;
@@ -1378,45 +1373,45 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             .OrderBy(t => t, StringComparer.Ordinal);
 
     #endregion
-    #region 添加数据区段
+    #region 添加数据点位
 
-    /// <summary>是否存在虚拟 PLC（区段操作可用性）</summary>
+    /// <summary>是否存在虚拟 PLC（点位操作可用性）</summary>
     public bool HasPlcs => Plcs.Count > 0;
 
-    /// <summary>区段目标虚拟 PLC（下拉选择）</summary>
+    /// <summary>点位目标虚拟 PLC（下拉选择）</summary>
     [ObservableProperty]
-    public partial VirtualPlcViewModel? SegmentTargetPlc { get; set; }
+    public partial VirtualPlcViewModel? PointTargetPlc { get; set; }
 
-    /// <summary>区段从站号文本（1-247；从站不存在时自动创建）</summary>
+    /// <summary>点位从站号文本（1-247；从站存储不存在时自动创建）</summary>
     [ObservableProperty]
-    public partial string SegmentSlaveIdText { get; set; } = "1";
+    public partial string PointSlaveIdText { get; set; } = "1";
 
     /// <summary>区类型下拉索引</summary>
     [ObservableProperty]
-    public partial int SegmentAreaIndex { get; set; } = 2;
+    public partial int PointAreaIndex { get; set; } = 2;
 
-    /// <summary>区段数据类型（与客户端读取区一致：位区固定 Bool，寄存器区默认 Int16）</summary>
+    /// <summary>点位数据类型（位区固定 Bool，寄存器区默认 Int16）</summary>
     [ObservableProperty]
-    public partial RegisterDataType SegmentDataType { get; set; } = RegisterDataType.Int16;
+    public partial RegisterDataType PointDataType { get; set; } = RegisterDataType.Int16;
 
-    /// <summary>点位名称输入（可选；多元素区段按 名称-序号 展开）</summary>
+    /// <summary>点位名称输入（可选；批量添加按 名称-序号 展开）</summary>
     [ObservableProperty]
-    public partial string SegmentNameText { get; set; } = string.Empty;
+    public partial string PointNameText { get; set; } = string.Empty;
 
-    /// <summary>区段起始地址文本</summary>
+    /// <summary>批量添加起始地址文本</summary>
     [ObservableProperty]
-    public partial string SegmentStartText { get; set; } = "0";
+    public partial string PointStartText { get; set; } = "0";
 
-    /// <summary>区段数量文本（元素个数）</summary>
+    /// <summary>批量添加数量文本（每个元素生成一个独立点位）</summary>
     [ObservableProperty]
-    public partial string SegmentCountText { get; set; } = "10";
+    public partial string PointCountText { get; set; } = "10";
 
-    /// <summary>区段操作状态提示</summary>
+    /// <summary>点位操作状态提示</summary>
     [ObservableProperty]
-    public partial string? SegmentStatusText { get; set; }
+    public partial string? PointStatusText { get; set; }
 
     /// <summary>数据类型可选项（与客户端读取区一致：固定全量，含 Bool）</summary>
-    public static RegisterDataType[] SegmentDataTypeOptions { get; } =
+    public static RegisterDataType[] PointDataTypeOptions { get; } =
     [
         RegisterDataType.Bool,
         RegisterDataType.Int16,
@@ -1429,55 +1424,54 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         RegisterDataType.Float64,
     ];
 
-    partial void OnSegmentAreaIndexChanged(int value)
+    partial void OnPointAreaIndexChanged(int value)
     {
-        // 位区固定 Bool；寄存器区从 Bool 切回时恢复 Int16（与客户端读取区一致）
+        // 位区固定 Bool；寄存器区从 Bool 切回时恢复 Int16
         if (value is 0 or 1)
         {
-            SegmentDataType = RegisterDataType.Bool;
+            PointDataType = RegisterDataType.Bool;
         }
-        else if (SegmentDataType == RegisterDataType.Bool)
+        else if (PointDataType == RegisterDataType.Bool)
         {
-            SegmentDataType = RegisterDataType.Int16;
+            PointDataType = RegisterDataType.Int16;
         }
     }
 
-    /// <summary>向选中的虚拟 PLC 添加数据区段（从站不存在时自动创建）</summary>
+    /// <summary>向选中的虚拟 PLC 批量添加持久化点位</summary>
     [RelayCommand]
-    private void AddSegmentToPlc()
+    private void AddPointsToPlc()
     {
-        SegmentStatusText = null;
+        PointStatusText = null;
 
-        var target = SegmentTargetPlc;
+        var target = PointTargetPlc;
         if (target is null)
         {
-            SegmentStatusText = Strings.Get("Sim_NoTarget");
+            PointStatusText = Strings.Get("Sim_NoTarget");
             return;
         }
 
-        if (!byte.TryParse(SegmentSlaveIdText.Trim(), out var unitId)
+        if (!byte.TryParse(PointSlaveIdText.Trim(), out var unitId)
             || unitId is < 1 or > 247
-            || !ushort.TryParse(SegmentStartText.Trim(), out var start)
-            || !ushort.TryParse(SegmentCountText.Trim(), out var count))
+            || !ushort.TryParse(PointStartText.Trim(), out var start)
+            || !ushort.TryParse(PointCountText.Trim(), out var count))
         {
-            SegmentStatusText = Strings.Get("Sim_SegmentInvalid");
+            PointStatusText = Strings.Get("Sim_PointInvalid");
             return;
         }
 
-        var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(SegmentAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
-        var error = target.TryAddSegment(unitId, area, SegmentDataType, start, count, SegmentNameText);
+        var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(PointAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
+        var error = target.TryAddPoints(unitId, area, PointDataType, start, count, PointNameText);
         if (error is not null)
         {
-            SegmentStatusText = error;
+            PointStatusText = error;
         }
         else
         {
-            SegmentNameText = string.Empty;
+            PointNameText = string.Empty;
         }
     }
 
     #endregion
-
     #region 一键写入脚本
 
     /// <summary>一键写入脚本集合（可跨虚拟 PLC）</summary>
@@ -1559,7 +1553,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         RaiseProjectChanged();
     }
 
-    /// <summary>删除脚本（确认后保留其引用的 PLC 与区段不变）</summary>
+    /// <summary>删除脚本（确认后保留其引用的 PLC 与点位不变）</summary>
     [RelayCommand]
     private async Task RemoveWriteScriptAsync(SimulatorWriteScriptViewModel? script)
     {

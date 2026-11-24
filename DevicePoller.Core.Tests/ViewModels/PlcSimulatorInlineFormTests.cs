@@ -26,7 +26,7 @@ public sealed class PlcSimulatorInlineFormTests
         Assert.Equal(502, config.Port);
         Assert.Equal(RegisterWordOrder.ABCD, config.WordOrder);
         Assert.Empty(config.Slaves);
-        Assert.Same(plc, vm.SegmentTargetPlc);
+        Assert.Same(plc, vm.PointTargetPlc);
     }
 
     [Fact]
@@ -107,201 +107,171 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void AddSegmentToPlc_挂到选中PLC并自动建从站()
+    public void AddPointsToPlc_批量生成独立点位并自动建从站()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "10";
 
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        Assert.Null(vm.SegmentStatusText);
+        Assert.Null(vm.PointStatusText);
         var config = Assert.Single(vm.Plcs).ExportConfig();
         var slave = Assert.Single(config.Slaves);
         Assert.Equal((byte)1, slave.UnitId);
-        var segment = Assert.Single(slave.Segments);
-        Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, segment.FunctionCode);
-        Assert.Equal((ushort)0, segment.Start);
-        Assert.Equal((ushort)10, segment.Count);
+        Assert.Equal(10, config.Points.Count);
+        Assert.All(config.Points, point =>
+        {
+            Assert.Equal((byte)1, point.UnitId);
+            Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, point.FunctionCode);
+            Assert.Equal(RegisterDataType.Int16, point.DataType);
+        });
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], config.Points.Select(p => (int)p.Address).ToArray());
     }
 
     [Fact]
-    public void AddSegmentToPlc_完全相同区段重复添加时拒绝()
+    public void AddPointsToPlc_完全相同点位重复添加时拒绝()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "10";
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
-        Assert.Single(slave.Segments);
-        Assert.Equal(Strings.Get("Sim_SegmentExists"), vm.SegmentStatusText);
+        var config = Assert.Single(vm.Plcs).ExportConfig();
+        Assert.Equal(10, config.Points.Count);
+        Assert.Equal(Strings.Get("Sim_PointExists"), vm.PointStatusText);
     }
 
     [Fact]
-    public void AddSegmentToPlc_同地址不同类型允许并存()
+    public void AddPointsToPlc_同地址不同类型允许并存()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "10";
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        vm.SegmentDataType = RegisterDataType.Float32;
-        vm.SegmentCountText = "5";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointDataType = RegisterDataType.Float32;
+        vm.PointCountText = "5";
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
-        Assert.Equal(2, slave.Segments.Count);
-        Assert.Equal(RegisterDataType.Int16, slave.Segments[0].DataType);
-        Assert.Equal(RegisterDataType.Float32, slave.Segments[1].DataType);
-        Assert.Null(vm.SegmentStatusText);
+        var config = Assert.Single(vm.Plcs).ExportConfig();
+        Assert.Equal(15, config.Points.Count);
+        Assert.Equal(10, config.Points.Count(p => p.DataType == RegisterDataType.Int16));
+        Assert.Equal(5, config.Points.Count(p => p.DataType == RegisterDataType.Float32));
+        Assert.Null(vm.PointStatusText);
     }
 
     [Fact]
-    public void AddSegmentToPlc_位区固定Bool类型()
+    public void AddPointsToPlc_位区固定Bool类型()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 0;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "8";
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 0;
+        vm.PointStartText = "0";
+        vm.PointCountText = "8";
 
-        Assert.Equal(RegisterDataType.Bool, vm.SegmentDataType);
+        Assert.Equal(RegisterDataType.Bool, vm.PointDataType);
 
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        var slave = Assert.Single(Assert.Single(vm.Plcs).ExportConfig().Slaves);
-        Assert.Equal(RegisterDataType.Bool, slave.Segments[0].DataType);
+        var config = Assert.Single(vm.Plcs).ExportConfig();
+        Assert.Equal(8, config.Points.Count);
+        Assert.All(config.Points, point => Assert.Equal(RegisterDataType.Bool, point.DataType));
     }
 
     [Fact]
-    public void AddSegmentToPlc_从站不存在时自动创建()
+    public void AddPointsToPlc_从站不存在时自动创建()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "2";
-        vm.SegmentAreaIndex = 0;
-        vm.SegmentStartText = "100";
-        vm.SegmentCountText = "4";
+        vm.PointSlaveIdText = "2";
+        vm.PointAreaIndex = 0;
+        vm.PointStartText = "100";
+        vm.PointCountText = "4";
 
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        var slaves = Assert.Single(vm.Plcs).ExportConfig().Slaves;
-        Assert.Equal((byte)2, slaves[0].UnitId);
-        Assert.Equal(ModbusFunctionCode.ReadCoils, slaves[0].Segments[0].FunctionCode);
+        var config = Assert.Single(vm.Plcs).ExportConfig();
+        var slave = Assert.Single(config.Slaves);
+        Assert.Equal((byte)2, slave.UnitId);
+        Assert.All(config.Points, point =>
+        {
+            Assert.Equal((byte)2, point.UnitId);
+            Assert.Equal(ModbusFunctionCode.ReadCoils, point.FunctionCode);
+        });
     }
 
     [Fact]
-    public void 删除行_首元素_段起始后移数量减一()
+    public void 删除行_仅删除对应独立点位()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
-        vm.AddSegmentToPlcCommand.Execute(null);
-
-        var plc = Assert.Single(vm.Plcs);
-        plc.Rows[0].RemoveCommand.Execute(null);
-
-        var segment = Assert.Single(plc.ExportConfig().Slaves[0].Segments);
-        Assert.Equal((ushort)1, segment.Start);
-        Assert.Equal((ushort)9, segment.Count);
-        Assert.Equal(9, plc.Rows.Count);
-    }
-
-    [Fact]
-    public void 删除行_中间元素_拆分为前后两段()
-    {
-        var vm = CreateVm();
-        vm.NewPlcName = "PLC-A";
-        vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "10";
+        vm.AddPointsToPlcCommand.Execute(null);
 
         var plc = Assert.Single(vm.Plcs);
         plc.Rows[5].RemoveCommand.Execute(null);
 
-        var segments = plc.ExportConfig().Slaves[0].Segments;
-        Assert.Equal(2, segments.Count);
-        Assert.Equal((ushort)0, segments[0].Start);
-        Assert.Equal((ushort)5, segments[0].Count);
-        Assert.Equal((ushort)6, segments[1].Start);
-        Assert.Equal((ushort)4, segments[1].Count);
+        var config = plc.ExportConfig();
+        Assert.Equal(9, config.Points.Count);
+        Assert.DoesNotContain(config.Points, point => point.Address == 5);
         Assert.Equal(9, plc.Rows.Count);
+        Assert.Single(config.Slaves);
     }
 
     [Fact]
-    public void 删除行_末元素_数量减一()
+    public void 删除行_单元素点位_定义移除但原始存储保留()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-A";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "10";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointDataType = RegisterDataType.UInt16;
+        vm.PointStartText = "0";
+        vm.PointCountText = "1";
+        vm.AddPointsToPlcCommand.Execute(null);
 
         var plc = Assert.Single(vm.Plcs);
-        plc.Rows[^1].RemoveCommand.Execute(null);
-
-        var segment = Assert.Single(plc.ExportConfig().Slaves[0].Segments);
-        Assert.Equal((ushort)0, segment.Start);
-        Assert.Equal((ushort)9, segment.Count);
-        Assert.Equal(9, plc.Rows.Count);
-    }
-
-    [Fact]
-    public void 删除行_单元素段_整段移除()
-    {
-        var vm = CreateVm();
-        vm.NewPlcName = "PLC-A";
-        vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "1";
-        vm.AddSegmentToPlcCommand.Execute(null);
-
-        var plc = Assert.Single(vm.Plcs);
+        plc.Rows[0].ValueText = "32767";
         plc.Rows[0].RemoveCommand.Execute(null);
 
-        Assert.Empty(plc.ExportConfig().Slaves[0].Segments);
+        var config = plc.ExportConfig();
+        Assert.Empty(config.Points);
         Assert.Empty(plc.Rows);
+        Assert.Equal((ushort)32767, Assert.Single(config.Slaves).HoldingRegisterValues[0]);
     }
 
     [Fact]
-    public void AddSegmentToPlc_未选择目标时拒绝()
+    public void AddPointsToPlc_未选择目标时拒绝()
     {
         var vm = CreateVm();
 
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.AddPointsToPlcCommand.Execute(null);
 
         Assert.Empty(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_NoTarget"), vm.SegmentStatusText);
+        Assert.Equal(Strings.Get("Sim_NoTarget"), vm.PointStatusText);
     }
 
     [Fact]
@@ -310,22 +280,22 @@ public sealed class PlcSimulatorInlineFormTests
         var vm = CreateVm();
 
         // 固定全量类型（含 Bool，与客户端读取区同集），默认 Int16
-        Assert.Equal(ConnectionViewModel.ReadDataTypeOptions, PlcSimulatorViewModel.SegmentDataTypeOptions);
-        Assert.Equal(RegisterDataType.Int16, vm.SegmentDataType);
+        Assert.Equal(ConnectionViewModel.ReadDataTypeOptions, PlcSimulatorViewModel.PointDataTypeOptions);
+        Assert.Equal(RegisterDataType.Int16, vm.PointDataType);
 
         // 切到线圈（位区）：自动选 Bool
-        vm.SegmentAreaIndex = 0;
-        Assert.Equal(RegisterDataType.Bool, vm.SegmentDataType);
+        vm.PointAreaIndex = 0;
+        Assert.Equal(RegisterDataType.Bool, vm.PointDataType);
 
         // 切回保持寄存器区：Bool 自动恢复 Int16
-        vm.SegmentAreaIndex = 2;
-        Assert.Equal(RegisterDataType.Int16, vm.SegmentDataType);
+        vm.PointAreaIndex = 2;
+        Assert.Equal(RegisterDataType.Int16, vm.PointDataType);
 
         // 切到离散输入（位区）再切到输入寄存器区：行为一致
-        vm.SegmentAreaIndex = 1;
-        Assert.Equal(RegisterDataType.Bool, vm.SegmentDataType);
-        vm.SegmentAreaIndex = 3;
-        Assert.Equal(RegisterDataType.Int16, vm.SegmentDataType);
+        vm.PointAreaIndex = 1;
+        Assert.Equal(RegisterDataType.Bool, vm.PointDataType);
+        vm.PointAreaIndex = 3;
+        Assert.Equal(RegisterDataType.Int16, vm.PointDataType);
     }
 
     [Fact]
@@ -358,25 +328,25 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void 添加区段_带点位名称_单元素与多元素命名()
+    public void 添加点位_带名称_单元素与多元素命名()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-N";
         vm.AddPlcCommand.Execute(null);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "1";
-        vm.SegmentNameText = "温度";
-        vm.AddSegmentToPlcCommand.Execute(null);
-        Assert.Null(vm.SegmentStatusText);
-        Assert.Equal(string.Empty, vm.SegmentNameText);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "1";
+        vm.PointNameText = "温度";
+        vm.AddPointsToPlcCommand.Execute(null);
+        Assert.Null(vm.PointStatusText);
+        Assert.Equal(string.Empty, vm.PointNameText);
 
-        vm.SegmentDataType = RegisterDataType.Float32;
-        vm.SegmentStartText = "10";
-        vm.SegmentCountText = "3";
-        vm.SegmentNameText = "电流";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointDataType = RegisterDataType.Float32;
+        vm.PointStartText = "10";
+        vm.PointCountText = "3";
+        vm.PointNameText = "电流";
+        vm.AddPointsToPlcCommand.Execute(null);
 
         var rows = Assert.Single(vm.Plcs).Rows;
         Assert.Equal("温度", rows[0].PointName);
@@ -385,33 +355,33 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void 区段表_按从站区类型地址数据类型排序()
+    public void 点位表_按从站区类型地址数据类型排序()
     {
         var vm = CreateVm();
         vm.NewPlcName = "PLC-S";
         vm.AddPlcCommand.Execute(null);
 
         // 先建从站 2 的保持寄存器，再建从站 1，制造乱序
-        vm.SegmentSlaveIdText = "2";
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "1";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "2";
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "0";
+        vm.PointCountText = "1";
+        vm.AddPointsToPlcCommand.Execute(null);
 
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = 0;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "2";
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = 0;
+        vm.PointStartText = "0";
+        vm.PointCountText = "2";
+        vm.AddPointsToPlcCommand.Execute(null);
 
         // 同地址两种类型：Float32 先加、Int16 后加，排序后 Int16 应在前
-        vm.SegmentAreaIndex = 2;
-        vm.SegmentStartText = "5";
-        vm.SegmentDataType = RegisterDataType.Float32;
-        vm.SegmentCountText = "1";
-        vm.AddSegmentToPlcCommand.Execute(null);
-        vm.SegmentDataType = RegisterDataType.Int16;
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointAreaIndex = 2;
+        vm.PointStartText = "5";
+        vm.PointDataType = RegisterDataType.Float32;
+        vm.PointCountText = "1";
+        vm.AddPointsToPlcCommand.Execute(null);
+        vm.PointDataType = RegisterDataType.Int16;
+        vm.AddPointsToPlcCommand.Execute(null);
 
         var rows = Assert.Single(vm.Plcs).Rows;
         Assert.Equal(5, rows.Count);
@@ -426,10 +396,10 @@ public sealed class PlcSimulatorInlineFormTests
     }
 
     [Fact]
-    public void 添加区段_重复提示已配置中文文案()
+    public void 添加点位_重复提示已配置中文文案()
     {
         // 键缺失时 Get 返回键名本身；断言已提供真实翻译，防止再出现英文键名
-        Assert.NotEqual("Sim_SegmentExists", Strings.Get("Sim_SegmentExists"));
+        Assert.NotEqual("Sim_PointExists", Strings.Get("Sim_PointExists"));
     }
 
     private static PlcSimulatorViewModel CreateVm()

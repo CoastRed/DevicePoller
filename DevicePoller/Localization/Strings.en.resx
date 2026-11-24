@@ -111,7 +111,7 @@
   <data name="Sim_PortExists" xml:space="preserve"><value>Port already used by another virtual PLC</value></data>
   <data name="Sim_PlcAdded" xml:space="preserve"><value>Virtual PLC created</value></data>
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>Delete virtual PLC</value></data>
-  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>Delete virtual PLC "{0}"? Its slaves, segments and data will be removed.</value></data>
+  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>Delete virtual PLC "{0}"? Its slaves, points and data will be removed.</value></data>
   <data name="Sim_SlaveId" xml:space="preserve"><value>Unit Id</value></data>
   <data name="Sim_SlaveInvalid" xml:space="preserve"><value>Unit Id must be 1-247</value></data>
   <data name="Sim_SlaveExists" xml:space="preserve"><value>Unit Id already exists</value></data>
@@ -120,19 +120,17 @@
   <data name="Sim_RemovePlc" xml:space="preserve"><value>Delete PLC</value></data>
   <data name="Sim_RemoveSlave" xml:space="preserve"><value>Remove slave</value></data>
   <data name="Sim_DeleteSlaveTitle" xml:space="preserve"><value>Remove slave</value></data>
-  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>Remove slave {0}? Its segments and data will be removed.</value></data>
+  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>Remove slave {0}? Its point definitions and raw values will be removed.</value></data>
   <data name="Sim_AreaType" xml:space="preserve"><value>Area</value></data>
   <data name="Sim_TargetPlc" xml:space="preserve"><value>Target virtual PLC</value></data>
   <data name="Sim_NoTarget" xml:space="preserve"><value>Please select a virtual PLC</value></data>
-  <data name="Sim_SegmentStart" xml:space="preserve"><value>Start address</value></data>
-  <data name="Sim_SegmentCount" xml:space="preserve"><value>Count</value></data>
-  <data name="Sim_AddSegment" xml:space="preserve"><value>Add segment</value></data>
-  <data name="Sim_SegmentInvalid" xml:space="preserve"><value>Invalid segment parameters</value></data>
-  <data name="Sim_SegmentOverlap" xml:space="preserve"><value>Overlaps an existing segment</value></data>
-  <data name="Sim_SegmentExists" xml:space="preserve"><value>Segment already exists</value></data>
+  <data name="Sim_PointStart" xml:space="preserve"><value>Start address</value></data>
+  <data name="Sim_PointCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Sim_AddPoints" xml:space="preserve"><value>Add points</value></data>
+  <data name="Sim_PointInvalid" xml:space="preserve"><value>Invalid point parameters</value></data>
+  <data name="Sim_PointExists" xml:space="preserve"><value>Point already exists</value></data>
   <data name="Sim_PointName" xml:space="preserve"><value>Point name</value></data>
   <data name="Sim_PointNameOptional" xml:space="preserve"><value>Optional</value></data>
-  <data name="Sim_SegmentDisplay" xml:space="preserve"><value>Unit {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>Confirm</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Sim_Protocol" xml:space="preserve"><value>Protocol</value></data>
@@ -144,7 +142,6 @@
   <data name="Sim_WordOrder" xml:space="preserve"><value>Word order</value></data>
   <data name="Sim_MaxUnit" xml:space="preserve"><value>Max Unit ID</value></data>
   <data name="Sim_MaxUnitInvalid" xml:space="preserve"><value>Max unit ID must be 1-247</value></data>
-  <data name="Sim_Areas" xml:space="preserve"><value>Data segments</value></data>
   <data name="Sim_InvalidPortName" xml:space="preserve"><value>Please enter a serial port name</value></data>
   <data name="Sim_InvalidBaud" xml:space="preserve"><value>Invalid baud rate</value></data>
   <data name="Sim_RunningTcp" xml:space="preserve"><value>Running {0}:{1}</value></data>
@@ -247,7 +244,7 @@
   <data name="Sim_ScriptNameRequired" xml:space="preserve"><value>Please enter a script name</value></data>
   <data name="Sim_ScriptNameExists" xml:space="preserve"><value>Script name already exists</value></data>
   <data name="Sim_DeleteScriptTitle" xml:space="preserve"><value>Delete script</value></data>
-  <data name="Sim_DeleteScriptMessage" xml:space="preserve"><value>Delete script "{0}"? Virtual PLCs and segments will not be affected.</value></data>
+  <data name="Sim_DeleteScriptMessage" xml:space="preserve"><value>Delete script "{0}"? Virtual PLCs and points will not be affected.</value></data>
   <data name="Sim_ScriptRemoved" xml:space="preserve"><value>Script deleted</value></data>
   <data name="Sim_NoScript" xml:space="preserve"><value>Please select a script first</value></data>
   <data name="Sim_NoWritePoint" xml:space="preserve"><value>Please select a point first</value></data>
@@ -270,7 +267,7 @@
   <data name="Sim_ConfigSidebar" xml:space="preserve"><value>Config sidebar</value></data>
   <data name="Sim_SimulatorConfig" xml:space="preserve"><value>Simulator configuration</value></data>
   <data name="Sim_TabNewPlc" xml:space="preserve"><value>New PLC</value></data>
-  <data name="Sim_TabSegments" xml:space="preserve"><value>Segments</value></data>
+  <data name="Sim_TabPoints" xml:space="preserve"><value>Points</value></data>
   <data name="Sim_ConfigSidebarHint" xml:space="preserve"><value>Click to show / hide</value></data>
   <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>Combine points across virtual PLCs and write them in order</value></data>
   <data name="Sim_ScriptManager" xml:space="preserve"><value>Script Manager</value></data>

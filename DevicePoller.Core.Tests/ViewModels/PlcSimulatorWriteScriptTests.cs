@@ -25,8 +25,8 @@ public sealed class PlcSimulatorWriteScriptTests
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
         AddPlc(vm, "PLC-B", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
-        AddSegment(vm, "PLC-B", 0, RegisterDataType.Bool, "启动");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        AddPoint(vm, "PLC-B", 0, RegisterDataType.Bool, "启动");
 
         vm.NewWriteScriptName = "联锁写入";
         vm.AddWriteScriptCommand.Execute(null);
@@ -59,7 +59,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.UInt16, "产量");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.UInt16, "产量");
         vm.NewWriteScriptName = "顺序";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -85,7 +85,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.UInt16, "产量");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.UInt16, "产量");
         vm.NewWriteScriptName = "删除步骤";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -103,7 +103,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
         vm.NewWriteScriptName = "输入值";
         vm.AddWriteScriptCommand.Execute(null);
         vm.SelectedWritePoint = FindPoint(vm, "温度");
@@ -120,7 +120,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 0, RegisterDataType.Bool, "启动");
+        AddPoint(vm, "PLC-A", 0, RegisterDataType.Bool, "启动");
         vm.NewWriteScriptName = "布尔输入";
         vm.AddWriteScriptCommand.Execute(null);
         vm.SelectedWritePoint = FindPoint(vm, "启动");
@@ -137,7 +137,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
         vm.NewWriteScriptName = "数值输入";
         vm.AddWriteScriptCommand.Execute(null);
         vm.SelectedWritePoint = FindPoint(vm, "温度");
@@ -159,7 +159,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
 
         var option = FindPoint(vm, "温度");
 
@@ -172,7 +172,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 0, RegisterDataType.Bool, "启动");
+        AddPoint(vm, "PLC-A", 0, RegisterDataType.Bool, "启动");
         vm.NewWriteScriptName = "布尔";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -201,7 +201,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         var vm = CreateVm(confirm: true);
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
         vm.NewWriteScriptName = "跨PLC";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -218,8 +218,8 @@ public sealed class PlcSimulatorWriteScriptTests
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
         AddPlc(vm, "PLC-B", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
-        AddSegment(vm, "PLC-B", 0, RegisterDataType.Bool, "启动");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        AddPoint(vm, "PLC-B", 0, RegisterDataType.Bool, "启动");
         vm.NewWriteScriptName = "校验";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -242,7 +242,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort());
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
         vm.NewWriteScriptName = "失效";
         vm.AddWriteScriptCommand.Execute(null);
         var script = Assert.Single(vm.WriteScripts);
@@ -266,7 +266,7 @@ public sealed class PlcSimulatorWriteScriptTests
     {
         using var vm = CreateVm();
         AddPlc(vm, "PLC-A", GetFreePort(), RegisterWordOrder.CDAB);
-        AddSegment(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Float32, "温度");
         var plc = vm.Plcs.Single();
         await plc.StartCommand.ExecuteAsync(null);
         vm.NewWriteScriptName = "运行";
@@ -284,6 +284,25 @@ public sealed class PlcSimulatorWriteScriptTests
         Assert.Equal("1.25", plc.Rows.Single().ValueText);
     }
 
+    [Fact]
+    public void Script_HasSteps_跟随步骤集合变化()
+    {
+        using var vm = CreateVm();
+        AddPlc(vm, "PLC-A", GetFreePort());
+        AddPoint(vm, "PLC-A", 2, RegisterDataType.Int16, "温度");
+        vm.NewWriteScriptName = "启动";
+        vm.AddWriteScriptCommand.Execute(null);
+        var script = Assert.Single(vm.WriteScripts);
+        Assert.False(script.HasSteps);
+        vm.SelectedWritePoint = FindPoint(vm, "温度");
+        vm.NewWriteStepValueText = "88";
+        vm.AddWriteStepCommand.Execute(null);
+        Assert.True(script.HasSteps);
+
+        script.Steps[0].RemoveCommand.Execute(null);
+        Assert.False(script.HasSteps);
+    }
+
     private static PlcSimulatorViewModel CreateVm(bool confirm = false)
         => new(new NullDialogService(confirm), new PollerProject());
 
@@ -295,16 +314,16 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddPlcCommand.Execute(null);
     }
 
-    private static void AddSegment(PlcSimulatorViewModel vm, string plcName, int areaIndex, RegisterDataType dataType, string name)
+    private static void AddPoint(PlcSimulatorViewModel vm, string plcName, int areaIndex, RegisterDataType dataType, string name)
     {
-        vm.SegmentTargetPlc = vm.Plcs.Single(p => p.Name == plcName);
-        vm.SegmentSlaveIdText = "1";
-        vm.SegmentAreaIndex = areaIndex;
-        vm.SegmentDataType = dataType;
-        vm.SegmentStartText = "0";
-        vm.SegmentCountText = "1";
-        vm.SegmentNameText = name;
-        vm.AddSegmentToPlcCommand.Execute(null);
+        vm.PointTargetPlc = vm.Plcs.Single(p => p.Name == plcName);
+        vm.PointSlaveIdText = "1";
+        vm.PointAreaIndex = areaIndex;
+        vm.PointDataType = dataType;
+        vm.PointStartText = "0";
+        vm.PointCountText = "1";
+        vm.PointNameText = name;
+        vm.AddPointsToPlcCommand.Execute(null);
     }
 
     private static SimulatorWritePointViewModel FindPoint(PlcSimulatorViewModel vm, string pointName)

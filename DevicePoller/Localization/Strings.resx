@@ -111,7 +111,7 @@
   <data name="Sim_PortExists" xml:space="preserve"><value>端口已被其它虚拟 PLC 使用</value></data>
   <data name="Sim_PlcAdded" xml:space="preserve"><value>虚拟 PLC 已创建</value></data>
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>删除虚拟 PLC</value></data>
-  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>确定删除虚拟 PLC “{0}”？其从站、区段与数据将一并删除</value></data>
+  <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>确定删除虚拟 PLC “{0}”？其从站、点位与数据将一并删除</value></data>
   <data name="Sim_SlaveId" xml:space="preserve"><value>从站号</value></data>
   <data name="Sim_SlaveInvalid" xml:space="preserve"><value>从站号需在1-247之间</value></data>
   <data name="Sim_SlaveExists" xml:space="preserve"><value>从站号已存在</value></data>
@@ -120,19 +120,17 @@
   <data name="Sim_RemovePlc" xml:space="preserve"><value>删除 PLC</value></data>
   <data name="Sim_RemoveSlave" xml:space="preserve"><value>删除从站</value></data>
   <data name="Sim_DeleteSlaveTitle" xml:space="preserve"><value>删除从站</value></data>
-  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>确定删除从站 {0}？其区段与数据将一并删除</value></data>
+  <data name="Sim_DeleteSlaveMessage" xml:space="preserve"><value>确定删除从站 {0}？其点位定义与原始值将一并删除</value></data>
   <data name="Sim_AreaType" xml:space="preserve"><value>区类型</value></data>
   <data name="Sim_TargetPlc" xml:space="preserve"><value>目标虚拟 PLC</value></data>
   <data name="Sim_NoTarget" xml:space="preserve"><value>请先选择虚拟 PLC</value></data>
-  <data name="Sim_SegmentStart" xml:space="preserve"><value>起始地址</value></data>
-  <data name="Sim_SegmentCount" xml:space="preserve"><value>数量</value></data>
-  <data name="Sim_AddSegment" xml:space="preserve"><value>添加区段</value></data>
-  <data name="Sim_SegmentInvalid" xml:space="preserve"><value>区段参数无效</value></data>
-  <data name="Sim_SegmentOverlap" xml:space="preserve"><value>与已有区段重叠</value></data>
-  <data name="Sim_SegmentExists" xml:space="preserve"><value>区段已存在</value></data>
+  <data name="Sim_PointStart" xml:space="preserve"><value>起始地址</value></data>
+  <data name="Sim_PointCount" xml:space="preserve"><value>数量</value></data>
+  <data name="Sim_AddPoints" xml:space="preserve"><value>批量添加点位</value></data>
+  <data name="Sim_PointInvalid" xml:space="preserve"><value>点位参数无效</value></data>
+  <data name="Sim_PointExists" xml:space="preserve"><value>点位已存在</value></data>
   <data name="Sim_PointName" xml:space="preserve"><value>点位名称</value></data>
   <data name="Sim_PointNameOptional" xml:space="preserve"><value>选填</value></data>
-  <data name="Sim_SegmentDisplay" xml:space="preserve"><value>从站 {0} · {1} {2}-{3}</value></data>
   <data name="Sim_Confirm" xml:space="preserve"><value>确认</value></data>
   <data name="Sim_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Sim_Protocol" xml:space="preserve"><value>协议</value></data>
@@ -144,7 +142,6 @@
   <data name="Sim_WordOrder" xml:space="preserve"><value>数据顺序</value></data>
   <data name="Sim_MaxUnit" xml:space="preserve"><value>响应从站上限</value></data>
   <data name="Sim_MaxUnitInvalid" xml:space="preserve"><value>响应从站上限须为 1-247</value></data>
-  <data name="Sim_Areas" xml:space="preserve"><value>数据区段</value></data>
   <data name="Sim_InvalidPortName" xml:space="preserve"><value>请输入串口名</value></data>
   <data name="Sim_InvalidBaud" xml:space="preserve"><value>波特率无效</value></data>
   <data name="Sim_RunningTcp" xml:space="preserve"><value>运行中 {0}:{1}</value></data>
@@ -247,7 +244,7 @@
   <data name="Sim_ScriptNameRequired" xml:space="preserve"><value>请输入脚本名称</value></data>
   <data name="Sim_ScriptNameExists" xml:space="preserve"><value>脚本名称已存在</value></data>
   <data name="Sim_DeleteScriptTitle" xml:space="preserve"><value>删除脚本</value></data>
-  <data name="Sim_DeleteScriptMessage" xml:space="preserve"><value>确定删除脚本“{0}”？虚拟 PLC 与区段不会受影响</value></data>
+  <data name="Sim_DeleteScriptMessage" xml:space="preserve"><value>确定删除脚本“{0}”？虚拟 PLC 与点位不会受影响</value></data>
   <data name="Sim_ScriptRemoved" xml:space="preserve"><value>脚本已删除</value></data>
   <data name="Sim_NoScript" xml:space="preserve"><value>请先选择脚本</value></data>
   <data name="Sim_NoWritePoint" xml:space="preserve"><value>请先选择点位</value></data>
@@ -270,7 +267,7 @@
   <data name="Sim_ConfigSidebar" xml:space="preserve"><value>配置侧栏</value></data>
   <data name="Sim_SimulatorConfig" xml:space="preserve"><value>模拟器配置</value></data>
   <data name="Sim_TabNewPlc" xml:space="preserve"><value>新建 PLC</value></data>
-  <data name="Sim_TabSegments" xml:space="preserve"><value>数据区段</value></data>
+  <data name="Sim_TabPoints" xml:space="preserve"><value>数据点位</value></data>
   <data name="Sim_ConfigSidebarHint" xml:space="preserve"><value>点击按钮可显示 / 隐藏</value></data>
   <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>跨虚拟 PLC 组合点位，按步骤顺序一键写入</value></data>
   <data name="Sim_ScriptManager" xml:space="preserve"><value>脚本管理</value></data>
