@@ -64,8 +64,8 @@ public sealed class MonitorGroupConfig
 /// <summary>工程文件根模型（一个 JSON = 一个工程）</summary>
 public sealed class PollerProject
 {
-    /// <summary>配置结构版本：3 = 模拟器点位模型 v3（点位直接持久化、稀疏值在从站级）</summary>
-    public int SchemaVersion { get; set; } = 3;
+    /// <summary>配置结构版本：5 = 模拟器触发式点位流程（v3 点位继续加载，旧于 v3 丢弃模拟器数据）</summary>
+    public int SchemaVersion { get; set; } = 5;
 
     /// <summary>连接列表</summary>
     public List<ConnectionConfig> Connections { get; set; } = [];

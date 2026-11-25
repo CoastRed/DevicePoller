@@ -272,4 +272,54 @@
   <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>跨虚拟 PLC 组合点位，按步骤顺序一键写入</value></data>
   <data name="Sim_ScriptManager" xml:space="preserve"><value>脚本管理</value></data>
   <data name="Sim_ToggleSidebar" xml:space="preserve"><value>显示/隐藏侧边栏</value></data>
+  <data name="Sim_PointScript" xml:space="preserve"><value>脚本</value></data>
+  <data name="Sim_PointScriptTitle" xml:space="preserve"><value>点位脚本</value></data>
+  <data name="Sim_PointScriptSource" xml:space="preserve"><value>点位</value></data>
+  <data name="Sim_RandomChange" xml:space="preserve"><value>随机变化</value></data>
+  <data name="Sim_RandomEnabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Sim_IntervalMs" xml:space="preserve"><value>间隔(ms)</value></data>
+  <data name="Sim_MinValue" xml:space="preserve"><value>最小值</value></data>
+  <data name="Sim_MaxValue" xml:space="preserve"><value>最大值</value></data>
+  <data name="Sim_TrueProbability" xml:space="preserve"><value>True概率(%)</value></data>
+  <data name="Sim_Triggers" xml:space="preserve"><value>触发式流程</value></data>
+  <data name="Sim_AddTrigger" xml:space="preserve"><value>添加流程</value></data>
+  <data name="Sim_Condition" xml:space="preserve"><value>条件</value></data>
+  <data name="Sim_DelayMs" xml:space="preserve"><value>延迟(ms)</value></data>
+  <data name="Sim_Actions" xml:space="preserve"><value>联动动作</value></data>
+  <data name="Sim_AddAction" xml:space="preserve"><value>添加动作</value></data>
+  <data name="Sim_TargetPoint" xml:space="preserve"><value>目标点位</value></data>
+  <data name="Sim_ValueExpression" xml:space="preserve"><value>值表达式</value></data>
+  <data name="Sim_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Sim_ConditionEqual" xml:space="preserve"><value>=</value></data>
+  <data name="Sim_ConditionNotEqual" xml:space="preserve"><value>≠</value></data>
+  <data name="Sim_ConditionGreaterThan" xml:space="preserve"><value>&gt;</value></data>
+  <data name="Sim_ConditionGreaterThanOrEqual" xml:space="preserve"><value>≥</value></data>
+  <data name="Sim_ConditionLessThan" xml:space="preserve"><value>&lt;</value></data>
+  <data name="Sim_ConditionLessThanOrEqual" xml:space="preserve"><value>≤</value></data>
+  <data name="Sim_PointScriptRandomInvalid" xml:space="preserve"><value>随机变化参数无效</value></data>
+  <data name="Sim_PointScriptConditionInvalid" xml:space="preserve"><value>触发条件值无效</value></data>
+  <data name="Sim_PointScriptDelayInvalid" xml:space="preserve"><value>延迟时间无效</value></data>
+  <data name="Sim_PointScriptNoAction" xml:space="preserve"><value>触发规则至少需要一个动作</value></data>
+  <data name="Sim_PointScriptTargetRequired" xml:space="preserve"><value>请选择目标点位</value></data>
+  <data name="Sim_PointScriptBoolActionInvalid" xml:space="preserve"><value>Bool 动作仅支持 True/False/1/0</value></data>
+  <data name="Sim_PointScriptExpressionHint" xml:space="preserve"><value>支持 {value}、数字、+ - * / % 和括号</value></data>
+  <data name="Sim_NoTrigger" xml:space="preserve"><value>暂无触发流程</value></data>
+  <data name="Sim_NoAction" xml:space="preserve"><value>暂无联动动作</value></data>
+  <data name="Sim_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Sim_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Sim_Steps" xml:space="preserve"><value>步骤</value></data>
+  <data name="Sim_AddDelayStep" xml:space="preserve"><value>添加延迟</value></data>
+  <data name="Sim_StepType" xml:space="preserve"><value>类型</value></data>
+  <data name="Sim_StepWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="Sim_StepDelay" xml:space="preserve"><value>延迟</value></data>
+  <data name="Sim_NoStep" xml:space="preserve"><value>暂无步骤</value></data>
+  <data name="Sim_PointScriptNoWrite" xml:space="preserve"><value>触发流程至少需要一个写入步骤</value></data>
+  <data name="Sim_FlowName" xml:space="preserve"><value>名称</value></data>
+  <data name="Sim_Enabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Sim_AddStepWrite" xml:space="preserve"><value>添加写入</value></data>
+  <data name="Sim_PointScriptNameDuplicate" xml:space="preserve"><value>流程名称不能重复</value></data>
+  <data name="Sim_AutoRun" xml:space="preserve"><value>自动运行规则</value></data>
+  <data name="Sim_RandomRange" xml:space="preserve"><value>范围形随机变化</value></data>
+  <data name="Sim_RandomValues" xml:space="preserve"><value>给定值随机变化</value></data>
+  <data name="Sim_GivenValues" xml:space="preserve"><value>给定值</value></data>
 </root>

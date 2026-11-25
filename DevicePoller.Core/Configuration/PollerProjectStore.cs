@@ -17,13 +17,7 @@ public static class PollerProjectStore
         var json = File.ReadAllText(path);
         var project = JsonSerializer.Deserialize<PollerProject>(json, Options)
                ?? throw new InvalidOperationException("工程文件内容为空或格式错误");
-
-        // 模拟器点位模型 v3 门禁：旧区段工程直接丢弃虚拟 PLC 数据（连接/监控/日志保留）
-        if (project.SchemaVersion < 3)
-        {
-            project.Simulator = new SimulatorConfig();
-        }
-
+        Normalize(project);
         return project;
     }
 
@@ -35,6 +29,62 @@ public static class PollerProjectStore
             Directory.CreateDirectory(directory);
         }
 
+        Normalize(project);
         File.WriteAllText(path, JsonSerializer.Serialize(project, Options));
+    }
+
+    /// <summary>清理 v4 兼容触发规则，并把旧延迟和动作转换为触发式同步流程</summary>
+    private static void Normalize(PollerProject project)
+    {
+        // 模拟器点位模型 v3 门禁：旧区段工程直接丢弃虚拟 PLC 数据（连接/监控/日志保留）
+        if (project.SchemaVersion < 3)
+        {
+            project.Simulator = new SimulatorConfig();
+        }
+
+        foreach (var point in project.Simulator.Servers.SelectMany(server => server.Points))
+        {
+            var script = point.Script;
+            if (script?.Triggers is not { Count: > 0 })
+            {
+                continue;
+            }
+
+            foreach (var legacyTrigger in script.Triggers)
+            {
+                var steps = new List<SimulatedPointStepConfig>();
+                if (legacyTrigger.DelayMilliseconds > 0)
+                {
+                    steps.Add(new SimulatedPointStepConfig
+                    {
+                        StepType = SimulatorPointStepType.Delay,
+                        DelayMilliseconds = legacyTrigger.DelayMilliseconds,
+                    });
+                }
+
+                steps.AddRange(legacyTrigger.Actions.Select(action => new SimulatedPointStepConfig
+                {
+                    StepType = SimulatorPointStepType.Write,
+                    TargetUnitId = action.TargetUnitId,
+                    TargetFunctionCode = action.TargetFunctionCode,
+                    TargetDataType = action.TargetDataType,
+                    TargetAddress = action.TargetAddress,
+                    ValueExpression = action.ValueExpression,
+                }));
+                script.TriggerScripts.Add(new SimulatedPointTriggerScriptConfig
+                {
+                    Operator = legacyTrigger.Operator,
+                    ValueText = legacyTrigger.ValueText,
+                    Steps = steps,
+                });
+            }
+
+            script.Triggers = null;
+        }
+
+        if (project.SchemaVersion < 5)
+        {
+            project.SchemaVersion = 5;
+        }
     }
 }

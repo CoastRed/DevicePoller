@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using DevicePoller.Core.Modbus;
 
 namespace DevicePoller.Core.Configuration;
@@ -77,6 +78,9 @@ public sealed class SimulatedPointConfig
 
     /// <summary>数据类型（位区固定 Bool；寄存器区不可为 Bool）</summary>
     public RegisterDataType DataType { get; set; } = RegisterDataType.UInt16;
+    /// <summary>点位绑定脚本；无脚本时为 null</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SimulatedPointScriptConfig? Script { get; set; }
 }
 
 /// <summary>
@@ -103,6 +107,171 @@ public sealed class SimulatedSlaveStorageConfig
 
 #endregion
 
+#region 点位脚本配置
+
+/// <summary>点位触发条件比较符</summary>
+public enum SimulatorComparisonOperator
+{
+    /// <summary>等于</summary>
+    Equal,
+
+    /// <summary>不等于</summary>
+    NotEqual,
+
+    /// <summary>大于</summary>
+    GreaterThan,
+
+    /// <summary>大于等于</summary>
+    GreaterThanOrEqual,
+
+    /// <summary>小于</summary>
+    LessThan,
+
+    /// <summary>小于等于</summary>
+    LessThanOrEqual,
+}
+
+/// <summary>触发流程步骤类型</summary>
+public enum SimulatorPointStepType
+{
+    /// <summary>写入目标点位</summary>
+    Write,
+
+    /// <summary>等待指定毫秒</summary>
+    Delay,
+}
+
+/// <summary>点位绑定脚本：长期自动随机脚本与触发式同步流程</summary>
+public sealed class SimulatedPointScriptConfig
+{
+    /// <summary>随机变化配置；null 或 Enabled=false 表示不启用</summary>
+    public SimulatorRandomChangeConfig? RandomChange { get; set; }
+
+    /// <summary>触发式同步流程列表；按保存顺序评估</summary>
+    public List<SimulatedPointTriggerScriptConfig> TriggerScripts { get; set; } = [];
+
+    /// <summary>
+    /// v4 兼容触发规则；仅用于加载迁移，保存前由 PollerProjectStore 清空
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SimulatedPointTriggerConfig>? Triggers { get; set; }
+}
+
+/// <summary>触发式同步流程：源点位新值满足条件后按步骤顺序执行</summary>
+public sealed class SimulatedPointTriggerScriptConfig
+{
+    /// <summary>流程名称；同一数据点位的触发流程内唯一</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>是否启用流程</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>比较操作符</summary>
+    public SimulatorComparisonOperator Operator { get; set; } = SimulatorComparisonOperator.Equal;
+
+    /// <summary>比较值文本；按源点位数据类型解析</summary>
+    public string ValueText { get; set; } = "0";
+
+    /// <summary>顺序流程步骤；写入立即执行，延迟步骤等待后继续</summary>
+    public List<SimulatedPointStepConfig> Steps { get; set; } = [];
+}
+
+/// <summary>触发流程步骤；按 StepType 使用目标写入或延迟字段</summary>
+public sealed class SimulatedPointStepConfig
+{
+    /// <summary>步骤类型</summary>
+    public SimulatorPointStepType StepType { get; set; } = SimulatorPointStepType.Write;
+
+    /// <summary>写入目标从站号</summary>
+    public byte TargetUnitId { get; set; }
+
+    /// <summary>写入目标区类型</summary>
+    public ModbusFunctionCode TargetFunctionCode { get; set; }
+
+    /// <summary>写入目标数据类型；同地址多类型并存时用于消歧</summary>
+    public RegisterDataType TargetDataType { get; set; }
+
+    /// <summary>写入目标元素首地址（0 基）</summary>
+    public ushort TargetAddress { get; set; }
+
+    /// <summary>写入值表达式；Bool 点位仅允许 True/False/1/0</summary>
+    public string ValueExpression { get; set; } = "0";
+
+    /// <summary>延迟毫秒（1-3600000）；0 表示立即进入下一步</summary>
+    public int DelayMilliseconds { get; set; }
+}
+
+/// <summary>自动运行随机规则模式</summary>
+public enum SimulatorRandomChangeMode
+{
+    /// <summary>在最小值和最大值范围内随机</summary>
+    Range,
+
+    /// <summary>在给定值列表中随机</summary>
+    Values,
+}
+
+/// <summary>点位自动运行规则；运行中按固定间隔生成新值</summary>
+public sealed class SimulatorRandomChangeConfig
+{
+    /// <summary>是否启用自动运行规则</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>随机模式</summary>
+    public SimulatorRandomChangeMode Mode { get; set; } = SimulatorRandomChangeMode.Range;
+
+    /// <summary>变化间隔毫秒（100-3600000）</summary>
+    public int IntervalMilliseconds { get; set; } = 1000;
+
+    /// <summary>给定值文本；按源点位数据类型解析，逗号分隔</summary>
+    public string GivenValuesText { get; set; } = string.Empty;
+
+    /// <summary>数值点位最小值文本</summary>
+    public string MinValueText { get; set; } = "0";
+
+    /// <summary>数值点位最大值文本</summary>
+    public string MaxValueText { get; set; } = "100";
+
+    /// <summary>Bool 点位 True 概率百分比（0-100）</summary>
+    public int TrueProbabilityPercent { get; set; } = 50;
+}
+
+/// <summary>v4 触发规则；仅用于加载旧工程并迁移到 TriggerScripts</summary>
+public sealed class SimulatedPointTriggerConfig
+{
+    /// <summary>比较操作符</summary>
+    public SimulatorComparisonOperator Operator { get; set; } = SimulatorComparisonOperator.Equal;
+
+    /// <summary>比较值文本；按源点位数据类型解析</summary>
+    public string ValueText { get; set; } = "0";
+
+    /// <summary>延迟毫秒（0-3600000）；迁移为延迟步骤</summary>
+    public int DelayMilliseconds { get; set; }
+
+    /// <summary>满足条件后执行的动作列表</summary>
+    public List<SimulatedPointActionConfig> Actions { get; set; } = [];
+}
+
+/// <summary>v4 联动动作；迁移为 Write 步骤</summary>
+public sealed class SimulatedPointActionConfig
+{
+    /// <summary>目标从站号</summary>
+    public byte TargetUnitId { get; set; }
+
+    /// <summary>目标区类型</summary>
+    public ModbusFunctionCode TargetFunctionCode { get; set; }
+
+    /// <summary>目标数据类型；同地址多类型并存时用于消歧</summary>
+    public RegisterDataType TargetDataType { get; set; }
+
+    /// <summary>目标元素首地址（0 基）</summary>
+    public ushort TargetAddress { get; set; }
+
+    /// <summary>目标值表达式；Bool 点位仅允许 True/False/1/0</summary>
+    public string ValueExpression { get; set; } = "0";
+}
+
+#endregion
 #region 一键写入脚本配置
 
 /// <summary>一键写入脚本：把不同虚拟 PLC 的点位按可控顺序写入指定值</summary>

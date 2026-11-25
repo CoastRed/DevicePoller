@@ -37,6 +37,10 @@ public static class SimulatorTypedValue
     /// 将显示文本编码为“按字序应用后的原始字”（可直接写入存储/缓冲）；
     /// 解析失败或超出类型范围时返回 null
     /// </summary>
+    /// <summary>将 decimal 数值编码为目标类型与字序（解析失败或超出类型范围时返回 null）</summary>
+    public static ushort[]? Encode(decimal value, RegisterWordOrder order, RegisterDataType type)
+        => Encode(value.ToString(System.Globalization.CultureInfo.InvariantCulture), order, type);
+
     public static ushort[]? Encode(string text, RegisterWordOrder order, RegisterDataType type)
     {
         var culture = CultureInfo.InvariantCulture;

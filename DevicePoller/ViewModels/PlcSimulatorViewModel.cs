@@ -46,6 +46,9 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
     [ObservableProperty]
     public partial string ValueText { get; set; }
 
+    /// <summary>打开本点位脚本配置（由所属虚拟 PLC 注入打开逻辑）</summary>
+    public RelayCommand OpenScriptCommand { get; }
+
     /// <summary>删除本数据点位命令（由所属虚拟 PLC 注入删除逻辑）</summary>
     public RelayCommand RemoveCommand { get; }
 
@@ -58,9 +61,11 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
         string pointName,
         bool boolValue,
         string valueText,
-        Action remove)
+        Action remove,
+        Action openScript)
     {
         _owner = owner;
+        OpenScriptCommand = new RelayCommand(openScript);
         RemoveCommand = new RelayCommand(remove);
         SlaveId = slaveId;
         FunctionCode = functionCode;
@@ -147,6 +152,739 @@ public sealed class SimulatorWritePointViewModel
     ]);
 }
 
+#region 点位脚本编辑器
+
+/// <summary>点位脚本弹框编辑器：长期随机脚本与触发式同步流程的临时草稿</summary>
+public sealed partial class PointScriptEditorViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly PlcSimulatorViewModel _page;
+    private readonly VirtualPlcViewModel _plc;
+    private readonly SimulatorRegisterRow _row;
+    private readonly SimulatedPointConfig _pointConfig;
+
+    public PointScriptEditorViewModel(
+        PlcSimulatorViewModel page,
+        VirtualPlcViewModel plc,
+        SimulatorRegisterRow row,
+        SimulatedPointConfig pointConfig,
+        Action close)
+    {
+        _page = page;
+        _plc = plc;
+        _row = row;
+        _pointConfig = pointConfig;
+        Close = close;
+        foreach (var candidate in plc.Rows)
+        {
+            TargetOptions.Add(new SimulatorWritePointViewModel(plc, candidate));
+        }
+
+        Load(pointConfig.Script ?? new SimulatedPointScriptConfig());
+    }
+
+    private Action Close { get; }
+
+    #endregion
+
+    #region 编辑器属性
+
+    /// <summary>目标点位选项（仅同一虚拟 PLC）</summary>
+    public ObservableCollection<SimulatorWritePointViewModel> TargetOptions { get; } = [];
+
+    /// <summary>触发式同步流程草稿集合</summary>
+    public ObservableCollection<PointScriptTriggerEditorViewModel> TriggerScripts { get; } = [];
+
+    /// <summary>是否有触发流程</summary>
+    public bool HasTriggerScripts => TriggerScripts.Count > 0;
+
+    /// <summary>源点位显示名</summary>
+    public string SourceDisplay => string.IsNullOrWhiteSpace(_row.PointName)
+        ? Strings.Get("Sim_PointUnnamed")
+        : _row.PointName;
+
+    /// <summary>源点位完整标识（名称 / PLC / 从站 / 区 / 地址 / 类型）</summary>
+    public string SourceDetail => string.Join(" / ",
+    [
+        SourceDisplay,
+        _plc.Name,
+        Strings.Format("Sim_SlaveUnit", _row.SlaveId),
+        Strings.Get("FC_" + _row.FunctionCode),
+        _row.Address.ToString(),
+        _row.TypeDisplay,
+    ]);
+
+    /// <summary>源点位是否为 Bool 类型</summary>
+    public bool IsBoolSource => _row.IsBit;
+
+    /// <summary>是否显示数值随机区间</summary>
+    public bool ShowNumericRandom => !IsBoolSource;
+
+    /// <summary>是否显示 Bool 随机概率</summary>
+    public bool ShowBoolProbability => IsBoolSource;
+
+    /// <summary>随机变化开关</summary>
+    [ObservableProperty]
+    public partial bool RandomEnabled { get; set; }
+
+    /// <summary>随机模式选项</summary>
+    public IReadOnlyList<string> RandomModeOptions { get; } =
+    [
+        Strings.Get("Sim_RandomRange"),
+        Strings.Get("Sim_RandomValues"),
+    ];
+
+    /// <summary>随机模式下拉索引（0 范围形，1 给定值）</summary>
+    [ObservableProperty]
+    public partial int RandomModeIndex { get; set; }
+
+    /// <summary>是否为范围形随机</summary>
+    public bool IsRangeRandom => RandomModeIndex == 0;
+
+    /// <summary>是否为给定值随机</summary>
+    public bool IsValuesRandom => RandomModeIndex == 1;
+
+    /// <summary>随机变化间隔文本（毫秒）</summary>
+    [ObservableProperty]
+    public partial string RandomIntervalText { get; set; } = "1000";
+
+    /// <summary>给定值随机信息文本</summary>
+    [ObservableProperty]
+    public partial string RandomGivenValuesText { get; set; } = "0";
+
+    /// <summary>数值随机最小值文本</summary>
+    [ObservableProperty]
+    public partial string RandomMinText { get; set; } = "0";
+
+    /// <summary>数值随机最大值文本</summary>
+    [ObservableProperty]
+    public partial string RandomMaxText { get; set; } = "100";
+
+    /// <summary>Bool True 概率文本</summary>
+    [ObservableProperty]
+    public partial string RandomTrueProbabilityText { get; set; } = "50";
+
+    /// <summary>保存/取消操作的状态提示</summary>
+    [ObservableProperty]
+    public partial string? StatusText { get; set; }
+
+    partial void OnRandomEnabledChanged(bool value)
+        => OnPropertyChanged(nameof(ShowNumericRandom));
+
+    partial void OnRandomModeIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsRangeRandom));
+        OnPropertyChanged(nameof(IsValuesRandom));
+    }
+
+    #endregion
+
+    #region 命令与草稿转换
+
+    /// <summary>新增触发式同步流程</summary>
+    [RelayCommand]
+    private void AddTrigger()
+    {
+        PointScriptTriggerEditorViewModel? trigger = null;
+        trigger = new PointScriptTriggerEditorViewModel(
+            TargetOptions,
+            _row.DataType,
+            () =>
+            {
+                var index = TriggerScripts.IndexOf(trigger!);
+                if (index >= 0)
+                {
+                    TriggerScripts.RemoveAt(index);
+                    OnPropertyChanged(nameof(HasTriggerScripts));
+                }
+            })
+        {
+            ConditionValueText = IsBoolSource ? "1" : "0",
+        };
+        TriggerScripts.Add(trigger);
+        OnPropertyChanged(nameof(HasTriggerScripts));
+    }
+
+    /// <summary>校验并保存草稿；成功后关闭弹框</summary>
+    [RelayCommand]
+    private void Save()
+    {
+        StatusText = null;
+        var script = BuildScript(out var error);
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            return;
+        }
+
+        _page.ApplyPointScript(_plc, _pointConfig, script);
+        Close();
+    }
+
+    /// <summary>取消编辑并关闭弹框</summary>
+    [RelayCommand]
+    private void Cancel() => Close();
+
+    private SimulatedPointScriptConfig? BuildScript(out string error)
+    {
+        error = string.Empty;
+        var hasRandom = false;
+        var result = new SimulatedPointScriptConfig();
+
+        if (RandomEnabled)
+        {
+            if (!TryParseInt(RandomIntervalText, 100, 3600000, out var interval))
+            {
+                error = Strings.Get("Sim_PointScriptRandomInvalid");
+                return null;
+            }
+
+            var random = new SimulatorRandomChangeConfig
+            {
+                Enabled = true,
+                Mode = RandomModeIndex == 1
+                    ? SimulatorRandomChangeMode.Values
+                    : SimulatorRandomChangeMode.Range,
+                IntervalMilliseconds = interval,
+                GivenValuesText = RandomGivenValuesText.Trim(),
+            };
+            if (RandomModeIndex == 1)
+            {
+                if (!TryParseTypedValues(RandomGivenValuesText, _row.DataType, out var givenValues) || givenValues.Count == 0)
+                {
+                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    return null;
+                }
+            }
+            else if (IsBoolSource)
+            {
+                if (!TryParseInt(RandomTrueProbabilityText, 0, 100, out var probability))
+                {
+                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    return null;
+                }
+
+                random.TrueProbabilityPercent = probability;
+            }
+            else
+            {
+                if (!TryParseTyped(RandomMinText, _row.DataType, out var min)
+                    || !TryParseTyped(RandomMaxText, _row.DataType, out var max)
+                    || min > max)
+                {
+                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    return null;
+                }
+
+                random.MinValueText = RandomMinText.Trim();
+                random.MaxValueText = RandomMaxText.Trim();
+            }
+
+            result.RandomChange = random;
+            hasRandom = true;
+        }
+
+        var namedTriggers = TriggerScripts
+            .Select(trigger => trigger.NameText.Trim())
+            .Where(name => name.Length > 0)
+            .ToList();
+        var duplicateName = namedTriggers
+            .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (duplicateName is not null)
+        {
+            error = Strings.Get("Sim_PointScriptNameDuplicate");
+            return null;
+        }
+
+        foreach (var draft in TriggerScripts)
+        {
+            var savedTrigger = draft.Build(_row.DataType, out var triggerError);
+            if (!string.IsNullOrEmpty(triggerError))
+            {
+                error = triggerError;
+                return null;
+            }
+
+            result.TriggerScripts.Add(savedTrigger);
+        }
+
+        var usedNames = result.TriggerScripts
+            .Select(trigger => trigger.Name)
+            .Where(name => name.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unnamedIndex = 1;
+        foreach (var trigger in result.TriggerScripts.Where(trigger => trigger.Name.Length == 0))
+        {
+            string generatedName;
+            do
+            {
+                generatedName = $"{Strings.Get("Sim_PointUnnamed")}{unnamedIndex}";
+                unnamedIndex++;
+            }
+            while (!usedNames.Add(generatedName));
+
+            trigger.Name = generatedName;
+        }
+
+        return hasRandom || result.TriggerScripts.Count > 0 ? result : null;
+    }
+
+    private void Load(SimulatedPointScriptConfig script)
+    {
+        var random = script.RandomChange;
+        RandomEnabled = random?.Enabled == true;
+        RandomModeIndex = random?.Mode == SimulatorRandomChangeMode.Values ? 1 : 0;
+        RandomGivenValuesText = random?.GivenValuesText ?? "0";
+        RandomIntervalText = random?.IntervalMilliseconds.ToString() ?? "1000";
+        RandomMinText = random?.MinValueText ?? "0";
+        RandomMaxText = random?.MaxValueText ?? "100";
+        RandomTrueProbabilityText = random?.TrueProbabilityPercent.ToString() ?? "50";
+        foreach (var triggerConfig in script.TriggerScripts)
+        {
+            PointScriptTriggerEditorViewModel? trigger = null;
+            trigger = new PointScriptTriggerEditorViewModel(
+                TargetOptions,
+                _row.DataType,
+                () =>
+                {
+                    var index = TriggerScripts.IndexOf(trigger!);
+                    if (index >= 0)
+                    {
+                        TriggerScripts.RemoveAt(index);
+                        OnPropertyChanged(nameof(HasTriggerScripts));
+                    }
+                },
+                triggerConfig);
+            TriggerScripts.Add(trigger);
+        }
+
+        OnPropertyChanged(nameof(HasTriggerScripts));
+    }
+
+    private static bool TryParseInt(string? text, int min, int max, out int value)
+        => int.TryParse(text?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out value)
+           && value >= min
+           && value <= max;
+
+    private static bool TryParseTypedValues(string? text, RegisterDataType type, out List<decimal> values)
+    {
+        values = [];
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        foreach (var item in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!TryParseTyped(item, type, out var value))
+            {
+                values = [];
+                return false;
+            }
+
+            values.Add(value);
+        }
+
+        return values.Count > 0;
+    }
+
+    private static bool TryParseTyped(string? text, RegisterDataType type, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text) || SimulatorTypedValue.Encode(text, RegisterWordOrder.ABCD, type) is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            value = type switch
+            {
+                RegisterDataType.Int16 => short.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt16 => ushort.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.Int32 => int.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt32 => uint.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.Int64 => long.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt64 => ulong.Parse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                _ => decimal.Parse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture),
+            };
+            return true;
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    #endregion
+}
+
+/// <summary>触发式同步流程草稿：条件与顺序步骤列表</summary>
+public sealed partial class PointScriptTriggerEditorViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly RegisterDataType _sourceType;
+    private readonly ObservableCollection<SimulatorWritePointViewModel> _targetOptions;
+
+    public PointScriptTriggerEditorViewModel(
+        ObservableCollection<SimulatorWritePointViewModel> targetOptions,
+        RegisterDataType sourceType,
+        Action remove,
+        SimulatedPointTriggerScriptConfig? config = null)
+    {
+        _targetOptions = targetOptions;
+        _sourceType = sourceType;
+        RemoveCommand = new RelayCommand(() => remove());
+        if (config is null)
+        {
+            AddWriteStep();
+        }
+        else
+        {
+            Load(config);
+        }
+    }
+
+    /// <summary>删除当前触发流程</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    #endregion
+
+    #region 流程属性
+
+    /// <summary>目标点位选项（仅同一虚拟 PLC）</summary>
+    public ObservableCollection<SimulatorWritePointViewModel> TargetOptions => _targetOptions;
+
+    /// <summary>顺序步骤草稿集合</summary>
+    public ObservableCollection<PointScriptStepEditorViewModel> Steps { get; } = [];
+
+    /// <summary>是否有步骤</summary>
+    public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>流程名称输入</summary>
+    [ObservableProperty]
+    public partial string NameText { get; set; } = string.Empty;
+
+    /// <summary>是否启用流程</summary>
+    [ObservableProperty]
+    public partial bool IsEnabled { get; set; } = true;
+
+    /// <summary>比较符下拉选项</summary>
+    public IReadOnlyList<string> OperatorOptions { get; } =
+    [
+        Strings.Get("Sim_ConditionEqual"),
+        Strings.Get("Sim_ConditionNotEqual"),
+        Strings.Get("Sim_ConditionGreaterThan"),
+        Strings.Get("Sim_ConditionGreaterThanOrEqual"),
+        Strings.Get("Sim_ConditionLessThan"),
+        Strings.Get("Sim_ConditionLessThanOrEqual"),
+    ];
+
+    /// <summary>比较符下拉索引</summary>
+    [ObservableProperty]
+    public partial int ConditionOperatorIndex { get; set; }
+
+    /// <summary>条件值文本</summary>
+    [ObservableProperty]
+    public partial string ConditionValueText { get; set; } = "0";
+
+    #endregion
+
+    #region 步骤命令与草稿转换
+
+    /// <summary>添加写入步骤</summary>
+    [RelayCommand]
+    private void AddWriteStep()
+    {
+        var step = CreateStep();
+        step.StepTypeIndex = 0;
+        Steps.Add(step);
+        OnPropertyChanged(nameof(HasSteps));
+    }
+
+    /// <summary>添加延迟步骤</summary>
+    [RelayCommand]
+    private void AddDelayStep()
+    {
+        var step = CreateStep();
+        step.StepTypeIndex = 1;
+        step.DelayText = "1000";
+        Steps.Add(step);
+        OnPropertyChanged(nameof(HasSteps));
+    }
+
+    /// <summary>移动顺序步骤</summary>
+    internal void MoveStep(PointScriptStepEditorViewModel step, int offset)
+    {
+        var index = Steps.IndexOf(step);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= Steps.Count)
+        {
+            return;
+        }
+
+        Steps.Move(index, target);
+    }
+
+    /// <summary>转换为持久化触发流程</summary>
+    internal SimulatedPointTriggerScriptConfig Build(RegisterDataType sourceType, out string error)
+    {
+        error = string.Empty;
+        if (!TryParseCondition(sourceType, out var conditionValue))
+        {
+            error = Strings.Get("Sim_PointScriptConditionInvalid");
+            return new();
+        }
+
+        var result = new SimulatedPointTriggerScriptConfig
+        {
+            Name = NameText.Trim(),
+            Enabled = IsEnabled,
+            Operator = (SimulatorComparisonOperator)ConditionOperatorIndex,
+            ValueText = ConditionValueText.Trim(),
+        };
+        foreach (var step in Steps)
+        {
+            var savedStep = step.Build(sourceType, out var stepError);
+            if (!string.IsNullOrEmpty(stepError))
+            {
+                error = stepError;
+                return new();
+            }
+
+            result.Steps.Add(savedStep);
+        }
+
+        if (result.Steps.Count == 0 || result.Steps.All(step => step.StepType != SimulatorPointStepType.Write))
+        {
+            error = Strings.Get("Sim_PointScriptNoWrite");
+        }
+
+        return result;
+    }
+
+    private PointScriptStepEditorViewModel CreateStep()
+    {
+        PointScriptStepEditorViewModel? step = null;
+        step = new PointScriptStepEditorViewModel(
+            _targetOptions,
+            offset => MoveStep(step!, offset),
+            () =>
+            {
+                var index = Steps.IndexOf(step!);
+                if (index >= 0)
+                {
+                    Steps.RemoveAt(index);
+                    OnPropertyChanged(nameof(HasSteps));
+                }
+            })
+        {
+            SelectedTarget = _targetOptions.FirstOrDefault(),
+        };
+        return step;
+    }
+
+    private bool TryParseCondition(RegisterDataType sourceType, out decimal value)
+    {
+        value = 0m;
+        var text = ConditionValueText.Trim();
+        if (sourceType == RegisterDataType.Bool)
+        {
+            return text.ToLowerInvariant() is "0" or "1" or "true" or "false";
+        }
+
+        if (string.IsNullOrWhiteSpace(text) || SimulatorTypedValue.Encode(text, RegisterWordOrder.ABCD, sourceType) is null)
+        {
+            return false;
+        }
+
+        return decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
+    }
+
+    private void Load(SimulatedPointTriggerScriptConfig config)
+    {
+        NameText = config.Name;
+        IsEnabled = config.Enabled;
+        ConditionOperatorIndex = (int)config.Operator;
+        ConditionValueText = config.ValueText;
+        foreach (var stepConfig in config.Steps)
+        {
+            PointScriptStepEditorViewModel? step = null;
+            step = new PointScriptStepEditorViewModel(
+                _targetOptions,
+                offset => MoveStep(step!, offset),
+                () =>
+                {
+                    var index = Steps.IndexOf(step!);
+                    if (index >= 0)
+                    {
+                        Steps.RemoveAt(index);
+                        OnPropertyChanged(nameof(HasSteps));
+                    }
+                },
+                stepConfig);
+            Steps.Add(step);
+        }
+
+        OnPropertyChanged(nameof(HasSteps));
+    }
+
+    #endregion
+}
+
+/// <summary>触发流程步骤草稿：写入点位或延迟毫秒</summary>
+public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly ObservableCollection<SimulatorWritePointViewModel> _targetOptions;
+
+    public PointScriptStepEditorViewModel(
+        ObservableCollection<SimulatorWritePointViewModel> targetOptions,
+        Action<int> move,
+        Action remove,
+        SimulatedPointStepConfig? config = null)
+    {
+        _targetOptions = targetOptions;
+        MoveUpCommand = new RelayCommand(() => move(-1));
+        MoveDownCommand = new RelayCommand(() => move(1));
+        RemoveCommand = new RelayCommand(() => remove());
+        if (config is null)
+        {
+            return;
+        }
+
+        StepTypeIndex = config.StepType == SimulatorPointStepType.Delay ? 1 : 0;
+        ValueExpression = config.ValueExpression;
+        DelayText = config.DelayMilliseconds.ToString();
+        SelectedTarget = _targetOptions.FirstOrDefault(option =>
+            option.Row.SlaveId == config.TargetUnitId
+            && option.Row.FunctionCode == config.TargetFunctionCode
+            && option.Row.DataType == config.TargetDataType
+            && option.Row.Address == config.TargetAddress);
+    }
+
+    /// <summary>上移当前步骤</summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>下移当前步骤</summary>
+    public RelayCommand MoveDownCommand { get; }
+
+    /// <summary>删除当前步骤</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    #endregion
+
+    #region 步骤属性
+
+    /// <summary>目标点位选项（仅同一虚拟 PLC）</summary>
+    public ObservableCollection<SimulatorWritePointViewModel> TargetOptions => _targetOptions;
+
+    /// <summary>步骤类型下拉选项</summary>
+    public IReadOnlyList<string> StepTypeOptions { get; } =
+    [
+        Strings.Get("Sim_StepWrite"),
+        Strings.Get("Sim_StepDelay"),
+    ];
+
+    /// <summary>步骤类型下拉索引（0 写入，1 延迟）</summary>
+    [ObservableProperty]
+    public partial int StepTypeIndex { get; set; }
+
+    /// <summary>目标点位</summary>
+    [ObservableProperty]
+    public partial SimulatorWritePointViewModel? SelectedTarget { get; set; }
+
+    /// <summary>目标值表达式</summary>
+    [ObservableProperty]
+    public partial string ValueExpression { get; set; } = "0";
+
+    /// <summary>延迟毫秒文本</summary>
+    [ObservableProperty]
+    public partial string DelayText { get; set; } = "1000";
+
+    /// <summary>是否为写入步骤</summary>
+    public bool IsWrite => StepTypeIndex == 0;
+
+    /// <summary>是否为延迟步骤</summary>
+    public bool IsDelay => StepTypeIndex == 1;
+
+    /// <summary>目标是否为 Bool 点位</summary>
+    public bool IsBoolTarget => SelectedTarget?.Row.IsBit == true;
+
+    partial void OnStepTypeIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsWrite));
+        OnPropertyChanged(nameof(IsDelay));
+    }
+
+    partial void OnSelectedTargetChanged(SimulatorWritePointViewModel? value)
+        => OnPropertyChanged(nameof(IsBoolTarget));
+
+    #endregion
+
+    #region 草稿转换
+
+    /// <summary>转换为持久化步骤配置</summary>
+    internal SimulatedPointStepConfig Build(RegisterDataType sourceType, out string error)
+    {
+        error = string.Empty;
+        if (StepTypeIndex == 1)
+        {
+            if (!int.TryParse(DelayText.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var delay)
+                || delay is < 1 or > 3600000)
+            {
+                error = Strings.Get("Sim_PointScriptDelayInvalid");
+                return new();
+            }
+
+            return new SimulatedPointStepConfig
+            {
+                StepType = SimulatorPointStepType.Delay,
+                DelayMilliseconds = delay,
+            };
+        }
+
+        var target = SelectedTarget;
+        if (target is null)
+        {
+            error = Strings.Get("Sim_PointScriptTargetRequired");
+            return new();
+        }
+
+        var expression = ValueExpression.Trim();
+        if (target.Row.IsBit)
+        {
+            if (expression.ToLowerInvariant() is not ("0" or "1" or "true" or "false"))
+            {
+                error = Strings.Get("Sim_PointScriptBoolActionInvalid");
+                return new();
+            }
+        }
+        else if (!SimulatorValueExpression.TryParse(expression, out _, out var parseError))
+        {
+            error = parseError;
+            return new();
+        }
+
+        return new SimulatedPointStepConfig
+        {
+            StepType = SimulatorPointStepType.Write,
+            TargetUnitId = target.Row.SlaveId,
+            TargetFunctionCode = target.Row.FunctionCode,
+            TargetDataType = target.Row.DataType,
+            TargetAddress = target.Row.Address,
+            ValueExpression = expression,
+        };
+    }
+
+    #endregion
+}
+
+#endregion
 /// <summary>一键写入脚本：可跨虚拟 PLC 按步骤顺序写入多个点位</summary>
 public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
 {
@@ -354,6 +1092,14 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     private readonly SimulatedServerConfig _config;
     private readonly SimulatedPlcServer _server;
     private readonly Dictionary<(byte Unit, ModbusFunctionCode Area, RegisterDataType Type, int Address), SimulatorRegisterRow> _rowIndex = [];
+    private readonly SimulatorPointScriptRuntimeBridge _scriptRuntime;
+    private readonly Dictionary<SimulatorPointKey, decimal> _pointValues = [];
+    private readonly object _scriptSaveSync = new();
+    private SimulatorPointScriptEngine? _scriptEngine;
+    private System.Threading.Timer? _scriptTimer;
+    private System.Threading.Timer? _runtimeSaveTimer;
+    private bool _runtimeSaveDirty;
+    private long _lastRuntimeSaveAt;
 
     public VirtualPlcViewModel(PlcSimulatorViewModel page, SimulatedServerConfig config)
     {
@@ -369,7 +1115,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             EnsureStorage(unitId);
         }
 
+        _scriptRuntime = new SimulatorPointScriptRuntimeBridge(this);
         RebuildRows();
+        RefreshPointValueCache();
         StatusText = Strings.Get("Sim_Stopped");
     }
 
@@ -400,9 +1148,16 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial VirtualPlcStatus StatusKind { get; set; } = VirtualPlcStatus.Stopped;
 
+    /// <summary>脚本当前时间（应用默认取本机时间；测试可固定时间保证延迟确定性）</summary>
+    public DateTimeOffset ScriptNow { get; set; } = DateTimeOffset.Now;
+
     /// <summary>状态文本</summary>
     [ObservableProperty]
     public partial string StatusText { get; set; }
+
+    /// <summary>点位脚本运行状态或错误提示</summary>
+    [ObservableProperty]
+    public partial string? ScriptStatusText { get; set; }
 
     /// <summary>是否展开数据表格（收起后仅显示分组头）</summary>
     [ObservableProperty]
@@ -465,6 +1220,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             }
 
             ApplyPersistedValues();
+            StartPointScripts();
         }
         catch (Exception ex)
         {
@@ -654,6 +1410,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         RebuildRows();
+        RemovePointValueCache(point);
+        RebuildScriptEngine();
         _page.RefreshWritePointOptions();
         _page.RaiseProjectChanged();
     }
@@ -667,7 +1425,10 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>位区行编辑写回（从站级稀疏存储 + 运行缓冲）</summary>
     internal void ApplyBitValue(SimulatorRegisterRow row, bool value)
     {
+        var oldValue = TryGetPointValue(row, out var previous) ? previous : 0m;
         WriteBitValue(row, value);
+        UpdatePointValueCache(row);
+        NotifyScriptValueChanged(row, oldValue);
         _page.RaiseProjectChanged();
     }
 
@@ -716,6 +1477,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// </summary>
     internal void ApplyTypedValue(SimulatorRegisterRow row, string text)
     {
+        var oldValue = TryGetPointValue(row, out var previous) ? previous : 0m;
         var words = SimulatorTypedValue.Encode(text, _config.WordOrder, row.DataType);
         if (words is null)
         {
@@ -725,6 +1487,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         WriteTypedValue(row, words);
+        UpdatePointValueCache(row);
+        NotifyScriptValueChanged(row, oldValue);
         _page.RaiseProjectChanged();
     }
 
@@ -833,6 +1597,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         RefreshRowsForArea(unitId, area);
+        NotifyExternalPointChanges(unitId, area);
         _page.RaiseProjectChanged();
     }
 
@@ -910,6 +1675,361 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     #endregion
 
+    #region 点位脚本运行
+
+    /// <summary>启动随机变化与延迟动作节拍</summary>
+    private void StartPointScripts()
+    {
+        ScriptStatusText = null;
+        ScriptNow = DateTimeOffset.Now;
+        RefreshPointValueCache();
+        RebuildScriptEngine();
+        _scriptEngine?.Start(DateTimeOffset.Now);
+        if (_scriptTimer is null)
+        {
+            _scriptTimer = new System.Threading.Timer(
+                _ => Dispatcher.UIThread.Post(() => TickPointScripts()),
+                null,
+                TimeSpan.FromMilliseconds(50),
+                TimeSpan.FromMilliseconds(50));
+        }
+        else
+        {
+            _scriptTimer.Change(TimeSpan.Zero, TimeSpan.FromMilliseconds(50));
+        }
+    }
+
+    /// <summary>停止脚本运行时并取消待执行动作</summary>
+    private void StopPointScripts()
+    {
+        _scriptTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _scriptEngine?.Stop();
+        lock (_scriptSaveSync)
+        {
+            if (_runtimeSaveDirty)
+            {
+                _runtimeSaveDirty = false;
+                _page.RaiseProjectChanged();
+            }
+        }
+    }
+
+    /// <summary>点位脚本配置或点位集合变化后立即重建运行时</summary>
+    public void RefreshPointScripts()
+    {
+        RefreshPointValueCache();
+        RebuildScriptEngine();
+        ScriptNow = DateTimeOffset.Now;
+        if (IsRunning)
+        {
+            _scriptEngine?.Start(ScriptNow);
+        }
+    }
+
+    /// <summary>处理脚本到期动作；测试可直接传入时间</summary>
+    public void TickPointScripts(DateTimeOffset? now = null)
+    {
+        ScriptNow = now ?? DateTimeOffset.Now;
+        _scriptEngine?.Tick(now ?? DateTimeOffset.Now);
+    }
+
+    /// <summary>按当前点位配置重建脚本引擎；规则编辑、点位增删后立即生效</summary>
+    private void RebuildScriptEngine()
+    {
+        var definitions = _config.Points
+            .Where(point => point.Script is not null)
+            .Select(point => new SimulatedPointScriptDefinition(GetPointKey(point), point.Script!) { Name = point.Name });
+        var engine = new SimulatorPointScriptEngine(_scriptRuntime, definitions);
+        engine.ScriptValueChanged += OnScriptValueChanged;
+        _scriptEngine = engine;
+    }
+
+    /// <summary>脚本写入目标变化后继续触发目标点位自身规则</summary>
+    private void OnScriptValueChanged(SimulatorPointKey key, decimal oldValue, decimal newValue, int depth)
+    {
+        _pointValues[key] = newValue;
+        _scriptEngine?.HandleValueChanged(key, oldValue, newValue, ScriptNow, depth);
+    }
+
+    /// <summary>人工或一键脚本写入后触发源点位规则</summary>
+    private void NotifyScriptValueChanged(SimulatorRegisterRow row, decimal oldValue, int depth = 0)
+    {
+        var key = GetPointKey(row);
+        if (!TryGetPointValue(row, out var newValue) || oldValue == newValue)
+        {
+            return;
+        }
+
+        _pointValues[key] = newValue;
+        _scriptEngine?.HandleValueChanged(key, oldValue, newValue, ScriptNow, depth);
+    }
+
+    /// <summary>主站写入原始区后，比较受影响点位缓存并触发规则</summary>
+    private void NotifyExternalPointChanges(byte unitId, ModbusFunctionCode area)
+    {
+        foreach (var kv in _rowIndex)
+        {
+            if (kv.Key.Unit != unitId || kv.Key.Area != area)
+            {
+                continue;
+            }
+
+            var row = kv.Value;
+            var key = GetPointKey(row);
+            var oldValue = _pointValues.TryGetValue(key, out var cached) ? cached : 0m;
+            if (TryGetPointValue(row, out var newValue) && oldValue != newValue)
+            {
+                _pointValues[key] = newValue;
+                _scriptEngine?.HandleValueChanged(key, oldValue, newValue, ScriptNow, 0);
+            }
+        }
+    }
+
+    /// <summary>初始化点位值缓存，主站写入变化比较依赖该缓存</summary>
+    private void RefreshPointValueCache()
+    {
+        _pointValues.Clear();
+        foreach (var row in Rows)
+        {
+            _pointValues[GetPointKey(row)] = TryGetPointValue(row, out var value) ? value : 0m;
+        }
+    }
+
+    private void UpdatePointValueCache(SimulatorRegisterRow row)
+    {
+        if (TryGetPointValue(row, out var value))
+        {
+            _pointValues[GetPointKey(row)] = value;
+        }
+    }
+
+    private void RemovePointValueCache(SimulatedPointConfig point)
+        => _pointValues.Remove(GetPointKey(point.UnitId, point.FunctionCode, point.DataType, point.Address));
+
+    /// <summary>一键脚本写入位区并立即触发目标点位的规则</summary>
+    internal void ApplyScriptValue(SimulatorRegisterRow row, bool value)
+    {
+        var oldValue = TryGetPointValue(row, out var previous) ? previous : 0m;
+        WriteBitValue(row, value);
+        UpdatePointValueCache(row);
+        NotifyScriptValueChanged(row, oldValue);
+    }
+
+    /// <summary>一键脚本写入寄存器并立即触发目标点位的规则</summary>
+    internal void ApplyScriptValue(SimulatorRegisterRow row, ushort[] words)
+    {
+        var oldValue = TryGetPointValue(row, out var previous) ? previous : 0m;
+        WriteTypedValue(row, words);
+        UpdatePointValueCache(row);
+        NotifyScriptValueChanged(row, oldValue);
+    }
+
+    private static SimulatorPointKey GetPointKey(
+        byte unitId,
+        ModbusFunctionCode functionCode,
+        RegisterDataType dataType,
+        ushort address)
+        => new(unitId, functionCode, dataType, address);
+
+    private static SimulatorPointKey GetPointKey(SimulatedPointConfig point)
+        => GetPointKey(point.UnitId, point.FunctionCode, point.DataType, point.Address);
+
+    private static SimulatorPointKey GetPointKey(SimulatorRegisterRow row)
+        => GetPointKey(row.SlaveId, row.FunctionCode, row.DataType, row.Address);
+
+    /// <summary>读取点位类型化数值；Bool 映射为 0/1</summary>
+    private bool TryGetPointValue(SimulatorRegisterRow row, out decimal value)
+    {
+        value = 0m;
+        if (row.IsBit)
+        {
+            value = ReadBit(row) ? 1m : 0m;
+            return true;
+        }
+
+        return TryParseTypedNumber(DecodeRowText(row), row.DataType, out value);
+    }
+
+    /// <summary>校验 decimal 值能否按点位类型写入</summary>
+    private bool TryEncodePointValue(SimulatorRegisterRow row, decimal value)
+    {
+        if (row.IsBit)
+        {
+            return value is 0m or 1m;
+        }
+
+        return SimulatorTypedValue.Encode(value, _config.WordOrder, row.DataType) is not null;
+    }
+
+    /// <summary>写入 decimal 值；目标点位存在且值合法才写入</summary>
+    private bool TryWritePointValue(SimulatorPointKey key, decimal value)
+    {
+        var row = FindRegisterRow(key.Unit, key.FunctionCode, key.DataType, key.Address);
+        if (row is null || !TryEncodePointValue(row, value))
+        {
+            return false;
+        }
+
+        if (row.IsBit)
+        {
+            WriteBitValue(row, value == 1m);
+        }
+        else
+        {
+            WriteTypedValue(row, SimulatorTypedValue.Encode(value, _config.WordOrder, row.DataType)!);
+        }
+
+        UpdatePointValueCache(row);
+        return true;
+    }
+
+    /// <summary>脚本值变化按 1 秒节流保存，避免高频随机变化反复写工程文件</summary>
+    private void RaiseScriptChanged()
+    {
+        lock (_scriptSaveSync)
+        {
+            var elapsed = Environment.TickCount64 - _lastRuntimeSaveAt;
+            if (elapsed >= 1000)
+            {
+                _runtimeSaveDirty = false;
+                _lastRuntimeSaveAt = Environment.TickCount64;
+                _page.RaiseProjectChanged();
+                return;
+            }
+
+            _runtimeSaveDirty = true;
+            var delay = (int)Math.Max(1, 1000 - elapsed);
+            if (_runtimeSaveTimer is not null)
+            {
+                _runtimeSaveTimer.Change(TimeSpan.FromMilliseconds(delay), Timeout.InfiniteTimeSpan);
+                return;
+            }
+
+            _runtimeSaveTimer = new System.Threading.Timer(
+                _ =>
+                {
+                    bool save;
+                    lock (_scriptSaveSync)
+                    {
+                        save = _runtimeSaveDirty;
+                        if (save)
+                        {
+                            _runtimeSaveDirty = false;
+                            _lastRuntimeSaveAt = Environment.TickCount64;
+                        }
+                    }
+
+                    if (save)
+                    {
+                        Dispatcher.UIThread.Post(_page.RaiseProjectChanged);
+                    }
+                },
+                null,
+                TimeSpan.FromMilliseconds(delay),
+                Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private static bool TryParseTypedNumber(string? text, RegisterDataType type, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (type == RegisterDataType.Bool)
+            {
+                switch (text.Trim().ToLowerInvariant())
+                {
+                    case "0":
+                    case "false":
+                        value = 0m;
+                        return true;
+                    case "1":
+                    case "true":
+                        value = 1m;
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+
+            value = type switch
+            {
+                RegisterDataType.Int16 => short.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt16 => ushort.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.Int32 => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt32 => uint.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.Int64 => long.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                RegisterDataType.UInt64 => ulong.Parse(text, System.Globalization.CultureInfo.InvariantCulture),
+                _ => decimal.Parse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture),
+            };
+            return true;
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private sealed class SimulatorPointScriptRuntimeBridge(VirtualPlcViewModel owner) : ISimulatorPointScriptRuntime
+    {
+        public bool IsRunning => owner.IsRunning;
+
+        public bool TryGetPoint(SimulatorPointKey key, out SimulatorScriptPointSnapshot point)
+        {
+            point = new SimulatorScriptPointSnapshot(key, 0m);
+            var row = owner.FindRegisterRow(key.Unit, key.FunctionCode, key.DataType, key.Address);
+            if (row is null || !owner.TryGetPointValue(row, out var value))
+            {
+                return false;
+            }
+
+            point = new SimulatorScriptPointSnapshot(key, value);
+            return true;
+        }
+
+        public bool CanWritePoint(SimulatorPointKey key, decimal value)
+        {
+            var row = owner.FindRegisterRow(key.Unit, key.FunctionCode, key.DataType, key.Address);
+            return row is not null && owner.TryEncodePointValue(row, value);
+        }
+
+        public bool TryWritePoint(SimulatorPointKey key, decimal value, out decimal oldValue, out decimal newValue)
+        {
+            oldValue = 0m;
+            newValue = 0m;
+            var row = owner.FindRegisterRow(key.Unit, key.FunctionCode, key.DataType, key.Address);
+            if (row is null
+                || !owner.TryEncodePointValue(row, value)
+                || !owner.TryGetPointValue(row, out oldValue))
+            {
+                return false;
+            }
+
+            if (!owner.TryWritePointValue(key, value) || !owner.TryGetPointValue(row, out newValue))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        public void ReportFailure(string message)
+        {
+            if (!string.Equals(owner.ScriptStatusText, message, StringComparison.Ordinal))
+            {
+                owner.ScriptStatusText = message;
+            }
+        }
+
+        public void RaiseChanged() => owner.RaiseScriptChanged();
+    }
+
+    #endregion
     #region 展示重建
 
     private void RebuildRows()
@@ -942,7 +2062,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                 : point.FunctionCode == ModbusFunctionCode.ReadCoils
                     ? slave.CoilValues.TryGetValue(point.Address, out var v) && v
                     : slave.DiscreteInputValues.TryGetValue(point.Address, out var v2) && v2;
-            return new SimulatorRegisterRow(
+            SimulatorRegisterRow? row = null;
+            row = new SimulatorRegisterRow(
                 this,
                 slave.UnitId,
                 point.FunctionCode,
@@ -951,7 +2072,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
                 point.Name,
                 boolValue,
                 boolValue ? "1" : "0",
-                () => RemovePoint(point));
+                () => RemovePoint(point),
+                () => _page.OpenPointScriptCommand.Execute(row!));
+            return row!;
         }
 
         var words = new ushort[RegisterDataTypeInfo.RegisterCount(point.DataType)];
@@ -968,7 +2091,8 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
         }
 
         var text = SimulatorTypedValue.Decode(words, _config.WordOrder, point.DataType);
-        return new SimulatorRegisterRow(
+        SimulatorRegisterRow? createdRow = null;
+        createdRow = new SimulatorRegisterRow(
             this,
             slave.UnitId,
             point.FunctionCode,
@@ -977,7 +2101,9 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
             point.Name,
             false,
             text,
-            () => RemovePoint(point));
+            () => RemovePoint(point),
+            () => _page.OpenPointScriptCommand.Execute(createdRow!));
+        return createdRow!;
     }
 
     #endregion
@@ -988,6 +2114,7 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        StopPointScripts();
         _server.DataChanged -= OnDataChanged;
         _server.Dispose();
     }
@@ -1708,11 +2835,11 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             {
                 if (item.Point.Row.IsBit)
                 {
-                    item.Point.Plc.WriteBitValue(item.Point.Row, item.BoolValue);
+                    item.Point.Plc.ApplyScriptValue(item.Point.Row, item.BoolValue);
                 }
                 else
                 {
-                    item.Point.Plc.WriteTypedValue(item.Point.Row, item.Words);
+                    item.Point.Plc.ApplyScriptValue(item.Point.Row, item.Words);
                 }
             }
         }
@@ -1822,6 +2949,63 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             Servers = Plcs.Select(p => p.ExportConfig()).ToList(),
             WriteScripts = WriteScripts.Select(s => s.Config).ToList(),
         };
+
+    /// <summary>点位脚本弹框是否打开</summary>
+    [ObservableProperty]
+    public partial bool IsPointScriptDialogOpen { get; set; }
+
+    /// <summary>当前编辑的点位脚本草稿</summary>
+    [ObservableProperty]
+    public partial PointScriptEditorViewModel? SelectedScriptPoint { get; set; }
+
+    /// <summary>打开点位脚本弹框</summary>
+    [RelayCommand]
+    private void OpenPointScript(SimulatorRegisterRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        var plc = Plcs.FirstOrDefault(p => p.Rows.Contains(row));
+        if (plc is null)
+        {
+            return;
+        }
+
+        var point = plc.ExportConfig().Points.FirstOrDefault(p =>
+            p.UnitId == row.SlaveId
+            && p.FunctionCode == row.FunctionCode
+            && p.DataType == row.DataType
+            && p.Address == row.Address);
+        if (point is null)
+        {
+            return;
+        }
+
+        SelectedScriptPoint = new PointScriptEditorViewModel(
+            this,
+            plc,
+            row,
+            point,
+            () =>
+            {
+                IsPointScriptDialogOpen = false;
+                SelectedScriptPoint = null;
+            });
+        IsPointScriptDialogOpen = true;
+    }
+
+    /// <summary>保存点位脚本并立即重建运行时</summary>
+    public void ApplyPointScript(
+        VirtualPlcViewModel plc,
+        SimulatedPointConfig point,
+        SimulatedPointScriptConfig? script)
+    {
+        point.Script = script;
+        plc.RefreshPointScripts();
+        RaiseProjectChanged();
+    }
 
     /// <summary>通知外壳保存工程</summary>
     public void RaiseProjectChanged()
