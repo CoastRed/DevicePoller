@@ -9,7 +9,6 @@ using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Globalization;
 
 namespace DevicePoller.ViewModels;
@@ -687,58 +686,36 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
     }
 
     // 每周期逐点位读取：单点位失败不影响其他点位，结果统一调度回 UI 线程更新
-    private async Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(intervalMs));
-        while (await timer.WaitForNextTickAsync(cancellationToken))
-        {
-            var stopwatch = Stopwatch.StartNew();
-            var client = _client;
-            if (client is null)
+    private Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
+        => PollingLoopRunner.RunAsync(
+            intervalMs,
+            cancellationToken,
+            () => _client,
+            () =>
             {
-                continue;
-            }
-
-            // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
-            MonitorPointRow[] snapshot;
-            lock (_pointsGate)
-            {
-                snapshot = VisiblePoints.ToArray();
-            }
-
-            var updates = new List<(MonitorPointRow Row, string Value, bool IsFailed)>();
-            foreach (var point in snapshot)
-            {
-                try
+                // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
+                lock (_pointsGate)
                 {
-                    updates.Add((point, (await ReadPollPointAsync(client, point.SlaveId, point)).Value, false));
+                    return VisiblePoints.ToArray();
                 }
-                catch (Exception)
-                {
-                    // 单点位本轮读取失败时显示失败状态，不影响其他点位
-                    updates.Add((point, string.Empty, true));
-                }
-            }
-
-            var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
-            Dispatcher.UIThread.Post(() =>
+            },
+            (client, point) => ReadPollPointAsync(client, point.SlaveId, point),
+            (updates, timestamp, elapsed) =>
             {
-                foreach (var (row, value, isFailed) in updates)
+                foreach (var update in updates)
                 {
-                    if (isFailed)
+                    if (update.IsFailed)
                     {
-                        row.MarkReadFailed();
+                        update.Point.MarkReadFailed();
                     }
                     else
                     {
-                        row.Update(value);
+                        update.Point.Update(update.Result!.Value);
                     }
                 }
 
-                StatusText = Strings.Format("Poll_LastRun", timestamp, stopwatch.ElapsedMilliseconds);
+                StatusText = Strings.Format("Poll_LastRun", timestamp, elapsed);
             });
-        }
-    }
 
     // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, MonitorPointRow point)
