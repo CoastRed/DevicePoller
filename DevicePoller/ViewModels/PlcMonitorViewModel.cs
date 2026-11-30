@@ -7,6 +7,7 @@ using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
+using DevicePoller.Services;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -54,11 +55,9 @@ public sealed partial class MonitorPointRow : ViewModelBase
     /// <summary>所属连接名（作为首个标签展示，不可删除）</summary>
     public string OwnerConnectionName { get; }
 
-    /// <summary>点位名称（可为空）</summary>
-    public string Name { get; }
-
-    /// <summary>名称显示文本（未输入时保持为空）</summary>
-    public string NameDisplay => Name;
+    /// <summary>点位名称（行内可编辑，可为空）</summary>
+    [ObservableProperty]
+    public partial string Name { get; set; }
 
     /// <summary>从站号（点位属性，添加时确定）</summary>
     public byte SlaveId { get; }
@@ -168,6 +167,10 @@ public sealed partial class MonitorPointRow : ViewModelBase
         Value = Strings.Get("Mon_ReadFailed");
         IsValueFailed = true;
     }
+
+    /// <summary>名称修改后请求保存工程（由所属分组注入）</summary>
+    partial void OnNameChanged(string value)
+        => SaveRequested?.Invoke();
 
     partial void OnTagsTextChanged(string value)
     {
@@ -409,31 +412,31 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
         }
     }
 
-    // 写入核心：监控中复用已有连接；未监控时用当前连接参数临时连接并在操作后关闭
-    private async Task WritePointCoreAsync(MonitorPointRow row, bool? coilState, ushort? fixedRegisterValue = null)
+    // 写入核心：监控中复用已有连接；未监控时用当前连接参数临时连接并在操作后关闭；返回是否写入成功
+    internal async Task<bool> WritePointCoreAsync(MonitorPointRow row, bool? coilState, ushort? fixedRegisterValue = null, string? valueTextOverride = null)
     {
         if (_client is not null && IsRunning)
         {
-            await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, _client);
-            return;
+            return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, _client, valueTextOverride);
         }
 
         var settings = _temporaryConnectionSettingsProvider?.Invoke();
         if (settings is null)
         {
             SetWriteStatus(row, Strings.Get("Mon_WriteNotConnected"));
-            return;
+            return false;
         }
 
         var temporaryClient = _factory.Create(settings);
         try
         {
             await temporaryClient.ConnectAsync();
-            await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, temporaryClient);
+            return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, temporaryClient, valueTextOverride);
         }
         catch (Exception ex)
         {
             SetWriteStatus(row, Strings.Format("Status_ConnectFailed", ex.Message));
+            return false;
         }
         finally
         {
@@ -450,18 +453,21 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
         }
     }
 
-    // 执行单点下发：coilState 非空走线圈写，固定寄存器值优先，否则按输入值走寄存器写
-    private async Task WritePointCoreWithClientAsync(
+    // 执行单点下发：coilState 非空走线圈写，固定寄存器值优先，其次脚本覆盖值，否则按行内输入走寄存器写
+    private async Task<bool> WritePointCoreWithClientAsync(
         MonitorPointRow row,
         bool? coilState,
         ushort? fixedRegisterValue,
-        IProtocolClient client)
+        IProtocolClient client,
+        string? valueTextOverride = null)
     {
         var writeValueText = coilState switch
         {
             true => "True",
             false => "False",
-            _ => fixedRegisterValue?.ToString(CultureInfo.InvariantCulture) ?? row.WriteValue.Trim(),
+            _ => fixedRegisterValue?.ToString(CultureInfo.InvariantCulture)
+                ?? valueTextOverride
+                ?? row.WriteValue.Trim(),
         };
 
         try
@@ -475,7 +481,7 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
                 if (!RegisterPanelParse.TryParseValues(writeValueText, row.DataType, out var values) || values.Length != 1)
                 {
                     SetWriteStatus(row, Strings.Format("Status_WriteValueInvalid", writeValueText));
-                    return;
+                    return false;
                 }
 
                 writeValueText = Convert.ToString(values.GetValue(0), CultureInfo.InvariantCulture) ?? writeValueText;
@@ -483,10 +489,12 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
             }
 
             SetWriteStatus(row, Strings.Format("Status_WriteValueSuccess", writeValueText));
+            return true;
         }
         catch (Exception ex)
         {
             SetWriteStatus(row, Strings.Format("Status_WriteValueFailed", writeValueText, ex.Message));
+            return false;
         }
     }
 
@@ -775,14 +783,16 @@ public partial class PlcMonitorViewModel : ViewModelBase
 
     private readonly IProtocolClientFactory _factory;
     private readonly PlcClientViewModel _client;
+    private readonly IDialogService _dialogService;
 
     /// <summary>监控点位发生变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project)
+    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project, IDialogService dialogService)
     {
         _factory = factory;
         _client = client;
+        _dialogService = dialogService;
 
         foreach (var groupConfig in project.MonitorGroups)
         {
@@ -801,6 +811,18 @@ public partial class PlcMonitorViewModel : ViewModelBase
         // 启动加载工程后立即重建标签候选与筛选（此时无变更事件）
         OnMonitorPointsChanged();
         RefreshRunState();
+
+        foreach (var scriptConfig in project.MonitorWriteScripts)
+        {
+            WriteScripts.Add(new MonitorWriteScriptViewModel(this, scriptConfig));
+        }
+
+        if (WriteScripts.Count > 0)
+        {
+            SelectedWriteScript = WriteScripts[0];
+        }
+
+        RefreshWritePointOptions();
     }
 
     #endregion
@@ -1169,8 +1191,8 @@ public partial class PlcMonitorViewModel : ViewModelBase
         };
     }
 
-    /// <summary>监控点位变更后通知外壳保存工程</summary>
-    private void OnGroupChanged()
+    /// <summary>监控点位或脚本变更后通知外壳保存工程</summary>
+    internal void OnGroupChanged()
         => ProjectChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>监控点位变更后清理点位已清空的分组（不再展示到筛选结果区），再刷新筛选</summary>
@@ -1290,4 +1312,508 @@ public partial class PlcMonitorViewModel : ViewModelBase
             .ToList();
 
     #endregion
+
+    #region 一键写入脚本
+
+    /// <summary>一键写入脚本集合（可跨连接）</summary>
+    public ObservableCollection<MonitorWriteScriptViewModel> WriteScripts { get; } = [];
+
+    /// <summary>可选点位集合（来自全部监控分组的可写点位，不受搜索过滤影响）</summary>
+    public ObservableCollection<MonitorWritePointViewModel> WritePointOptions { get; } = [];
+
+    /// <summary>当前编辑的脚本</summary>
+    [ObservableProperty]
+    public partial MonitorWriteScriptViewModel? SelectedWriteScript { get; set; }
+
+    /// <summary>当前选择的点位</summary>
+    [ObservableProperty]
+    public partial MonitorWritePointViewModel? SelectedWritePoint { get; set; }
+
+    /// <summary>新建脚本名称输入</summary>
+    [ObservableProperty]
+    public partial string NewWriteScriptName { get; set; } = string.Empty;
+
+    /// <summary>添加点位时同步输入的写入值；选择点位后先带出行内写入值</summary>
+    [ObservableProperty]
+    public partial string NewWriteStepValueText { get; set; } = string.Empty;
+
+    /// <summary>脚本操作状态提示</summary>
+    [ObservableProperty]
+    public partial string? WriteScriptStatusText { get; set; }
+
+    /// <summary>是否存在脚本</summary>
+    public bool HasWriteScripts => WriteScripts.Count > 0;
+
+    /// <summary>是否已选中脚本</summary>
+    public bool HasSelectedWriteScript => SelectedWriteScript is not null;
+
+    /// <summary>是否存在可选点位</summary>
+    public bool HasWritePoints => WritePointOptions.Count > 0;
+
+    /// <summary>写入值输入提示；线圈点位提示可接受的文本</summary>
+    public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsCoilWritable == true
+        ? Strings.Get("Mon_BoolValuePlaceholder")
+        : Strings.Get("Mon_WriteValuePlaceholder");
+
+    partial void OnSelectedWritePointChanged(MonitorWritePointViewModel? value)
+    {
+        NewWriteStepValueText = value?.Row.WriteValue ?? string.Empty;
+        OnPropertyChanged(nameof(NewWriteStepValuePlaceholder));
+    }
+
+    partial void OnSelectedWriteScriptChanged(MonitorWriteScriptViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasWriteScripts));
+        OnPropertyChanged(nameof(HasSelectedWriteScript));
+    }
+
+    /// <summary>新建脚本（名称非空且工程内唯一）</summary>
+    [RelayCommand]
+    private void AddWriteScript()
+    {
+        WriteScriptStatusText = null;
+        var name = NewWriteScriptName.Trim();
+        if (name.Length == 0)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_ScriptNameRequired");
+            return;
+        }
+
+        if (WriteScripts.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            WriteScriptStatusText = Strings.Get("Mon_ScriptNameExists");
+            return;
+        }
+
+        var script = new MonitorWriteScriptViewModel(this, new MonitorWriteScriptConfig { Name = name });
+        WriteScripts.Add(script);
+        SelectedWriteScript = script;
+        NewWriteScriptName = string.Empty;
+        OnPropertyChanged(nameof(HasWriteScripts));
+        WriteScriptStatusText = Strings.Get("Mon_ScriptAdded");
+        OnGroupChanged();
+    }
+
+    /// <summary>删除脚本（确认后保留其引用的连接与点位不变）</summary>
+    [RelayCommand]
+    private async Task RemoveWriteScriptAsync(MonitorWriteScriptViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        var confirmed = await _dialogService.ShowConfirmAsync(
+            Strings.Get("Mon_DeleteScriptTitle"),
+            Strings.Format("Mon_DeleteScriptMessage", script.Name));
+        if (!confirmed)
+        {
+            return;
+        }
+
+        WriteScripts.Remove(script);
+        if (SelectedWriteScript == script)
+        {
+            SelectedWriteScript = WriteScripts.FirstOrDefault();
+        }
+
+        OnPropertyChanged(nameof(HasWriteScripts));
+        WriteScriptStatusText = Strings.Get("Mon_ScriptRemoved");
+        OnGroupChanged();
+    }
+
+    /// <summary>向当前脚本添加选中的点位；添加前校验写入值合法性</summary>
+    [RelayCommand]
+    private void AddWriteStep()
+    {
+        WriteScriptStatusText = null;
+        if (SelectedWriteScript is null)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_NoScript");
+            return;
+        }
+
+        if (SelectedWritePoint is null)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_NoWritePoint");
+            return;
+        }
+
+        var point = SelectedWritePoint;
+        var valueText = NewWriteStepValueText.Trim();
+        var isValid = point.Row.IsCoilWritable
+            ? TryParseBoolText(valueText, out _)
+            : RegisterPanelParse.TryParseValues(valueText, point.Row.DataType, out var values) && values.Length == 1;
+        if (!isValid)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_ScriptNewValueInvalid");
+            return;
+        }
+
+        SelectedWriteScript.AddStep(new MonitorWriteStepConfig
+        {
+            ConnectionName = point.Group.ConnectionName,
+            SlaveId = point.Row.SlaveId,
+            FunctionCode = point.Row.FunctionCode,
+            DataType = point.Row.DataType,
+            Address = point.Row.Address,
+            ValueText = valueText,
+        });
+        OnGroupChanged();
+    }
+
+    /// <summary>刷新可选点位并同步脚本步骤的失效状态（打开脚本弹框与执行前调用）</summary>
+    public void RefreshWritePointOptions()
+    {
+        var selectedKey = SelectedWritePoint is null
+            ? default((string ConnectionName, byte SlaveId, ModbusFunctionCode FunctionCode, RegisterDataType DataType, ushort Address)?)
+            : GetMonitorPointKey(SelectedWritePoint);
+        WritePointOptions.Clear();
+        foreach (var group in Groups)
+        {
+            foreach (var row in group.Points.Where(p => p.IsCoilWritable || p.IsRegisterWritable))
+            {
+                WritePointOptions.Add(new MonitorWritePointViewModel(group, row));
+            }
+        }
+
+        SelectedWritePoint = WritePointOptions.FirstOrDefault(p => GetMonitorPointKey(p) == selectedKey)
+            ?? WritePointOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(HasWritePoints));
+
+        // 点位可能已被删除，同步各脚本步骤的失效展示
+        foreach (var script in WriteScripts)
+        {
+            foreach (var step in script.Steps)
+            {
+                step.Refresh(step.Sequence - 1);
+            }
+        }
+    }
+
+    /// <summary>执行脚本：先整体校验全部步骤，通过后按列表顺序写入；单步失败立即中止</summary>
+    internal async Task ExecuteWriteScriptAsync(MonitorWriteScriptViewModel? script)
+    {
+        WriteScriptStatusText = null;
+        if (script is null)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_NoScript");
+            return;
+        }
+
+        if (script.Steps.Count == 0)
+        {
+            WriteScriptStatusText = Strings.Get("Mon_ScriptNoSteps");
+            return;
+        }
+
+        RefreshWritePointOptions();
+
+        var prepared = new List<PreparedMonitorWriteStep>();
+        foreach (var step in script.Steps)
+        {
+            var point = FindMonitorPoint(step.Config);
+            var row = point?.Row;
+            if (point is null || row is null)
+            {
+                WriteScriptStatusText = Strings.Format("Mon_ScriptPointMissing", step.Sequence);
+                return;
+            }
+
+            if (row.IsCoilWritable)
+            {
+                if (!TryParseBoolText(step.ValueText, out var boolValue))
+                {
+                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", step.Sequence);
+                    return;
+                }
+
+                prepared.Add(new PreparedMonitorWriteStep(step.Sequence, point.Group, row, boolValue, null));
+            }
+            else
+            {
+                var valueText = step.ValueText.Trim();
+                if (!RegisterPanelParse.TryParseValues(valueText, row.DataType, out var values) || values.Length != 1)
+                {
+                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", step.Sequence);
+                    return;
+                }
+
+                prepared.Add(new PreparedMonitorWriteStep(step.Sequence, point.Group, row, null, valueText));
+            }
+        }
+
+        foreach (var item in prepared)
+        {
+            var success = await item.Group.WritePointCoreAsync(item.Row, item.CoilState, null, item.ValueText);
+            if (!success)
+            {
+                // 具体失败原因已由分组写入核心上移到分组头，这里提示中止位置
+                WriteScriptStatusText = Strings.Format("Mon_ScriptPartialFailed", script.Name, item.Sequence);
+                return;
+            }
+        }
+
+        WriteScriptStatusText = Strings.Format("Mon_ScriptExecuted", script.Name, prepared.Count);
+    }
+
+    /// <summary>按连接与点位坐标定位监控点位（供脚本步骤引用；只含可写点位）</summary>
+    internal MonitorWritePointViewModel? FindMonitorPoint(MonitorWriteStepConfig config)
+        => WritePointOptions.FirstOrDefault(p =>
+            string.Equals(p.Group.ConnectionName, config.ConnectionName, StringComparison.Ordinal)
+            && p.Row.SlaveId == config.SlaveId
+            && p.Row.FunctionCode == config.FunctionCode
+            && p.Row.DataType == config.DataType
+            && p.Row.Address == config.Address);
+
+    private static (string ConnectionName, byte SlaveId, ModbusFunctionCode FunctionCode, RegisterDataType DataType, ushort Address) GetMonitorPointKey(
+        MonitorWritePointViewModel point)
+        => (point.Group.ConnectionName, point.Row.SlaveId, point.Row.FunctionCode, point.Row.DataType, point.Row.Address);
+
+    private static bool TryParseBoolText(string text, out bool value)
+    {
+        switch (text.Trim().ToLowerInvariant())
+        {
+            case "0":
+            case "false":
+                value = false;
+                return true;
+            case "1":
+            case "true":
+                value = true;
+                return true;
+            default:
+                value = false;
+                return false;
+        }
+    }
+
+    private sealed record PreparedMonitorWriteStep(
+        int Sequence,
+        MonitorGroupViewModel Group,
+        MonitorPointRow Row,
+        bool? CoilState,
+        string? ValueText);
+
+    /// <summary>导出监控页一键写入脚本（供工程保存）</summary>
+    public List<MonitorWriteScriptConfig> ExportMonitorWriteScripts()
+        => WriteScripts.Select(s => s.Config).ToList();
+
+    #endregion
+}
+
+/// <summary>一键写入脚本：可跨连接按步骤顺序写入多个监控点位</summary>
+public sealed partial class MonitorWriteScriptViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly PlcMonitorViewModel _page;
+
+    internal MonitorWriteScriptViewModel(PlcMonitorViewModel page, MonitorWriteScriptConfig config)
+    {
+        _page = page;
+        Config = config;
+        Name = config.Name;
+        ExecuteCommand = new AsyncRelayCommand(() => _page.ExecuteWriteScriptAsync(this));
+        foreach (var step in config.Steps)
+        {
+            Steps.Add(new MonitorWriteStepViewModel(this, step));
+        }
+        RefreshSteps();
+    }
+
+    #endregion
+
+    #region 脚本属性
+
+    internal MonitorWriteScriptConfig Config { get; }
+
+    /// <summary>脚本名称</summary>
+    [ObservableProperty]
+    public partial string Name { get; set; }
+
+    /// <summary>写入步骤；列表顺序即执行顺序</summary>
+    public ObservableCollection<MonitorWriteStepViewModel> Steps { get; } = [];
+
+    /// <summary>执行脚本命令</summary>
+    public IAsyncRelayCommand ExecuteCommand { get; }
+
+    /// <summary>步骤数量展示</summary>
+    public string StepCountDisplay => Strings.Format("Mon_ScriptStepCount", Steps.Count);
+
+    /// <summary>是否已有写入步骤（供空状态展示）</summary>
+    public bool HasSteps => Steps.Count > 0;
+
+    partial void OnNameChanged(string value) => Config.Name = value;
+
+    #endregion
+
+    #region 步骤管理
+
+    internal void AddStep(MonitorWriteStepConfig config)
+    {
+        Config.Steps.Add(config);
+        Steps.Add(new MonitorWriteStepViewModel(this, config));
+        RefreshSteps();
+    }
+
+    internal void MoveStep(MonitorWriteStepViewModel step, int offset)
+    {
+        var index = Steps.IndexOf(step);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= Steps.Count)
+        {
+            return;
+        }
+
+        Steps.Move(index, target);
+        var configIndex = Config.Steps.IndexOf(step.Config);
+        if (configIndex >= 0)
+        {
+            Config.Steps.RemoveAt(configIndex);
+            Config.Steps.Insert(target, step.Config);
+        }
+
+        RefreshSteps();
+        _page.OnGroupChanged();
+    }
+
+    internal void RemoveStep(MonitorWriteStepViewModel step)
+    {
+        if (Steps.Remove(step))
+        {
+            Config.Steps.Remove(step.Config);
+            RefreshSteps();
+            _page.OnGroupChanged();
+        }
+    }
+
+    internal void RefreshSteps()
+    {
+        for (var i = 0; i < Steps.Count; i++)
+        {
+            Steps[i].Refresh(i);
+        }
+        OnPropertyChanged(nameof(StepCountDisplay));
+        OnPropertyChanged(nameof(HasSteps));
+    }
+
+    internal MonitorWritePointViewModel? FindPoint(MonitorWriteStepConfig config)
+        => _page.FindMonitorPoint(config);
+
+    #endregion
+}
+
+/// <summary>一键写入步骤：展示并编辑一个监控点位的写入值</summary>
+public sealed partial class MonitorWriteStepViewModel : ViewModelBase
+{
+    #region 字段与构造
+
+    private readonly MonitorWriteScriptViewModel _owner;
+
+    internal MonitorWriteStepViewModel(MonitorWriteScriptViewModel owner, MonitorWriteStepConfig config)
+    {
+        _owner = owner;
+        Config = config;
+        ValueText = config.ValueText;
+        MoveUpCommand = new RelayCommand(() => _owner.MoveStep(this, -1));
+        MoveDownCommand = new RelayCommand(() => _owner.MoveStep(this, 1));
+        RemoveCommand = new RelayCommand(() => _owner.RemoveStep(this));
+    }
+
+    #endregion
+
+    #region 步骤属性
+
+    internal MonitorWriteStepConfig Config { get; }
+
+    /// <summary>执行顺序，从 1 开始</summary>
+    public int Sequence { get; private set; }
+
+    /// <summary>目标连接名</summary>
+    public string ConnectionName => Config.ConnectionName;
+
+    /// <summary>目标从站号</summary>
+    public byte SlaveId => Config.SlaveId;
+
+    /// <summary>目标区类型显示名</summary>
+    public string AreaDisplay => Strings.Get("FC_" + Config.FunctionCode);
+
+    /// <summary>目标地址</summary>
+    public ushort Address => Config.Address;
+
+    /// <summary>目标数据类型简称</summary>
+    public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
+
+    /// <summary>点位名称展示；引用失效时显示缺失提示</summary>
+    public string PointNameDisplay { get; private set; } = string.Empty;
+
+    /// <summary>点位是否已不存在（或不可写）</summary>
+    public bool IsPointMissing { get; private set; } = true;
+
+    /// <summary>是否可上移</summary>
+    public bool CanMoveUp { get; private set; }
+
+    /// <summary>是否可下移</summary>
+    public bool CanMoveDown { get; private set; }
+
+    /// <summary>写入值文本；线圈点位支持 0/1/True/False</summary>
+    [ObservableProperty]
+    public partial string ValueText { get; set; }
+
+    /// <summary>上移命令</summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>下移命令</summary>
+    public RelayCommand MoveDownCommand { get; }
+
+    /// <summary>删除步骤命令</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    partial void OnValueTextChanged(string value) => Config.ValueText = value;
+
+    internal void Refresh(int index)
+    {
+        Sequence = index + 1;
+        CanMoveUp = index > 0;
+        CanMoveDown = index < _owner.Steps.Count - 1;
+        var point = _owner.FindPoint(Config);
+        IsPointMissing = point is null;
+        PointNameDisplay = point?.PointName ?? Strings.Get("Mon_PointMissing");
+        OnPropertyChanged(string.Empty);
+    }
+
+    #endregion
+}
+
+/// <summary>一键写入点位选择项：包装监控分组与点位行</summary>
+public sealed class MonitorWritePointViewModel : ViewModelBase
+{
+    public MonitorWritePointViewModel(MonitorGroupViewModel group, MonitorPointRow row)
+    {
+        Group = group;
+        Row = row;
+    }
+
+    /// <summary>目标分组（提供连接名与写入链路）</summary>
+    public MonitorGroupViewModel Group { get; }
+
+    /// <summary>目标监控点位行</summary>
+    public MonitorPointRow Row { get; }
+
+    /// <summary>点位名称；未命名时显示占位</summary>
+    public string PointName => string.IsNullOrWhiteSpace(Row.Name)
+        ? Strings.Get("Mon_PointUnnamed")
+        : Row.Name;
+
+    /// <summary>下拉显示文本；PLC 连接名放最前，便于按连接查找点位</summary>
+    public string Display => string.Join(" / ",
+    [
+        Group.ConnectionName,
+        PointName,
+        Strings.Format("Mon_SlaveUnit", Row.SlaveId),
+        Strings.Get("FC_" + Row.FunctionCode),
+        Row.Address.ToString(),
+        Row.TypeDisplay,
+    ]);
 }

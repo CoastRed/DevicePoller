@@ -42,8 +42,24 @@ public sealed class PlcMonitorViewModelTests
         var viewModel = CreateViewModel(string.Empty, "Temperature");
 
         var rows = Assert.Single(viewModel.FilteredGroups).Points;
-        Assert.Equal(string.Empty, rows[0].NameDisplay);
-        Assert.Equal("Temperature", rows[1].NameDisplay);
+        Assert.Equal(string.Empty, rows[0].Name);
+        Assert.Equal("Temperature", rows[1].Name);
+    }
+
+    [Fact]
+    public void 点位名称修改后触发保存并按新名称过滤()
+    {
+        var saveCount = 0;
+        var group = new MonitorGroupViewModel(new TestProtocolClientFactory(), "PLC-A", () => saveCount++);
+        group.TryAddPoint(1, "Temperature", ModbusFunctionCode.ReadHoldingRegisters, 0, RegisterDataType.Int16);
+        var row = Assert.Single(group.Points);
+
+        row.Name = "Pressure";
+
+        Assert.Equal("Pressure", row.Name);
+        Assert.Equal(1, saveCount);
+        group.SetPointNameFilter("press");
+        Assert.Equal(row, Assert.Single(group.VisiblePoints));
     }
 
     [Fact]
@@ -231,25 +247,270 @@ public sealed class PlcMonitorViewModelTests
         }
     }
 
-    private static PlcMonitorViewModel CreateViewModel(params string[] pointNames)
+    [Fact]
+    public void 脚本新建_空名称被拒绝()
     {
+        var viewModel = CreateViewModel("Temperature");
+        viewModel.NewWriteScriptName = "   ";
+
+        viewModel.AddWriteScriptCommand.Execute(null);
+
+        Assert.Empty(viewModel.WriteScripts);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNameRequired"), viewModel.WriteScriptStatusText);
+    }
+
+    [Fact]
+    public void 脚本新建_重名被拒绝()
+    {
+        var viewModel = CreateViewModel("Temperature");
+        viewModel.NewWriteScriptName = "联锁";
+        viewModel.AddWriteScriptCommand.Execute(null);
+        viewModel.NewWriteScriptName = "联锁";
+
+        viewModel.AddWriteScriptCommand.Execute(null);
+
+        Assert.Single(viewModel.WriteScripts);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNameExists"), viewModel.WriteScriptStatusText);
+    }
+
+    [Fact]
+    public async Task 脚本删除_确认后移除并更新选中态()
+    {
+        var dialog = new TestDialogService { ConfirmResult = true };
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), dialogService: dialog);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "1");
+
+        await viewModel.RemoveWriteScriptCommand.ExecuteAsync(script);
+
+        Assert.Empty(viewModel.WriteScripts);
+        Assert.Null(viewModel.SelectedWriteScript);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptRemoved"), viewModel.WriteScriptStatusText);
+    }
+
+    [Fact]
+    public void 脚本添加步骤_合法值按点位坐标记录()
+    {
+        var viewModel = CreateViewModel("Temperature");
+        viewModel.NewWriteScriptName = "联锁";
+        viewModel.AddWriteScriptCommand.Execute(null);
+        var script = Assert.Single(viewModel.WriteScripts);
+        viewModel.RefreshWritePointOptions();
+        viewModel.SelectedWritePoint = Assert.Single(viewModel.WritePointOptions);
+        viewModel.NewWriteStepValueText = "123";
+
+        viewModel.AddWriteStepCommand.Execute(null);
+
+        var step = Assert.Single(script.Steps);
+        Assert.Equal(1, step.Sequence);
+        var config = Assert.Single(viewModel.ExportMonitorWriteScripts().Single().Steps);
+        Assert.Equal("PLC-A", config.ConnectionName);
+        Assert.Equal((byte)1, config.SlaveId);
+        Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, config.FunctionCode);
+        Assert.Equal(RegisterDataType.Int16, config.DataType);
+        Assert.Equal((ushort)0, config.Address);
+        Assert.Equal("123", config.ValueText);
+    }
+
+    [Fact]
+    public void 脚本添加步骤_值非法被拒绝()
+    {
+        var viewModel = CreateViewModel("Temperature");
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+        viewModel.NewWriteStepValueText = "abc";
+
+        viewModel.AddWriteStepCommand.Execute(null);
+
+        Assert.Single(script.Steps);
+        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNewValueInvalid"), viewModel.WriteScriptStatusText);
+    }
+
+    [Fact]
+    public void 脚本步骤_上移改变执行顺序与导出顺序()
+    {
+        var viewModel = CreateViewModel("A点", "B点");
+        viewModel.RefreshWritePointOptions();
+        var script = CreateScriptWithStep(viewModel, "顺序", "A点", "1");
+        viewModel.SelectedWritePoint = viewModel.WritePointOptions.Single(p => p.PointName == "B点");
+        viewModel.NewWriteStepValueText = "2";
+        viewModel.AddWriteStepCommand.Execute(null);
+
+        script.Steps[1].MoveUpCommand.Execute(null);
+
+        Assert.Equal(1, script.Steps[0].Sequence);
+        Assert.Equal(2, script.Steps[1].Sequence);
+        Assert.False(script.Steps[0].CanMoveUp);
+        Assert.Equal(["2", "1"], viewModel.ExportMonitorWriteScripts().Single().Steps.Select(s => s.ValueText).ToArray());
+    }
+
+    [Fact]
+    public async Task 脚本执行_未监控分组走临时连接按步骤写入并断开()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal((ushort)0, factory.Client.LastSingleWrite.Start);
+        Assert.Equal((ushort)123, factory.Client.LastSingleWrite.Value);
+        Assert.Equal(1, factory.Client.ConnectCount);
+        Assert.Equal(1, factory.Client.DisconnectCount);
+        Assert.Equal(1, factory.Client.DisposeCount);
+        Assert.False(factory.Client.IsConnected);
+    }
+
+    [Fact]
+    public async Task 脚本执行_线圈点位按布尔值写入()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var project = CreateProject(new MonitorPointConfig
+        {
+            Name = "启动",
+            FunctionCode = ModbusFunctionCode.ReadCoils,
+            Address = 5,
+            DataType = RegisterDataType.Bool,
+        });
+        var viewModel = CreateViewModel(project, factory);
+        var script = CreateScriptWithStep(viewModel, "联锁", "启动", "1");
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal((ushort)5, factory.Client.LastSingleCoilWrite.Start);
+        Assert.True(factory.Client.LastSingleCoilWrite.Value);
+        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+    }
+
+    [Fact]
+    public async Task 脚本执行_监控中走活动连接()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+        var group = Assert.Single(viewModel.Groups);
+        await group.StartAsync(new ModbusConnectionSettings { Transport = ModbusTransport.Tcp }, 50);
+
+        try
+        {
+            await script.ExecuteCommand.ExecuteAsync(null);
+
+            Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+            Assert.Equal((ushort)123, factory.Client.LastSingleWrite.Value);
+            // 启动监控已建立活动连接，脚本执行不再建临时连接
+            Assert.Equal(1, factory.Client.ConnectCount);
+        }
+        finally
+        {
+            await group.StopAsync();
+        }
+    }
+
+    [Fact]
+    public async Task 脚本执行_点位缺失时不写入任何步骤()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+        var group = Assert.Single(viewModel.Groups);
+        group.DeletePointCommand.Execute(Assert.Single(group.Points));
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptPointMissing", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(0, factory.Client.ConnectCount);
+    }
+
+    [Fact]
+    public async Task 脚本执行_步骤值非法时不写入任何点位()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+        script.Steps[0].ValueText = "bad";
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptStepValueInvalid", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(0, factory.Client.ConnectCount);
+    }
+
+    [Fact]
+    public async Task 脚本执行_单步失败中止剩余步骤()
+    {
+        var factory = new SingleStubProtocolClientFactory();
         var project = new PollerProject
         {
-            MonitorGroups =
+            Connections =
             [
-                new MonitorGroupConfig
+                new ConnectionConfig
                 {
-                    ConnectionName = "PLC-A",
-                    Points = pointNames.Select(name => new MonitorPointConfig { Name = name }).ToList(),
+                    Name = "PLC-A",
+                    Settings = new ModbusConnectionSettings { Transport = ModbusTransport.Tcp, Host = "127.0.0.1", Port = 502 },
                 },
             ],
+            MonitorGroups =
+            [
+                new MonitorGroupConfig { ConnectionName = "PLC-A", Points = [new MonitorPointConfig { Name = "A点" }] },
+                new MonitorGroupConfig { ConnectionName = "PLC-B", Points = [new MonitorPointConfig { Name = "B点", Address = 1 }] },
+            ],
         };
-        var factory = new TestProtocolClientFactory();
-        var dialogService = new TestDialogService();
+        var viewModel = CreateViewModel(project, factory);
+        var script = CreateScriptWithStep(viewModel, "跨连接", "A点", "1");
+        viewModel.SelectedWritePoint = viewModel.WritePointOptions.Single(p => p.PointName == "B点");
+        viewModel.NewWriteStepValueText = "2";
+        viewModel.AddWriteStepCommand.Execute(null);
+        Assert.Equal(2, script.Steps.Count);
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        // PLC-B 连接不存在：第 2 步失败后中止，第 1 步已写入
+        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptPartialFailed", "跨连接", 2), viewModel.WriteScriptStatusText);
+        Assert.Equal((ushort)1, factory.Client.LastSingleWrite.Value);
+        Assert.Equal(1, factory.Client.ConnectCount);
+    }
+    private static PollerProject CreateProject(params MonitorPointConfig[] points)
+        => new()
+        {
+            Connections =
+            [
+                new ConnectionConfig
+                {
+                    Name = "PLC-A",
+                    Settings = new ModbusConnectionSettings { Transport = ModbusTransport.Tcp, Host = "127.0.0.1", Port = 502 },
+                },
+            ],
+            MonitorGroups =
+            [
+                new MonitorGroupConfig { ConnectionName = "PLC-A", Points = [.. points] },
+            ],
+        };
+
+    private static PlcMonitorViewModel CreateViewModel(params string[] pointNames)
+        => CreateViewModel(CreateProject(pointNames.Select(name => new MonitorPointConfig { Name = name }).ToArray()));
+
+    private static PlcMonitorViewModel CreateViewModel(PollerProject project, IProtocolClientFactory? factory = null, TestDialogService? dialogService = null)
+    {
+        var testFactory = factory ?? new TestProtocolClientFactory();
+        var testDialog = dialogService ?? new TestDialogService();
         return new PlcMonitorViewModel(
-            factory,
-            new PlcClientViewModel(factory, dialogService, project),
-            project);
+            testFactory,
+            new PlcClientViewModel(testFactory, testDialog, project),
+            project,
+            testDialog);
+    }
+
+    private static MonitorWriteScriptViewModel CreateScriptWithStep(
+        PlcMonitorViewModel viewModel, string scriptName, string pointName, string valueText)
+    {
+        viewModel.NewWriteScriptName = scriptName;
+        viewModel.AddWriteScriptCommand.Execute(null);
+        var script = Assert.Single(viewModel.WriteScripts);
+        viewModel.RefreshWritePointOptions();
+        viewModel.SelectedWritePoint = viewModel.WritePointOptions.Single(p => p.PointName == pointName);
+        viewModel.NewWriteStepValueText = valueText;
+        viewModel.AddWriteStepCommand.Execute(null);
+        Assert.Single(script.Steps);
+        return script;
     }
 
     private sealed class TestProtocolClientFactory : IProtocolClientFactory
@@ -271,8 +532,11 @@ public sealed class PlcMonitorViewModelTests
         public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
             => Task.FromResult<ConnectionDialogResult?>(null);
 
+        /// <summary>确认弹窗返回值（默认取消）</summary>
+        public bool ConfirmResult { get; set; }
+
         public Task<bool> ShowConfirmAsync(string title, string message)
-            => Task.FromResult(false);
+            => Task.FromResult(ConfirmResult);
 
   }
 }

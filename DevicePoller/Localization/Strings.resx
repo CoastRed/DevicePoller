@@ -322,4 +322,34 @@
   <data name="Sim_RandomRange" xml:space="preserve"><value>范围形随机变化</value></data>
   <data name="Sim_RandomValues" xml:space="preserve"><value>给定值随机变化</value></data>
   <data name="Sim_GivenValues" xml:space="preserve"><value>给定值</value></data>
-</root>
+  <data name="Mon_ScriptManager" xml:space="preserve"><value>脚本管理</value></data>
+  <data name="Mon_WriteScripts" xml:space="preserve"><value>一键写入脚本</value></data>
+  <data name="Mon_WriteScriptDialogSubtitle" xml:space="preserve"><value>跨连接组合监控点位，按步骤顺序一键写入</value></data>
+  <data name="Mon_ScriptName" xml:space="preserve"><value>脚本名称</value></data>
+  <data name="Mon_AddScript" xml:space="preserve"><value>新建脚本</value></data>
+  <data name="Mon_ScriptAdded" xml:space="preserve"><value>脚本已创建</value></data>
+  <data name="Mon_ScriptNameRequired" xml:space="preserve"><value>请输入脚本名称</value></data>
+  <data name="Mon_ScriptNameExists" xml:space="preserve"><value>脚本名称已存在</value></data>
+  <data name="Mon_DeleteScriptTitle" xml:space="preserve"><value>删除脚本</value></data>
+  <data name="Mon_DeleteScriptMessage" xml:space="preserve"><value>确定删除脚本“{0}”？连接与点位不会受影响</value></data>
+  <data name="Mon_ScriptRemoved" xml:space="preserve"><value>脚本已删除</value></data>
+  <data name="Mon_ScriptNone" xml:space="preserve"><value>暂无脚本，请先新建</value></data>
+  <data name="Mon_NoScript" xml:space="preserve"><value>请先选择脚本</value></data>
+  <data name="Mon_ScriptStepCount" xml:space="preserve"><value>{0} 步</value></data>
+  <data name="Mon_ScriptNoSteps" xml:space="preserve"><value>脚本没有写入步骤</value></data>
+  <data name="Mon_ScriptPointMissing" xml:space="preserve"><value>第 {0} 步点位不存在或不可写，已取消执行</value></data>
+  <data name="Mon_ScriptStepValueInvalid" xml:space="preserve"><value>第 {0} 步写入值无效，已取消执行</value></data>
+  <data name="Mon_ScriptPartialFailed" xml:space="preserve"><value>脚本“{0}”第 {1} 步写入失败，已中止后续步骤</value></data>
+  <data name="Mon_ScriptExecuted" xml:space="preserve"><value>脚本“{0}”执行成功，共写入 {1} 步</value></data>
+  <data name="Mon_ExecuteScript" xml:space="preserve"><value>一键写入</value></data>
+  <data name="Mon_DeleteScript" xml:space="preserve"><value>删除脚本</value></data>
+  <data name="Mon_ScriptNewValueInvalid" xml:space="preserve"><value>写入值无效，未添加点位</value></data>
+  <data name="Mon_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data>
+  <data name="Mon_WriteValuePlaceholder" xml:space="preserve"><value>写入值</value></data>
+  <data name="Mon_NoWritePoint" xml:space="preserve"><value>请先选择点位</value></data>
+  <data name="Mon_WritePoint" xml:space="preserve"><value>选择点位</value></data>
+  <data name="Mon_ColValue" xml:space="preserve"><value>值</value></data>
+  <data name="Mon_StepWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="Mon_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
+  <data name="Mon_PointUnnamed" xml:space="preserve"><value>未命名</value></data>
+  <data name="Mon_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data></root>

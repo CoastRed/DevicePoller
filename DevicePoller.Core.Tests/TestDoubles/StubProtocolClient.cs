@@ -75,8 +75,13 @@ internal sealed class StubProtocolClient : IProtocolClient
         return Track(() => InputRegisterResults.Count > 0 ? InputRegisterResults.Dequeue() : new ushort[count]);
     }
 
+    public (byte SlaveId, ushort Start, bool Value) LastSingleCoilWrite;
+
     public void WriteSingleCoil(byte slaveId, ushort start, bool value)
-        => Track(() => { });
+    {
+        LastSingleCoilWrite = (slaveId, start, value);
+        Track(() => { });
+    }
 
     public void WriteMultipleCoils(byte slaveId, ushort start, bool[] values)
     {

@@ -61,6 +61,37 @@ public sealed class MonitorGroupConfig
     public List<MonitorPointConfig> Points { get; set; } = [];
 }
 
+/// <summary>监控页一键写入脚本（引用监控点位并按步骤顺序写入）</summary>
+public sealed class MonitorWriteScriptConfig
+{
+    /// <summary>脚本名称（工程内唯一）</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>写入步骤列表；列表顺序即执行顺序，允许同一点位出现多次</summary>
+    public List<MonitorWriteStepConfig> Steps { get; set; } = [];
+}
+
+/// <summary>监控页一键写入步骤：引用监控点位及其目标值</summary>
+public sealed class MonitorWriteStepConfig
+{
+    /// <summary>目标连接名（对应 MonitorGroupConfig.ConnectionName）</summary>
+    public string ConnectionName { get; set; } = string.Empty;
+
+    /// <summary>目标从站号</summary>
+    public byte SlaveId { get; set; }
+
+    /// <summary>目标区类型（读取功能码，决定写入区）</summary>
+    public ModbusFunctionCode FunctionCode { get; set; }
+
+    /// <summary>目标数据类型；同地址多类型并存时用于消歧</summary>
+    public RegisterDataType DataType { get; set; }
+
+    /// <summary>目标元素首地址（0 基）</summary>
+    public ushort Address { get; set; }
+
+    /// <summary>写入值文本；Bool 支持 0/1/True/False</summary>
+    public string ValueText { get; set; } = string.Empty;
+}
 /// <summary>工程文件根模型（一个 JSON = 一个工程）</summary>
 public sealed class PollerProject
 {
@@ -72,6 +103,9 @@ public sealed class PollerProject
 
     /// <summary>监控点位分组列表（PLC点位监控页，独立于连接轮询配置）</summary>
     public List<MonitorGroupConfig> MonitorGroups { get; set; } = [];
+
+    /// <summary>监控页一键写入脚本列表（PLC点位监控页，按步骤顺序写入监控点位）</summary>
+    public List<MonitorWriteScriptConfig> MonitorWriteScripts { get; set; } = [];
 
     /// <summary>模拟器配置（PLC模拟器页，虚拟 PLC / 数据点位 / 从站原始值）</summary>
     public SimulatorConfig Simulator { get; set; } = new();

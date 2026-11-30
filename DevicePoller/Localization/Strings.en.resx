@@ -322,4 +322,34 @@
   <data name="Sim_RandomRange" xml:space="preserve"><value>Range random</value></data>
   <data name="Sim_RandomValues" xml:space="preserve"><value>Value-list random</value></data>
   <data name="Sim_GivenValues" xml:space="preserve"><value>Given values</value></data>
-</root>
+  <data name="Mon_ScriptManager" xml:space="preserve"><value>Script Manager</value></data>
+  <data name="Mon_WriteScripts" xml:space="preserve"><value>Write Scripts</value></data>
+  <data name="Mon_WriteScriptDialogSubtitle" xml:space="preserve"><value>Combine monitor points across connections and write them in order</value></data>
+  <data name="Mon_ScriptName" xml:space="preserve"><value>Script name</value></data>
+  <data name="Mon_AddScript" xml:space="preserve"><value>New script</value></data>
+  <data name="Mon_ScriptAdded" xml:space="preserve"><value>Script created</value></data>
+  <data name="Mon_ScriptNameRequired" xml:space="preserve"><value>Please enter a script name</value></data>
+  <data name="Mon_ScriptNameExists" xml:space="preserve"><value>Script name already exists</value></data>
+  <data name="Mon_DeleteScriptTitle" xml:space="preserve"><value>Delete script</value></data>
+  <data name="Mon_DeleteScriptMessage" xml:space="preserve"><value>Delete script "{0}"? Connections and points will not be affected.</value></data>
+  <data name="Mon_ScriptRemoved" xml:space="preserve"><value>Script deleted</value></data>
+  <data name="Mon_ScriptNone" xml:space="preserve"><value>No script yet. Create one first.</value></data>
+  <data name="Mon_NoScript" xml:space="preserve"><value>Please select a script first</value></data>
+  <data name="Mon_ScriptStepCount" xml:space="preserve"><value>{0} steps</value></data>
+  <data name="Mon_ScriptNoSteps" xml:space="preserve"><value>The script has no write steps</value></data>
+  <data name="Mon_ScriptPointMissing" xml:space="preserve"><value>Step {0} point does not exist or is not writable; execution canceled</value></data>
+  <data name="Mon_ScriptStepValueInvalid" xml:space="preserve"><value>Step {0} value is invalid; execution canceled</value></data>
+  <data name="Mon_ScriptPartialFailed" xml:space="preserve"><value>Script "{0}" failed at step {1}; remaining steps canceled</value></data>
+  <data name="Mon_ScriptExecuted" xml:space="preserve"><value>Script "{0}" executed successfully ({1} steps)</value></data>
+  <data name="Mon_ExecuteScript" xml:space="preserve"><value>Write all</value></data>
+  <data name="Mon_DeleteScript" xml:space="preserve"><value>Delete script</value></data>
+  <data name="Mon_ScriptNewValueInvalid" xml:space="preserve"><value>Value is invalid; point not added</value></data>
+  <data name="Mon_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data>
+  <data name="Mon_WriteValuePlaceholder" xml:space="preserve"><value>Write value</value></data>
+  <data name="Mon_NoWritePoint" xml:space="preserve"><value>Please select a point first</value></data>
+  <data name="Mon_WritePoint" xml:space="preserve"><value>Select point</value></data>
+  <data name="Mon_ColValue" xml:space="preserve"><value>Value</value></data>
+  <data name="Mon_StepWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="Mon_PointMissing" xml:space="preserve"><value>Point missing</value></data>
+  <data name="Mon_PointUnnamed" xml:space="preserve"><value>Unnamed</value></data>
+  <data name="Mon_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data></root>

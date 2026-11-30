@@ -17,6 +17,8 @@
                                 IsEnabled="{Binding !IsAnyRunning}" />
                         <Button Classes="primaryAction" Content="{loc:L Key=Mon_StopAll}" Command="{Binding StopAllCommand}"
                                 IsEnabled="{Binding IsAnyRunning}" />
+                        <ToggleButton x:Name="ScriptManagerToggle" Classes="scriptManagerToggle" MinWidth="112"
+                                      IsCheckedChanged="OnScriptManagerToggleChanged" Content="{loc:L Key=Mon_ScriptManager}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding MonStatusText}" Classes="mutedText" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
                     <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger" Width="180"
@@ -153,8 +155,14 @@
                                               IsReadOnly="True" HeadersVisibility="Column"
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="{loc:L Key=Mon_PointName}" Binding="{Binding NameDisplay}" Width="120*" />
-                                            <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding AreaDisplay}" Width="110*" />
+                                            <DataGridTemplateColumn Header="{loc:L Key=Mon_PointName}" Width="120*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorPointRow">
+                                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="{loc:L Key=Poll_Area}" Binding="{Binding AreaDisplay}" Width="110*"/>
                                             <DataGridTextColumn Header="{loc:L Key=Mon_SlaveId}" Binding="{Binding SlaveId}" Width="60*" />
                                             <DataGridTextColumn Header="{loc:L Key=RW_ColAddress}" Binding="{Binding Address}" Width="80*" />
                                             <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}" Width="90*" />
@@ -222,6 +230,174 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- 一键写入脚本：页面级蒙版弹框，左侧脚本列表 + 右侧步骤工作台 -->
+        <Border Classes="modalOverlay" Grid.RowSpan="2" IsVisible="{Binding #ScriptManagerToggle.IsChecked}">
+            <Border Classes="modalDialog scriptDialog" MaxWidth="1180" MaxHeight="760" Margin="48"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="{loc:L Key=Mon_WriteScripts}" Classes="scriptTitle" />
+                            <TextBlock Text="{loc:L Key=Mon_WriteScriptDialogSubtitle}" Classes="footText" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" Classes="modalClose" Width="40" Height="40"
+                                      IsChecked="{Binding #ScriptManagerToggle.IsChecked, Mode=TwoWay}" Content="×" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Classes="scriptStatusBar" IsVisible="{Binding WriteScriptStatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding WriteScriptStatusText}" Classes="scriptStatusText" TextWrapping="Wrap" />
+                    </Border>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="330,*" ColumnSpacing="18">
+                        <Border Grid.Column="0" Classes="scriptRail">
+                            <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <TextBox Grid.Column="0" Height="40" Text="{Binding NewWriteScriptName}"
+                                             PlaceholderText="{loc:L Key=Mon_ScriptName}" />
+                                    <Button Grid.Column="1" Classes="softAction" Height="40" MinWidth="0" Padding="14,0"
+                                            Content="{loc:L Key=Mon_AddScript}"
+                                            Command="{Binding AddWriteScriptCommand}" />
+                                </Grid>
+
+                                <Panel Grid.Row="1">
+                                    <ListBox Classes="scriptList" IsVisible="{Binding HasWriteScripts}"
+                                             ItemsSource="{Binding WriteScripts}"
+                                             SelectedItem="{Binding SelectedWriteScript}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:MonitorWriteScriptViewModel">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" Classes="scriptItemName"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding StepCountDisplay}" Classes="scriptItemMeta" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="›" Classes="scriptItemChevron"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <Border Classes="scriptEmptyState" IsVisible="{Binding !HasWriteScripts}">
+                                        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="≡" FontSize="28" Opacity="0.5" HorizontalAlignment="Center" />
+                                            <TextBlock Text="{loc:L Key=Mon_ScriptNone}" Classes="mutedText" TextWrapping="Wrap"
+                                                       TextAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Panel>
+                            </Grid>
+                        </Border>
+
+                        <Panel Grid.Column="1">
+                            <Border Classes="scriptWorkbench" IsVisible="{Binding HasSelectedWriteScript}">
+                                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                        <TextBox Grid.Column="0" Height="40" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
+                                        <Button Grid.Column="1" Classes="primaryAction" Height="40" MinWidth="104"
+                                                Content="{loc:L Key=Mon_ExecuteScript}"
+                                                Command="{Binding SelectedWriteScript.ExecuteCommand}" />
+                                        <Button Grid.Column="2" Classes="ghostAction scriptDeleteAction" Height="40" MinWidth="104"
+                                                Content="{loc:L Key=Mon_DeleteScript}"
+                                                Command="{Binding RemoveWriteScriptCommand}"
+                                                CommandParameter="{Binding SelectedWriteScript}" />
+                                    </Grid>
+
+                                    <Border Grid.Row="1" Classes="stepComposer">
+                                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,100,128" RowSpacing="8" ColumnSpacing="10">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Mon_WritePoint}" Classes="miniLabel" />
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{loc:L Key=Mon_ColValue}" Classes="miniLabel" />
+                                            <ComboBox Grid.Row="1" Grid.Column="0" Height="40" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding WritePointOptions}"
+                                                      SelectedItem="{Binding SelectedWritePoint}" IsEnabled="{Binding HasWritePoints}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorWritePointViewModel">
+                                                        <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Height="40"
+                                                     Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
+                                            <Button Grid.Row="1" Grid.Column="2" Classes="softAction" Height="40" MinWidth="104"
+                                                    Content="{loc:L Key=Mon_StepWrite}"
+                                                    Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Classes="miniLabel"
+                                                       Text="{loc:L Key=Mon_NoWritePoint}" IsVisible="{Binding !HasWritePoints}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                                        <Panel>
+                                            <ItemsControl ItemsSource="{Binding SelectedWriteScript.Steps}"
+                                                          IsVisible="{Binding SelectedWriteScript.HasSteps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MonitorWriteStepViewModel">
+                                                        <Border Classes="scriptStepRow" Margin="0,0,0,10">
+                                                            <Grid ColumnDefinitions="36,*,100,128" ColumnSpacing="12">
+                                                                <Border Grid.Column="0" Classes="stepBadge">
+                                                                    <TextBlock Text="{Binding Sequence}" FontWeight="Bold" FontSize="13" />
+                                                                </Border>
+                                                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding PointNameDisplay}"
+                                                                                   FontWeight="SemiBold" FontSize="15"
+                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                        <TextBlock Grid.Column="1" Classes="stepMissing"
+                                                                                   Text="{loc:L Key=Mon_PointMissing}"
+                                                                                   IsVisible="{Binding IsPointMissing}" />
+                                                                    </Grid>
+                                                                    <WrapPanel ItemSpacing="6" LineSpacing="4">
+                                                                        <TextBlock Classes="scriptMetaValue" Text="{Binding ConnectionName}" />
+                                                                        <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                        <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=Mon_SlaveId}" />
+                                                                        <TextBlock Classes="scriptMetaValue" Text="{Binding SlaveId}" />
+                                                                        <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                        <TextBlock Classes="scriptMetaValue" Text="{Binding AreaDisplay}" />
+                                                                        <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                        <TextBlock Classes="scriptMetaValue" Text="{Binding TypeDisplay}" />
+                                                                        <TextBlock Classes="scriptMetaDot" Text="·" />
+                                                                        <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=RW_ColAddress}" />
+                                                                        <TextBlock Classes="scriptMetaValue" Text="{Binding Address}" />
+                                                                    </WrapPanel>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" Spacing="5">
+                                                                    <TextBlock Text="{loc:L Key=Mon_ColValue}" Classes="miniLabel" />
+                                                                    <TextBox Text="{Binding ValueText, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                                                            VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                                    <Button Classes="ghostAction" Content="↑" Command="{Binding MoveUpCommand}"
+                                                                            IsEnabled="{Binding CanMoveUp}" Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                                    <Button Classes="ghostAction" Content="↓" Command="{Binding MoveDownCommand}"
+                                                                            IsEnabled="{Binding CanMoveDown}" Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                                    <Button Classes="ghostAction scriptStepDelete" Content="×" Command="{Binding RemoveCommand}"
+                                                                            Width="34" Height="32" MinWidth="0" Padding="0" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Classes="scriptEmptyState" IsVisible="{Binding !SelectedWriteScript.HasSteps}">
+                                                <TextBlock Text="{loc:L Key=Mon_ScriptNoSteps}" Classes="mutedText"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </Panel>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                            <Border Classes="scriptEmptyState" IsVisible="{Binding !HasSelectedWriteScript}">
+                                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="≡" FontSize="28" Opacity="0.5" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{loc:L Key=Mon_ScriptNone}" Classes="mutedText" TextAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </Panel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Border>
     </Grid>
     <UserControl.Styles>
         <Style Selector="Border.operationCard">

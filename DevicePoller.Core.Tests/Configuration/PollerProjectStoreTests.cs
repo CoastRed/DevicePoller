@@ -77,6 +77,45 @@ public sealed class PollerProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save与Load_往返保留监控页一键写入脚本()
+    {
+        var project = new PollerProject
+        {
+            MonitorWriteScripts =
+            [
+                new MonitorWriteScriptConfig
+                {
+                    Name = "联锁写入",
+                    Steps =
+                    [
+                        new MonitorWriteStepConfig
+                        {
+                            ConnectionName = "PLC-A",
+                            SlaveId = 2,
+                            FunctionCode = ModbusFunctionCode.ReadHoldingRegisters,
+                            DataType = RegisterDataType.Float32,
+                            Address = 4,
+                            ValueText = "12.5",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        PollerProjectStore.Save(project, _path);
+        var loaded = PollerProjectStore.Load(_path);
+
+        var script = Assert.Single(loaded.MonitorWriteScripts);
+        Assert.Equal("联锁写入", script.Name);
+        var step = Assert.Single(script.Steps);
+        Assert.Equal("PLC-A", step.ConnectionName);
+        Assert.Equal((byte)2, step.SlaveId);
+        Assert.Equal(ModbusFunctionCode.ReadHoldingRegisters, step.FunctionCode);
+        Assert.Equal(RegisterDataType.Float32, step.DataType);
+        Assert.Equal((ushort)4, step.Address);
+        Assert.Equal("12.5", step.ValueText);
+    }
+    [Fact]
     public void Load_旧格式工程缺监控分组与标签字段时回退为默认值()
     {
         const string legacyJson = """

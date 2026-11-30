@@ -103,6 +103,7 @@ public partial class MainViewModel : ViewModelBase
             Log = { MinimumLevel = Config.LogLevel },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
+            MonitorWriteScripts = Monitor.ExportMonitorWriteScripts(),
             Simulator = Simulator.ExportSimulatorConfig(),
         };
         PollerProjectStore.Save(project, ProjectPath);
