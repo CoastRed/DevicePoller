@@ -33,20 +33,4 @@ public sealed class MainViewModelTests
 
         return new MainViewModel(client, simulator, monitor, config, project);
     }
-
-    private sealed class StubProtocolClientFactory : IProtocolClientFactory
-    {
-        public IProtocolClient Create(ModbusConnectionSettings settings)
-            => new StubProtocolClient();
-    }
-
-    private sealed class NullDialogService : IDialogService
-    {
-        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
-            => Task.FromResult<ConnectionDialogResult?>(null);
-
-        public Task<bool> ShowConfirmAsync(string title, string message)
-            => Task.FromResult(false);
-
-  }
 }

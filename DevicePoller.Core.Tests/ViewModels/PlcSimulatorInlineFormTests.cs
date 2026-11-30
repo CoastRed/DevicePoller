@@ -4,6 +4,7 @@ using DevicePoller.Localization;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using Xunit;
+using DevicePoller.Core.Tests.TestDoubles;
 
 namespace DevicePoller.Core.Tests.ViewModels;
 
@@ -404,13 +405,4 @@ public sealed class PlcSimulatorInlineFormTests
 
     private static PlcSimulatorViewModel CreateVm()
         => new(new NullDialogService(), new PollerProject());
-
-    private sealed class NullDialogService : IDialogService
-    {
-        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
-            => Task.FromResult<ConnectionDialogResult?>(null);
-
-        public Task<bool> ShowConfirmAsync(string title, string message)
-            => Task.FromResult(false);
-    }
 }

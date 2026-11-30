@@ -263,7 +263,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_线圈数据类型不匹配时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Int16;
@@ -279,7 +279,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_线圈值只允许0和1并按位写入()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Bool;
@@ -297,7 +297,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_线圈值包含非01时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Bool;
@@ -323,7 +323,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_保持寄存器数据类型不匹配时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteDataType = RegisterDataType.Bool;
         connection.WriteValues = "1";
@@ -338,7 +338,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_从站号或地址无效时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         await connection.ConnectCommand.ExecuteAsync(null);
 
@@ -359,7 +359,7 @@ public sealed class ConnectionViewModelTests
     [InlineData("1,a")]
     public async Task 写入面板_线圈空值或无效值时拒绝执行(string values)
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteValues = values;
@@ -374,7 +374,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_保持寄存器空值时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteHoldingRegisters;
         connection.WriteDataType = RegisterDataType.Int16;
@@ -390,7 +390,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_寄存器值超出类型范围时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteHoldingRegisters;
         connection.WriteDataType = RegisterDataType.Int16;
@@ -406,7 +406,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_参数无效时未连接也先校验()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Bool;
@@ -421,7 +421,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_线圈数量超出上限时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Bool;
@@ -437,7 +437,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_保持寄存器数量超出上限时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteHoldingRegisters;
         connection.WriteDataType = RegisterDataType.UInt16;
@@ -453,7 +453,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_多寄存器地址范围越界时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteHoldingRegisters;
         connection.WriteDataType = RegisterDataType.Float32;
@@ -470,7 +470,7 @@ public sealed class ConnectionViewModelTests
     [Fact]
     public async Task 写入面板_线圈地址范围越界时拒绝执行()
     {
-        var factory = new StubProtocolClientFactory();
+        var factory = new SingleStubProtocolClientFactory();
         var connection = new ConnectionViewModel(factory, "PLC-A", new ModbusConnectionSettings(), string.Empty);
         connection.WriteFunctionCode = ModbusFunctionCode.WriteCoils;
         connection.WriteDataType = RegisterDataType.Bool;
@@ -485,13 +485,5 @@ public sealed class ConnectionViewModelTests
     }
 
     private static ConnectionViewModel CreateConnection()
-        => new(new StubProtocolClientFactory(), "PLC-A", new ModbusConnectionSettings(), string.Empty);
-
-    private sealed class StubProtocolClientFactory : IProtocolClientFactory
-    {
-        public StubProtocolClient Client { get; } = new();
-
-        public IProtocolClient Create(ModbusConnectionSettings settings)
-            => Client;
-    }
+        => new(new SingleStubProtocolClientFactory(), "PLC-A", new ModbusConnectionSettings(), string.Empty);
 }

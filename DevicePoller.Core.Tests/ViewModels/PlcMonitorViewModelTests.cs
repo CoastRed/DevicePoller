@@ -50,7 +50,7 @@ public sealed class PlcMonitorViewModelTests
     public void 点位名称修改后触发保存并按新名称过滤()
     {
         var saveCount = 0;
-        var group = new MonitorGroupViewModel(new TestProtocolClientFactory(), "PLC-A", () => saveCount++);
+        var group = new MonitorGroupViewModel(new StubProtocolClientFactory(), "PLC-A", () => saveCount++);
         group.TryAddPoint(1, "Temperature", ModbusFunctionCode.ReadHoldingRegisters, 0, RegisterDataType.Int16);
         var row = Assert.Single(group.Points);
 
@@ -97,7 +97,7 @@ public sealed class PlcMonitorViewModelTests
     [Fact]
     public async Task 写入结果_显示在分组级状态中()
     {
-        var group = new MonitorGroupViewModel(new TestProtocolClientFactory(), "PLC-A", () => { });
+        var group = new MonitorGroupViewModel(new StubProtocolClientFactory(), "PLC-A", () => { });
         group.TryAddPoint(1, "Temperature", ModbusFunctionCode.ReadHoldingRegisters, 0, RegisterDataType.Int16);
         var row = Assert.Single(group.Points);
 
@@ -276,7 +276,7 @@ public sealed class PlcMonitorViewModelTests
     [Fact]
     public async Task 脚本删除_确认后移除并更新选中态()
     {
-        var dialog = new TestDialogService { ConfirmResult = true };
+        var dialog = new NullDialogService(true);
         var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), dialogService: dialog);
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "1");
 
@@ -488,10 +488,10 @@ public sealed class PlcMonitorViewModelTests
     private static PlcMonitorViewModel CreateViewModel(params string[] pointNames)
         => CreateViewModel(CreateProject(pointNames.Select(name => new MonitorPointConfig { Name = name }).ToArray()));
 
-    private static PlcMonitorViewModel CreateViewModel(PollerProject project, IProtocolClientFactory? factory = null, TestDialogService? dialogService = null)
+    private static PlcMonitorViewModel CreateViewModel(PollerProject project, IProtocolClientFactory? factory = null, NullDialogService? dialogService = null)
     {
-        var testFactory = factory ?? new TestProtocolClientFactory();
-        var testDialog = dialogService ?? new TestDialogService();
+        var testFactory = factory ?? new StubProtocolClientFactory();
+        var testDialog = dialogService ?? new NullDialogService();
         return new PlcMonitorViewModel(
             testFactory,
             new PlcClientViewModel(testFactory, testDialog, project),
@@ -512,31 +512,4 @@ public sealed class PlcMonitorViewModelTests
         Assert.Single(script.Steps);
         return script;
     }
-
-    private sealed class TestProtocolClientFactory : IProtocolClientFactory
-    {
-        public IProtocolClient Create(ModbusConnectionSettings settings)
-            => new StubProtocolClient();
-    }
-
-    private sealed class SingleStubProtocolClientFactory : IProtocolClientFactory
-    {
-        public StubProtocolClient Client { get; } = new();
-
-        public IProtocolClient Create(ModbusConnectionSettings settings)
-            => Client;
-    }
-
-    private sealed class TestDialogService : IDialogService
-    {
-        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
-            => Task.FromResult<ConnectionDialogResult?>(null);
-
-        /// <summary>确认弹窗返回值（默认取消）</summary>
-        public bool ConfirmResult { get; set; }
-
-        public Task<bool> ShowConfirmAsync(string title, string message)
-            => Task.FromResult(ConfirmResult);
-
-  }
 }

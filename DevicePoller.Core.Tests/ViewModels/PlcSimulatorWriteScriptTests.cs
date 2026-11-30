@@ -6,6 +6,7 @@ using DevicePoller.ViewModels;
 using System.Net;
 using System.Net.Sockets;
 using Xunit;
+using DevicePoller.Core.Tests.TestDoubles;
 
 namespace DevicePoller.Core.Tests.ViewModels;
 
@@ -336,15 +337,5 @@ public sealed class PlcSimulatorWriteScriptTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
-    }
-
-    private sealed class NullDialogService(bool confirm) : IDialogService
-    {
-        private readonly bool _confirm = confirm;
-        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
-            => Task.FromResult<ConnectionDialogResult?>(null);
-
-        public Task<bool> ShowConfirmAsync(string title, string message)
-            => Task.FromResult(_confirm);
     }
 }
