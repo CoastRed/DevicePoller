@@ -1419,7 +1419,7 @@ public partial class PlcMonitorViewModel : ViewModelBase
         var point = SelectedWritePoint;
         var valueText = NewWriteStepValueText.Trim();
         var isValid = point.Row.IsCoilWritable
-            ? TryParseBoolText(valueText, out _)
+            ? RegisterPanelParse.TryParseBool(valueText, out _)
             : RegisterPanelParse.TryParseValues(valueText, point.Row.DataType, out var values) && values.Length == 1;
         if (!isValid)
         {
@@ -1461,10 +1461,7 @@ public partial class PlcMonitorViewModel : ViewModelBase
         // 点位可能已被删除，同步各脚本步骤的失效展示
         foreach (var script in WriteScripts)
         {
-            foreach (var step in script.Steps)
-            {
-                step.Refresh(step.Sequence - 1);
-            }
+            script.RefreshSteps();
         }
     }
 
@@ -1489,34 +1486,35 @@ public partial class PlcMonitorViewModel : ViewModelBase
         var prepared = new List<PreparedMonitorWriteStep>();
         foreach (var step in script.Steps)
         {
-            var point = FindMonitorPoint(step.Config);
+            var stepVm = (MonitorWriteStepViewModel)step;
+            var point = FindMonitorPoint(stepVm.Config);
             var row = point?.Row;
             if (point is null || row is null)
             {
-                WriteScriptStatusText = Strings.Format("Mon_ScriptPointMissing", step.Sequence);
+                WriteScriptStatusText = Strings.Format("Mon_ScriptPointMissing", stepVm.Sequence);
                 return;
             }
 
             if (row.IsCoilWritable)
             {
-                if (!TryParseBoolText(step.ValueText, out var boolValue))
+                if (!RegisterPanelParse.TryParseBool(stepVm.ValueText, out var boolValue))
                 {
-                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", step.Sequence);
+                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
-                prepared.Add(new PreparedMonitorWriteStep(step.Sequence, point.Group, row, boolValue, null));
+                prepared.Add(new PreparedMonitorWriteStep(stepVm.Sequence, point.Group, row, boolValue, null));
             }
             else
             {
-                var valueText = step.ValueText.Trim();
+                var valueText = stepVm.ValueText.Trim();
                 if (!RegisterPanelParse.TryParseValues(valueText, row.DataType, out var values) || values.Length != 1)
                 {
-                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", step.Sequence);
+                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
-                prepared.Add(new PreparedMonitorWriteStep(step.Sequence, point.Group, row, null, valueText));
+                prepared.Add(new PreparedMonitorWriteStep(stepVm.Sequence, point.Group, row, null, valueText));
             }
         }
 
@@ -1547,24 +1545,6 @@ public partial class PlcMonitorViewModel : ViewModelBase
         MonitorWritePointViewModel point)
         => (point.Group.ConnectionName, point.Row.SlaveId, point.Row.FunctionCode, point.Row.DataType, point.Row.Address);
 
-    private static bool TryParseBoolText(string text, out bool value)
-    {
-        switch (text.Trim().ToLowerInvariant())
-        {
-            case "0":
-            case "false":
-                value = false;
-                return true;
-            case "1":
-            case "true":
-                value = true;
-                return true;
-            default:
-                value = false;
-                return false;
-        }
-    }
-
     private sealed record PreparedMonitorWriteStep(
         int Sequence,
         MonitorGroupViewModel Group,
@@ -1580,7 +1560,7 @@ public partial class PlcMonitorViewModel : ViewModelBase
 }
 
 /// <summary>一键写入脚本：可跨连接按步骤顺序写入多个监控点位</summary>
-public sealed partial class MonitorWriteScriptViewModel : ViewModelBase
+public sealed partial class MonitorWriteScriptViewModel : WriteScriptViewModelBase
 {
     #region 字段与构造
 
@@ -1591,17 +1571,11 @@ public sealed partial class MonitorWriteScriptViewModel : ViewModelBase
         _page = page;
         Config = config;
         Name = config.Name;
-        ExecuteCommand = new AsyncRelayCommand(() => _page.ExecuteWriteScriptAsync(this));
         foreach (var step in config.Steps)
         {
-            Steps.Add(new MonitorWriteStepViewModel(this, step));
+            AddStep(new MonitorWriteStepViewModel(this, step));
         }
-        RefreshSteps();
     }
-
-    #endregion
-
-    #region 脚本属性
 
     internal MonitorWriteScriptConfig Config { get; }
 
@@ -1609,70 +1583,36 @@ public sealed partial class MonitorWriteScriptViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Name { get; set; }
 
-    /// <summary>写入步骤；列表顺序即执行顺序</summary>
-    public ObservableCollection<MonitorWriteStepViewModel> Steps { get; } = [];
-
-    /// <summary>执行脚本命令</summary>
-    public IAsyncRelayCommand ExecuteCommand { get; }
-
-    /// <summary>步骤数量展示</summary>
-    public string StepCountDisplay => Strings.Format("Mon_ScriptStepCount", Steps.Count);
-
-    /// <summary>是否已有写入步骤（供空状态展示）</summary>
-    public bool HasSteps => Steps.Count > 0;
-
-    partial void OnNameChanged(string value) => Config.Name = value;
+    protected override string StepCountKey => "Mon_ScriptStepCount";
+    partial void OnNameChanged(string value) => OnNameChangedCore(value);
 
     #endregion
 
-    #region 步骤管理
+    #region 基类钩子与步骤管理
 
+    /// <summary>执行脚本（页面实现写入引擎）</summary>
+    protected override Task ExecuteCore() => _page.ExecuteWriteScriptAsync(this);
+
+    /// <summary>名称变更写回工程配置</summary>
+    protected override void OnNameChangedCore(string value) => Config.Name = value;
+
+    /// <summary>步骤在配置列表中的位置重排</summary>
+    protected override void MoveStepCore(int index, int target)
+    {
+        var config = Config.Steps[index];
+        Config.Steps.RemoveAt(index);
+        Config.Steps.Insert(target, config);
+    }
+
+    /// <summary>从工程配置移除步骤</summary>
+    protected override void RemoveStepCore(WriteStepViewModelBase step)
+        => Config.Steps.Remove(((MonitorWriteStepViewModel)step).Config);
+
+    /// <summary>添加步骤：先写入配置再交由基类刷新序号</summary>
     internal void AddStep(MonitorWriteStepConfig config)
     {
         Config.Steps.Add(config);
-        Steps.Add(new MonitorWriteStepViewModel(this, config));
-        RefreshSteps();
-    }
-
-    internal void MoveStep(MonitorWriteStepViewModel step, int offset)
-    {
-        var index = Steps.IndexOf(step);
-        var target = index + offset;
-        if (index < 0 || target < 0 || target >= Steps.Count)
-        {
-            return;
-        }
-
-        Steps.Move(index, target);
-        var configIndex = Config.Steps.IndexOf(step.Config);
-        if (configIndex >= 0)
-        {
-            Config.Steps.RemoveAt(configIndex);
-            Config.Steps.Insert(target, step.Config);
-        }
-
-        RefreshSteps();
-        _page.OnGroupChanged();
-    }
-
-    internal void RemoveStep(MonitorWriteStepViewModel step)
-    {
-        if (Steps.Remove(step))
-        {
-            Config.Steps.Remove(step.Config);
-            RefreshSteps();
-            _page.OnGroupChanged();
-        }
-    }
-
-    internal void RefreshSteps()
-    {
-        for (var i = 0; i < Steps.Count; i++)
-        {
-            Steps[i].Refresh(i);
-        }
-        OnPropertyChanged(nameof(StepCountDisplay));
-        OnPropertyChanged(nameof(HasSteps));
+        AddStep(new MonitorWriteStepViewModel(this, config));
     }
 
     internal MonitorWritePointViewModel? FindPoint(MonitorWriteStepConfig config)
@@ -1682,30 +1622,24 @@ public sealed partial class MonitorWriteScriptViewModel : ViewModelBase
 }
 
 /// <summary>一键写入步骤：展示并编辑一个监控点位的写入值</summary>
-public sealed partial class MonitorWriteStepViewModel : ViewModelBase
+public sealed partial class MonitorWriteStepViewModel : WriteStepViewModelBase
 {
     #region 字段与构造
 
     private readonly MonitorWriteScriptViewModel _owner;
 
-    internal MonitorWriteStepViewModel(MonitorWriteScriptViewModel owner, MonitorWriteStepConfig config)
+    internal MonitorWriteStepViewModel(MonitorWriteScriptViewModel owner, MonitorWriteStepConfig config) : base(owner)
     {
         _owner = owner;
         Config = config;
         ValueText = config.ValueText;
-        MoveUpCommand = new RelayCommand(() => _owner.MoveStep(this, -1));
-        MoveDownCommand = new RelayCommand(() => _owner.MoveStep(this, 1));
-        RemoveCommand = new RelayCommand(() => _owner.RemoveStep(this));
     }
 
-    #endregion
-
-    #region 步骤属性
-
     internal MonitorWriteStepConfig Config { get; }
-
-    /// <summary>执行顺序，从 1 开始</summary>
-    public int Sequence { get; private set; }
+    /// <summary>写入值文本；线圈点位支持 0/1/True/False</summary>
+    [ObservableProperty]
+    public partial string ValueText { get; set; }
+    partial void OnValueTextChanged(string value) => OnValueChangedCore(value);
 
     /// <summary>目标连接名</summary>
     public string ConnectionName => Config.ConnectionName;
@@ -1722,43 +1656,13 @@ public sealed partial class MonitorWriteStepViewModel : ViewModelBase
     /// <summary>目标数据类型简称</summary>
     public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
 
-    /// <summary>点位名称展示；引用失效时显示缺失提示</summary>
-    public string PointNameDisplay { get; private set; } = string.Empty;
+    protected override string MissingPointText => Strings.Get("Mon_PointMissing");
 
-    /// <summary>点位是否已不存在（或不可写）</summary>
-    public bool IsPointMissing { get; private set; } = true;
+    /// <summary>值文本变更写回工程配置</summary>
+    protected override void OnValueChangedCore(string value) => Config.ValueText = value;
 
-    /// <summary>是否可上移</summary>
-    public bool CanMoveUp { get; private set; }
-
-    /// <summary>是否可下移</summary>
-    public bool CanMoveDown { get; private set; }
-
-    /// <summary>写入值文本；线圈点位支持 0/1/True/False</summary>
-    [ObservableProperty]
-    public partial string ValueText { get; set; }
-
-    /// <summary>上移命令</summary>
-    public RelayCommand MoveUpCommand { get; }
-
-    /// <summary>下移命令</summary>
-    public RelayCommand MoveDownCommand { get; }
-
-    /// <summary>删除步骤命令</summary>
-    public RelayCommand RemoveCommand { get; }
-
-    partial void OnValueTextChanged(string value) => Config.ValueText = value;
-
-    internal void Refresh(int index)
-    {
-        Sequence = index + 1;
-        CanMoveUp = index > 0;
-        CanMoveDown = index < _owner.Steps.Count - 1;
-        var point = _owner.FindPoint(Config);
-        IsPointMissing = point is null;
-        PointNameDisplay = point?.PointName ?? Strings.Get("Mon_PointMissing");
-        OnPropertyChanged(string.Empty);
-    }
+    /// <summary>解析步骤引用的监控点位名称</summary>
+    protected override string? ResolvePointName() => _owner.FindPoint(Config)?.PointName;
 
     #endregion
 }

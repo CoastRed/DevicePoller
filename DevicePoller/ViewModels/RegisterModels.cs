@@ -54,6 +54,24 @@ internal static class RegisterPanelParse
         return true;
     }
 
+    /// <summary>解析线圈布尔文本（接受 0/1/True/False）</summary>
+    public static bool TryParseBool(string text, out bool value)
+    {
+        switch (text.Trim().ToLowerInvariant())
+        {
+            case "0":
+            case "false":
+                value = false;
+                return true;
+            case "1":
+            case "true":
+                value = true;
+                return true;
+            default:
+                value = false;
+                return false;
+        }
+    }
     /// <summary>线圈布尔数组 → 行集合</summary>
     public static RegisterRow[] ToRows(ushort start, ReadOnlySpan<bool> values)
     {

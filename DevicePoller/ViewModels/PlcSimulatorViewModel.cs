@@ -886,7 +886,7 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
 
 #endregion
 /// <summary>一键写入脚本：可跨虚拟 PLC 按步骤顺序写入多个点位</summary>
-public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
+public sealed partial class SimulatorWriteScriptViewModel : WriteScriptViewModelBase
 {
     #region 字段与构造
 
@@ -897,17 +897,11 @@ public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
         _page = page;
         Config = config;
         Name = config.Name;
-        ExecuteCommand = new RelayCommand(() => _page.ExecuteWriteScript(this));
         foreach (var step in config.Steps)
         {
-            Steps.Add(new SimulatorWriteStepViewModel(this, step));
+            AddStep(new SimulatorWriteStepViewModel(this, step));
         }
-        RefreshSteps();
     }
-
-    #endregion
-
-    #region 脚本属性
 
     internal SimulatorWriteScriptConfig Config { get; }
 
@@ -915,70 +909,40 @@ public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Name { get; set; }
 
-    /// <summary>写入步骤；列表顺序即执行顺序</summary>
-    public ObservableCollection<SimulatorWriteStepViewModel> Steps { get; } = [];
-
-    /// <summary>执行脚本命令</summary>
-    public RelayCommand ExecuteCommand { get; }
-
-    /// <summary>步骤数量展示</summary>
-    public string StepCountDisplay => Strings.Format("Sim_ScriptStepCount", Steps.Count);
-
-    /// <summary>是否已有写入步骤（供空状态展示）</summary>
-    public bool HasSteps => Steps.Count > 0;
-
-    partial void OnNameChanged(string value) => Config.Name = value;
+    protected override string StepCountKey => "Sim_ScriptStepCount";
+    partial void OnNameChanged(string value) => OnNameChangedCore(value);
 
     #endregion
 
-    #region 步骤管理
+    #region 基类钩子与步骤管理
 
+    /// <summary>执行脚本（页面实现写入引擎）</summary>
+    protected override Task ExecuteCore()
+    {
+        _page.ExecuteWriteScript(this);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>名称变更写回工程配置</summary>
+    protected override void OnNameChangedCore(string value) => Config.Name = value;
+
+    /// <summary>步骤在配置列表中的位置重排</summary>
+    protected override void MoveStepCore(int index, int target)
+    {
+        var config = Config.Steps[index];
+        Config.Steps.RemoveAt(index);
+        Config.Steps.Insert(target, config);
+    }
+
+    /// <summary>从工程配置移除步骤</summary>
+    protected override void RemoveStepCore(WriteStepViewModelBase step)
+        => Config.Steps.Remove(((SimulatorWriteStepViewModel)step).Config);
+
+    /// <summary>添加步骤：先写入配置再交由基类刷新序号</summary>
     internal void AddStep(SimulatorWriteStepConfig config)
     {
         Config.Steps.Add(config);
-        Steps.Add(new SimulatorWriteStepViewModel(this, config));
-        RefreshSteps();
-    }
-
-    internal void MoveStep(SimulatorWriteStepViewModel step, int offset)
-    {
-        var index = Steps.IndexOf(step);
-        var target = index + offset;
-        if (index < 0 || target < 0 || target >= Steps.Count)
-        {
-            return;
-        }
-
-        Steps.Move(index, target);
-        var configIndex = Config.Steps.IndexOf(step.Config);
-        if (configIndex >= 0)
-        {
-            Config.Steps.RemoveAt(configIndex);
-            Config.Steps.Insert(target, step.Config);
-        }
-
-        RefreshSteps();
-        _page.RaiseProjectChanged();
-    }
-
-    internal void RemoveStep(SimulatorWriteStepViewModel step)
-    {
-        if (Steps.Remove(step))
-        {
-            Config.Steps.Remove(step.Config);
-            RefreshSteps();
-            _page.RaiseProjectChanged();
-        }
-    }
-
-    internal void RefreshSteps()
-    {
-        for (var i = 0; i < Steps.Count; i++)
-        {
-            Steps[i].Refresh(i);
-        }
-        OnPropertyChanged(nameof(StepCountDisplay));
-        OnPropertyChanged(nameof(HasSteps));
+        AddStep(new SimulatorWriteStepViewModel(this, config));
     }
 
     internal SimulatorWritePointViewModel? FindPoint(SimulatorWriteStepConfig config)
@@ -988,39 +952,32 @@ public sealed partial class SimulatorWriteScriptViewModel : ViewModelBase
 }
 
 /// <summary>一键写入步骤：展示并编辑一个点位的写入值</summary>
-public sealed partial class SimulatorWriteStepViewModel : ViewModelBase
+public sealed partial class SimulatorWriteStepViewModel : WriteStepViewModelBase
 {
     #region 字段与构造
 
     private readonly SimulatorWriteScriptViewModel _owner;
 
-    internal SimulatorWriteStepViewModel(SimulatorWriteScriptViewModel owner, SimulatorWriteStepConfig config)
+    internal SimulatorWriteStepViewModel(SimulatorWriteScriptViewModel owner, SimulatorWriteStepConfig config) : base(owner)
     {
         _owner = owner;
         Config = config;
         ValueText = config.ValueText;
-        MoveUpCommand = new RelayCommand(() => _owner.MoveStep(this, -1));
-        MoveDownCommand = new RelayCommand(() => _owner.MoveStep(this, 1));
-        RemoveCommand = new RelayCommand(() => _owner.RemoveStep(this));
     }
-
-    #endregion
-
-    #region 步骤属性
 
     internal SimulatorWriteStepConfig Config { get; }
 
-    /// <summary>执行顺序，从 1 开始</summary>
-    public int Sequence { get; private set; }
+    /// <summary>写入值文本；线圈点位支持 0/1/True/False</summary>
+    [ObservableProperty]
+    public partial string ValueText { get; set; }
+
+    partial void OnValueTextChanged(string value) => OnValueChangedCore(value);
 
     /// <summary>目标虚拟 PLC 名称</summary>
     public string ServerName => Config.ServerName;
 
     /// <summary>目标从站号</summary>
     public byte SlaveId => Config.SlaveId;
-
-    /// <summary>目标区类型</summary>
-    public ModbusFunctionCode FunctionCode => Config.FunctionCode;
 
     /// <summary>目标区类型显示名</summary>
     public string AreaDisplay => Strings.Get("FC_" + Config.FunctionCode);
@@ -1031,46 +988,16 @@ public sealed partial class SimulatorWriteStepViewModel : ViewModelBase
     /// <summary>目标数据类型简称</summary>
     public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
 
-    /// <summary>点位名称展示；引用失效时显示缺失提示</summary>
-    public string PointNameDisplay { get; private set; } = string.Empty;
+    protected override string MissingPointText => Strings.Get("Sim_PointMissing");
 
-    /// <summary>点位是否已不存在</summary>
-    public bool IsPointMissing { get; private set; } = true;
+    /// <summary>值文本变更写回工程配置</summary>
+    protected override void OnValueChangedCore(string value) => Config.ValueText = value;
 
-    /// <summary>是否可上移</summary>
-    public bool CanMoveUp { get; private set; }
-
-    /// <summary>是否可下移</summary>
-    public bool CanMoveDown { get; private set; }
-
-    /// <summary>写入值文本；Bool 支持 0/1/True/False</summary>
-    [ObservableProperty]
-    public partial string ValueText { get; set; }
-
-    /// <summary>上移命令</summary>
-    public RelayCommand MoveUpCommand { get; }
-
-    /// <summary>下移命令</summary>
-    public RelayCommand MoveDownCommand { get; }
-
-    /// <summary>删除步骤命令</summary>
-    public RelayCommand RemoveCommand { get; }
-
-    partial void OnValueTextChanged(string value) => Config.ValueText = value;
-
-    internal void Refresh(int index)
-    {
-        Sequence = index + 1;
-        CanMoveUp = index > 0;
-        CanMoveDown = index < _owner.Steps.Count - 1;
-        var point = _owner.FindPoint(Config);
-        IsPointMissing = point is null;
-        PointNameDisplay = point?.PointName ?? Strings.Get("Sim_PointMissing");
-        OnPropertyChanged(string.Empty);
-    }
+    /// <summary>解析步骤引用的点位名称</summary>
+    protected override string? ResolvePointName() => _owner.FindPoint(Config)?.PointName;
 
     #endregion
-}/// <summary>
+}
 /// 虚拟 PLC 卡片：一个 Modbus TCP/RTU 从站服务实例（多实例并行）
 /// 原始存储按“从站 × 四区”稀疏持久化；数据点位是存储之上的类型化视图；
 /// 字序为 PLC 级，决定全部点位解码/编码时的字序；数据变更双向同步并触发工程保存
@@ -2728,7 +2655,7 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         var point = SelectedWritePoint;
         var valueText = NewWriteStepValueText.Trim();
         var isValid = point.Row.IsBit
-            ? TryParseBoolText(valueText, out _)
+            ? RegisterPanelParse.TryParseBool(valueText, out _)
             : SimulatorTypedValue.Encode(valueText, point.Plc.WordOrder, point.Row.DataType) is not null;
         if (!isValid)
         {
@@ -2799,18 +2726,19 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
         var prepared = new List<PreparedWriteStep>();
         foreach (var step in script.Steps)
         {
-            var point = FindWritePoint(step.Config);
+            var stepVm = (SimulatorWriteStepViewModel)step;
+            var point = FindWritePoint(stepVm.Config);
             if (point is null)
             {
-                WriteScriptStatusText = Strings.Format("Sim_ScriptPointMissing", step.Sequence);
+                WriteScriptStatusText = Strings.Format("Sim_ScriptPointMissing", stepVm.Sequence);
                 return;
             }
 
             if (point.Row.IsBit)
             {
-                if (!TryParseBoolText(step.ValueText, out var boolValue))
+                if (!RegisterPanelParse.TryParseBool(stepVm.ValueText, out var boolValue))
                 {
-                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", step.Sequence);
+                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -2818,10 +2746,10 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
             }
             else
             {
-                var words = SimulatorTypedValue.Encode(step.ValueText, point.Plc.WordOrder, step.Config.DataType);
+                var words = SimulatorTypedValue.Encode(stepVm.ValueText, point.Plc.WordOrder, stepVm.Config.DataType);
                 if (words is null)
                 {
-                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", step.Sequence);
+                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -2857,24 +2785,6 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     private static (string ServerName, byte Unit, ModbusFunctionCode Area, RegisterDataType Type, ushort Address) GetPointKey(
         SimulatorWritePointViewModel point)
         => (point.Plc.Name, point.Row.SlaveId, point.Row.FunctionCode, point.Row.DataType, point.Row.Address);
-
-    private static bool TryParseBoolText(string text, out bool value)
-    {
-        switch (text.Trim().ToLowerInvariant())
-        {
-            case "0":
-            case "false":
-                value = false;
-                return true;
-            case "1":
-            case "true":
-                value = true;
-                return true;
-            default:
-                value = false;
-                return false;
-        }
-    }
 
     private sealed record PreparedWriteStep(
         SimulatorWritePointViewModel Point,

@@ -39,8 +39,8 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddWriteStepCommand.Execute(null);
         vm.SelectedWritePoint = registerPoint;
         vm.AddWriteStepCommand.Execute(null);
-        script.Steps[0].ValueText = "1";
-        script.Steps[1].ValueText = "123";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "1";
+        ((SimulatorWriteStepViewModel)script.Steps[1]).ValueText = "123";
 
         script.ExecuteCommand.Execute(null);
 
@@ -67,8 +67,8 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.SelectedWritePoint = FindPoint(vm, "产量");
         vm.AddWriteStepCommand.Execute(null);
         vm.AddWriteStepCommand.Execute(null);
-        script.Steps[0].ValueText = "10";
-        script.Steps[1].ValueText = "20";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "10";
+        ((SimulatorWriteStepViewModel)script.Steps[1]).ValueText = "20";
 
         script.ExecuteCommand.Execute(null);
         Assert.Equal((ushort)20, vm.Plcs.Single().ExportConfig().Slaves.Single().HoldingRegisterValues[0]);
@@ -113,7 +113,7 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddWriteStepCommand.Execute(null);
 
         Assert.Null(vm.WriteScriptStatusText ?? null);
-        Assert.Equal("1.25", Assert.Single(vm.WriteScripts).Steps.Single().ValueText);
+        Assert.Equal("1.25", ((SimulatorWriteStepViewModel)Assert.Single(vm.WriteScripts).Steps.Single()).ValueText);
     }
 
     [Fact]
@@ -180,19 +180,19 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.SelectedWritePoint = FindPoint(vm, "启动");
         vm.AddWriteStepCommand.Execute(null);
 
-        script.Steps[0].ValueText = "0";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "0";
         script.ExecuteCommand.Execute(null);
         Assert.False(vm.Plcs.Single().ExportConfig().Slaves.Single().CoilValues[0]);
 
-        script.Steps[0].ValueText = "False";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "False";
         script.ExecuteCommand.Execute(null);
         Assert.False(vm.Plcs.Single().ExportConfig().Slaves.Single().CoilValues[0]);
 
-        script.Steps[0].ValueText = "1";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "1";
         script.ExecuteCommand.Execute(null);
         Assert.True(vm.Plcs.Single().ExportConfig().Slaves.Single().CoilValues[0]);
 
-        script.Steps[0].ValueText = "TRUE";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "TRUE";
         script.ExecuteCommand.Execute(null);
         Assert.True(vm.Plcs.Single().ExportConfig().Slaves.Single().CoilValues[0]);
     }
@@ -228,8 +228,8 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddWriteStepCommand.Execute(null);
         vm.SelectedWritePoint = FindPoint(vm, "启动");
         vm.AddWriteStepCommand.Execute(null);
-        script.Steps[0].ValueText = "100";
-        script.Steps[1].ValueText = "2";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "100";
+        ((SimulatorWriteStepViewModel)script.Steps[1]).ValueText = "2";
 
         script.ExecuteCommand.Execute(null);
 
@@ -249,7 +249,7 @@ public sealed class PlcSimulatorWriteScriptTests
         var script = Assert.Single(vm.WriteScripts);
         vm.SelectedWritePoint = FindPoint(vm, "温度");
         vm.AddWriteStepCommand.Execute(null);
-        script.Steps[0].ValueText = "88";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "88";
         var row = vm.Plcs.Single().Rows.Single();
         row.ValueText = "88";
         row.RemoveCommand.Execute(null);
@@ -275,7 +275,7 @@ public sealed class PlcSimulatorWriteScriptTests
         var script = Assert.Single(vm.WriteScripts);
         vm.SelectedWritePoint = FindPoint(vm, "温度");
         vm.AddWriteStepCommand.Execute(null);
-        script.Steps[0].ValueText = "1.25";
+        ((SimulatorWriteStepViewModel)script.Steps[0]).ValueText = "1.25";
 
         script.ExecuteCommand.Execute(null);
 

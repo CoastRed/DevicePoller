@@ -426,7 +426,7 @@ public sealed class PlcMonitorViewModelTests
         var factory = new SingleStubProtocolClientFactory();
         var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
-        script.Steps[0].ValueText = "bad";
+        ((MonitorWriteStepViewModel)script.Steps[0]).ValueText = "bad";
 
         await script.ExecuteCommand.ExecuteAsync(null);
 
