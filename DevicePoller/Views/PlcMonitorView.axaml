@@ -400,47 +400,8 @@
         </Border>
     </Grid>
     <UserControl.Styles>
-        <Style Selector="Border.operationCard">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="ClipToBounds" Value="True" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
-        </Style>
-        <Style Selector="Border.controlPanel">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="14" />
-        </Style>
-        <Style Selector="Border.controlPanel TextBlock">
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-        <Style Selector="Border.controlPanel TextBox">
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-        <Style Selector="Border.controlPanel ComboBox">
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-        <Style Selector="Border.controlPanel Button">
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-        <Style Selector="TextBlock.fieldLabel">
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.mutedText">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.footText">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-        </Style>
+        <StyleInclude Source="avares://DevicePoller/Themes/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Themes/TableStyles.axaml" />
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="40" />
             <Setter Property="MinWidth" Value="110" />
@@ -456,44 +417,6 @@
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
                 </Transitions>
             </Setter>
-        </Style>
-        <Style Selector="Button.primaryAction:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-        <Style Selector="Button.primaryAction:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-        </Style>
-        <Style Selector="Button.primaryAction:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.96)" />
-        </Style>
-        <Style Selector="Button.primaryAction:disabled">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-        </Style>
-        <Style Selector="Button.softAction">
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.softAction:pointerover">
-            <Setter Property="Background" Value="#C7DBFC" />
         </Style>
         <Style Selector="Button.writeAction">
             <Setter Property="BorderThickness" Value="1" />
@@ -521,9 +444,6 @@
             <Setter Property="Background" Value="#B7D1FB" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
-        </Style>
-        <Style Selector="Button.softAction:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
         <Style Selector="Button.readOnceAction">
             <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
@@ -565,28 +485,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
         </Style>
-        <Style Selector="Button.ghostAction">
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.ghostAction:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="12,0" />
@@ -603,58 +501,6 @@
                     <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
                 </Transitions>
             </Setter>
-        </Style>
-        <Style Selector="ToggleButton.filterTrigger:pointerover">
-            <Setter Property="Background" Value="#C7DBFC" />
-        </Style>
-        <Style Selector="ToggleButton.filterTrigger:checked">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
-        <Style Selector="TextBox.monitorSearch">
-            <Setter Property="Height" Value="40" />
-            <Setter Property="FontSize" Value="13" />
-        </Style>
-        <Style Selector="Button.clearSearchAction">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="4,0" />
-            <Setter Property="MinWidth" Value="24" />
-            <Setter Property="MinHeight" Value="24" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="Focusable" Value="False" />
-        </Style>
-        <Style Selector="Button.clearSearchAction:pointerover">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
-        <Style Selector="Border.filterPopup">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="Margin" Value="0,5,0,0" />
-        </Style>
-        <Style Selector="DataGrid.resultGrid">
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="RowBackground" Value="#FFFFFF" />
-            <Setter Property="RowHeight" Value="42" />
-            <Setter Property="ColumnHeaderHeight" Value="42" />
-            <Setter Property="GridLinesVisibility" Value="Horizontal" />
-            <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F8" />
-        </Style>
-        <Style Selector="DataGrid.resultGrid DataGridColumnHeader">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="SeparatorBrush" Value="{StaticResource CardBorderBrush}" />
         </Style>
     </UserControl.Styles>
 </UserControl>

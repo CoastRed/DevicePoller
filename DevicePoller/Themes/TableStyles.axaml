@@ -1,0 +1,33 @@
+<Styles xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 面板与表格共享样式（监控、模拟器页引入） -->
+    <Style Selector="Border.controlPanel Button">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="Border.controlPanel ComboBox">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="Border.controlPanel TextBlock">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="Border.controlPanel TextBox">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="DataGrid.resultGrid">
+        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="RowBackground" Value="#FFFFFF" />
+        <Setter Property="RowHeight" Value="42" />
+        <Setter Property="ColumnHeaderHeight" Value="42" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F8" />
+    </Style>
+    <Style Selector="DataGrid.resultGrid DataGridColumnHeader">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="SeparatorBrush" Value="{StaticResource CardBorderBrush}" />
+    </Style>
+</Styles>

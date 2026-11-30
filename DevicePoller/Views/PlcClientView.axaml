@@ -157,6 +157,7 @@
 
 
     <UserControl.Styles>
+        <StyleInclude Source="avares://DevicePoller/Themes/ButtonStyles.axaml" />
         <Style Selector="Border.emptyIcon">
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="72" />
@@ -229,14 +230,6 @@
                     <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
                 </Transitions>
             </Setter>
-        </Style>
-        <Style Selector="ToggleButton.filterTrigger:pointerover">
-            <Setter Property="Background" Value="#C7DBFC" />
-        </Style>
-        <Style Selector="ToggleButton.filterTrigger:checked">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
         </Style>
         <Style Selector="TextBox.connectionSearch">
             <Setter Property="Height" Value="36" />
@@ -399,26 +392,6 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.primaryAction:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-        </Style>
-        <Style Selector="Button.primaryAction:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-        </Style>
-        <Style Selector="Button.primaryAction:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.96)" />
-        </Style>
-        <Style Selector="Button.primaryAction:disabled">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-        </Style>
         <Style Selector="Border.workspace">
             <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
@@ -433,14 +406,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="20" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
-        </Style>
-        <Style Selector="Border.filterPopup">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="Margin" Value="0,5,0,0" />
         </Style>
     </UserControl.Styles>
 </UserControl>

@@ -1,0 +1,46 @@
+<Styles xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 主/次按钮共享样式（监控、模拟器、连接、客户端页引入） -->
+    <Style Selector="Button.primaryAction:pointerover">
+        <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.primaryAction:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.96)" />
+    </Style>
+    <Style Selector="Button.primaryAction:disabled">
+        <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.primaryAction:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
+    </Style>
+    <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+    </Style>
+    <Style Selector="Button.ghostAction">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Transitions">
+        <Transitions>
+            <BrushTransition Property="Background" Duration="0:0:0.18" />
+            <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+            <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+        </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.ghostAction:pointerover">
+        <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+    </Style>
+</Styles>
