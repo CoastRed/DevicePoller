@@ -37,7 +37,7 @@ public sealed class ConnectionViewModelTests
         connection.AddPollPointCommand.Execute(null);
 
         Assert.Empty(connection.PollPoints);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_TypeMismatch"), connection.PollStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_TypeMismatch"), connection.PollStatusText);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class ConnectionViewModelTests
         connection.AddPollPointCommand.Execute(null);
 
         Assert.Empty(connection.PollPoints);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_ParseInvalid"), connection.PollStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_ParseInvalid"), connection.PollStatusText);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class ConnectionViewModelTests
         connection.AddPollPointCommand.Execute(null);
 
         Assert.Equal(2, connection.PollPoints.Count);
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Poll_PointsAdded", 0, 1), connection.PollStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Poll_PointsAdded", 0, 1), connection.PollStatusText);
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class ConnectionViewModelTests
 
         row.MarkError("连接超时");
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ReadFailed"), row.Value);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ReadFailed"), row.Value);
         Assert.True(row.IsValueFailed);
         Assert.Equal("连接超时", row.Error);
     }
@@ -226,7 +226,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.ReadCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_TypeMismatch"), connection.ReadStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_TypeMismatch"), connection.ReadStatusText);
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.ReadCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_ParseInvalid"), connection.ReadStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_ParseInvalid"), connection.ReadStatusText);
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_TypeMismatch"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_TypeMismatch"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -312,7 +312,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -337,7 +337,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_TypeMismatch"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_TypeMismatch"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -351,12 +351,12 @@ public sealed class ConnectionViewModelTests
         connection.WriteSlaveId = "abc";
         connection.WriteValues = "1";
         await connection.WriteCommand.ExecuteAsync(null);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_ParseInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_ParseInvalid"), connection.WriteStatusText);
 
         connection.WriteSlaveId = "1";
         connection.WriteStartAddress = "65536";
         await connection.WriteCommand.ExecuteAsync(null);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_ParseInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_ParseInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -373,7 +373,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -389,7 +389,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteValuesInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteValuesInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -405,7 +405,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteValuesInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteValuesInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -420,7 +420,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteCoilValuesInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.ConnectCount);
     }
 
@@ -436,7 +436,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteCountInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteCountInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -452,7 +452,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteCountInvalid"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteCountInvalid"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -469,7 +469,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteAddressOutOfRange"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteAddressOutOfRange"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
@@ -486,7 +486,7 @@ public sealed class ConnectionViewModelTests
 
         await connection.WriteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Status_WriteAddressOutOfRange"), connection.WriteStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Status_WriteAddressOutOfRange"), connection.WriteStatusText);
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 

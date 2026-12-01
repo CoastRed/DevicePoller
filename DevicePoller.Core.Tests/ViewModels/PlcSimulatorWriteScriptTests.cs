@@ -130,7 +130,7 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddWriteStepCommand.Execute(null);
 
         Assert.Empty(Assert.Single(vm.WriteScripts).Steps);
-        Assert.Equal(Strings.Get("Sim_ScriptNewValueInvalid"), vm.WriteScriptStatusText);
+        Assert.Equal(LangStrings.Get("Sim_ScriptNewValueInvalid"), vm.WriteScriptStatusText);
     }
 
     [Fact]
@@ -147,13 +147,13 @@ public sealed class PlcSimulatorWriteScriptTests
         vm.AddWriteStepCommand.Execute(null);
 
         Assert.Empty(Assert.Single(vm.WriteScripts).Steps);
-        Assert.Equal(Strings.Get("Sim_ScriptNewValueInvalid"), vm.WriteScriptStatusText);
+        Assert.Equal(LangStrings.Get("Sim_ScriptNewValueInvalid"), vm.WriteScriptStatusText);
     }
 
     [Fact]
     public void 文案_删除脚本按钮使用独立键()
     {
-        Assert.Equal("删除脚本", Strings.Get("Sim_DeleteScript"));
+        Assert.Equal("删除脚本", LangStrings.Get("Sim_DeleteScript"));
     }
     [Fact]
     public void 点位选项_点位名称显示在最前()
@@ -233,7 +233,7 @@ public sealed class PlcSimulatorWriteScriptTests
 
         script.ExecuteCommand.Execute(null);
 
-        Assert.Equal(Strings.Format("Sim_ScriptStepValueInvalid", 2), vm.WriteScriptStatusText);
+        Assert.Equal(LangStrings.Format("Sim_ScriptStepValueInvalid", 2), vm.WriteScriptStatusText);
         Assert.Empty(vm.Plcs.Single(p => p.Name == "PLC-A").ExportConfig().Slaves.Single().HoldingRegisterValues);
         Assert.Empty(vm.Plcs.Single(p => p.Name == "PLC-B").ExportConfig().Slaves.Single().CoilValues);
     }
@@ -258,7 +258,7 @@ public sealed class PlcSimulatorWriteScriptTests
 
         script.ExecuteCommand.Execute(null);
 
-        Assert.Equal(Strings.Format("Sim_ScriptPointMissing", 1), vm.WriteScriptStatusText);
+        Assert.Equal(LangStrings.Format("Sim_ScriptPointMissing", 1), vm.WriteScriptStatusText);
         Assert.Equal((ushort)88, vm.Plcs.Single().ExportConfig().Slaves.Single().HoldingRegisterValues[0]);
     }
 

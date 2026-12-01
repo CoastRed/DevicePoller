@@ -34,7 +34,7 @@ public sealed partial class GroupFilterItem : ViewModelBase
     {
         if (IsUngrouped)
         {
-            Name = Strings.Get("Group_Ungrouped");
+            Name = LangStrings.Get("Group_Ungrouped");
         }
     }
 }
@@ -71,7 +71,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
             // 默认连接指向本机 1502 端口，可连内置模拟从站
             Connections.Add(new ConnectionViewModel(
                 factory,
-                Strings.Format("Main_DefaultConnectionName", 1),
+                LangStrings.Format("Main_DefaultConnectionName", 1),
                 new ModbusConnectionSettings(),
                 string.Empty));
         }
@@ -102,7 +102,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     /// <summary>连接列表数量摘要</summary>
     public string ConnectionCountText
-        => Strings.Format("Main_ConnectionCount", Connections.Count);
+        => LangStrings.Format("Main_ConnectionCount", Connections.Count);
 
     /// <summary>筛选按钮摘要文案（未勾选显示全部分组，勾选显示分组名列表）</summary>
     public string GroupFilterSummary
@@ -110,7 +110,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         get
         {
             var selected = GroupFilters.Where(g => g.IsChecked).Select(g => g.Name).ToList();
-            return selected.Count == 0 ? Strings.Get("Main_GroupAll") : string.Join(", ", selected);
+            return selected.Count == 0 ? LangStrings.Get("Main_GroupAll") : string.Join(", ", selected);
         }
     }
 
@@ -130,7 +130,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private async Task AddConnectionAsync()
     {
-        var defaultName = Strings.Format("Main_DefaultConnectionName", Connections.Count + 1);
+        var defaultName = LangStrings.Format("Main_DefaultConnectionName", Connections.Count + 1);
         var dialog = new ConnectionDialogViewModel(defaultName, GetExistingGroups());
         var result = await _dialogService.ShowConnectionDialogAsync(dialog);
         if (result is null)
@@ -301,7 +301,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
         if (hasUngrouped)
         {
-            items.Add((Strings.Get("Group_Ungrouped"), true));
+            items.Add((LangStrings.Get("Group_Ungrouped"), true));
         }
 
         return items;
@@ -310,7 +310,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     /// <summary>连接的分组筛选键（IsUngrouped 标志区分真实分组与未分组桶）</summary>
     private static (bool IsUngrouped, string Name) ResolveGroupKey(ConnectionViewModel connection)
         => string.IsNullOrWhiteSpace(connection.Group)
-            ? (true, Strings.Get("Group_Ungrouped"))
+            ? (true, LangStrings.Get("Group_Ungrouped"))
             : (false, connection.Group.Trim());
 
     /// <summary>现有分组名列表（不含未分组，供对话框下拉选择）</summary>

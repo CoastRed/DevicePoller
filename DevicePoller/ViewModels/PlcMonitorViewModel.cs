@@ -164,7 +164,7 @@ public sealed partial class MonitorPointRow : ViewModelBase
     /// <summary>标记本轮读取失败（UI 线程调用）</summary>
     public void MarkReadFailed()
     {
-        Value = Strings.Get("Mon_ReadFailed");
+        Value = LangStrings.Get("Mon_ReadFailed");
         IsValueFailed = true;
     }
 
@@ -174,7 +174,7 @@ public sealed partial class MonitorPointRow : ViewModelBase
         AreaDisplay = PollPointRow.GetAreaDisplay(FunctionCode);
         if (IsValueFailed)
         {
-            Value = Strings.Get("Mon_ReadFailed");
+            Value = LangStrings.Get("Mon_ReadFailed");
         }
     }
 
@@ -287,7 +287,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
     /// <summary>分组状态文案</summary>
     [ObservableProperty]
-    public partial string StatusText { get; set; } = Strings.Get("Mon_GroupStopped");
+    public partial string StatusText { get; set; } = LangStrings.Get("Mon_GroupStopped");
 
     /// <summary>语言热切换后刷新点位行与已知状态文案</summary>
     internal void RefreshLocalization()
@@ -299,9 +299,9 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
         StatusText = Status switch
         {
-            MonitorGroupStatus.Connecting => Strings.Get("Status_Connecting"),
-            MonitorGroupStatus.Running => Strings.Get("Mon_GroupRunning"),
-            MonitorGroupStatus.Stopped => Strings.Get("Mon_GroupStopped"),
+            MonitorGroupStatus.Connecting => LangStrings.Get("Status_Connecting"),
+            MonitorGroupStatus.Running => LangStrings.Get("Mon_GroupRunning"),
+            MonitorGroupStatus.Stopped => LangStrings.Get("Mon_GroupStopped"),
             _ => StatusText,
         };
     }
@@ -452,7 +452,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         var settings = _temporaryConnectionSettingsProvider?.Invoke();
         if (settings is null)
         {
-            SetWriteStatus(row, Strings.Get("Mon_WriteNotConnected"));
+            SetWriteStatus(row, LangStrings.Get("Mon_WriteNotConnected"));
             return false;
         }
 
@@ -464,7 +464,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
         catch (Exception ex)
         {
-            SetWriteStatus(row, Strings.Format("Status_ConnectFailed", ex.Message));
+            SetWriteStatus(row, LangStrings.Format("Status_ConnectFailed", ex.Message));
             return false;
         }
         finally
@@ -509,7 +509,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             {
                 if (!RegisterPanelParse.TryParseValues(writeValueText, row.DataType, out var values) || values.Length != 1)
                 {
-                    SetWriteStatus(row, Strings.Format("Status_WriteValueInvalid", writeValueText));
+                    SetWriteStatus(row, LangStrings.Format("Status_WriteValueInvalid", writeValueText));
                     return false;
                 }
 
@@ -517,12 +517,12 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                 await client.WriteRegistersAsync(row.SlaveId, row.Address, values, row.DataType);
             }
 
-            SetWriteStatus(row, Strings.Format("Status_WriteValueSuccess", writeValueText));
+            SetWriteStatus(row, LangStrings.Format("Status_WriteValueSuccess", writeValueText));
             return true;
         }
         catch (Exception ex)
         {
-            SetWriteStatus(row, Strings.Format("Status_WriteValueFailed", writeValueText, ex.Message));
+            SetWriteStatus(row, LangStrings.Format("Status_WriteValueFailed", writeValueText, ex.Message));
             return false;
         }
     }
@@ -533,7 +533,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
     // 将单点写入结果上移到分组头；名称为空时用地址定位点位
     private void SetWriteStatus(MonitorPointRow row, string status)
-        => LastWriteStatusText = Strings.Format("Status_WritePointResult", GetPointDisplayName(row), status);
+        => LastWriteStatusText = LangStrings.Format("Status_WritePointResult", GetPointDisplayName(row), status);
 
     private static string GetPointDisplayName(MonitorPointRow row)
         => string.IsNullOrWhiteSpace(row.Name)
@@ -550,11 +550,11 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
         if (Points.Count == 0)
         {
-            SetStatus(MonitorGroupStatus.Failed, Strings.Get("Poll_NoPoints"));
+            SetStatus(MonitorGroupStatus.Failed, LangStrings.Get("Poll_NoPoints"));
             return false;
         }
 
-        SetStatus(MonitorGroupStatus.Connecting, Strings.Get("Status_Connecting"));
+        SetStatus(MonitorGroupStatus.Connecting, LangStrings.Get("Status_Connecting"));
         try
         {
             DisposeClientCore();
@@ -564,7 +564,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         catch (Exception ex)
         {
             DisposeClientCore();
-            SetStatus(MonitorGroupStatus.Failed, Strings.Format("Status_ConnectFailed", ex.Message));
+            SetStatus(MonitorGroupStatus.Failed, LangStrings.Format("Status_ConnectFailed", ex.Message));
             return false;
         }
 
@@ -572,7 +572,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         var interval = Math.Max(50, intervalMs);
         _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
         IsRunning = true;
-        SetStatus(MonitorGroupStatus.Running, Strings.Get("Mon_GroupRunning"));
+        SetStatus(MonitorGroupStatus.Running, LangStrings.Get("Mon_GroupRunning"));
         return true;
     }
 
@@ -590,7 +590,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
 
         IsRunning = false;
-        SetStatus(MonitorGroupStatus.Stopped, Strings.Get("Mon_GroupStopped"));
+        SetStatus(MonitorGroupStatus.Stopped, LangStrings.Get("Mon_GroupStopped"));
     }
 
     /// <summary>标记分组不可用（连接不存在或周期无效），不影响已运行状态</summary>
@@ -744,7 +744,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                     }
                 }
 
-                StatusText = Strings.Format("Poll_LastRun", timestamp, elapsed);
+                StatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
             });
 
     // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
@@ -857,7 +857,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         get
         {
             var selected = TagFilters.Where(t => t.IsChecked).Select(t => t.Name).ToList();
-            return selected.Count == 0 ? Strings.Get("Mon_TagAll") : string.Join(", ", selected);
+            return selected.Count == 0 ? LangStrings.Get("Mon_TagAll") : string.Join(", ", selected);
         }
     }
 
@@ -876,7 +876,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
     /// <summary>全局状态文案</summary>
     [ObservableProperty]
-    public partial string MonStatusText { get; set; } = Strings.Get("Mon_Idle");
+    public partial string MonStatusText { get; set; } = LangStrings.Get("Mon_Idle");
 
     /// <summary>是否有分组监控中（控制全局启停按钮可用性）</summary>
     [ObservableProperty]
@@ -1044,14 +1044,14 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var connection = SelectedSourceConnection;
         if (connection is null)
         {
-            AddPointStatusText = Strings.Get("Mon_SelectConnection");
+            AddPointStatusText = LangStrings.Get("Mon_SelectConnection");
             return;
         }
 
         if (!byte.TryParse(NewPointSlaveId, out var slaveId) || !ushort.TryParse(NewPointAddress, out var startAddress)
             || !ushort.TryParse(NewPointCount, out var count) || count == 0)
         {
-            AddPointStatusText = Strings.Get("Status_ParseInvalid");
+            AddPointStatusText = LangStrings.Get("Status_ParseInvalid");
             return;
         }
 
@@ -1059,7 +1059,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var isBitArea = NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (isBitArea != (NewPointDataType == RegisterDataType.Bool))
         {
-            AddPointStatusText = Strings.Get("Mon_TypeMismatch");
+            AddPointStatusText = LangStrings.Get("Mon_TypeMismatch");
             return;
         }
 
@@ -1102,7 +1102,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             OnGroupChanged();
         }
 
-        AddPointStatusText = Strings.Format("Poll_PointsAdded", added, skipped);
+        AddPointStatusText = LangStrings.Format("Poll_PointsAdded", added, skipped);
     }
 
 
@@ -1112,16 +1112,16 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         if (FilteredGroups.Count == 0)
         {
-            MonStatusText = Strings.Get("Mon_NoGroups");
+            MonStatusText = LangStrings.Get("Mon_NoGroups");
             return;
         }
 
-        MonStatusText = Strings.Get("Mon_Starting");
+        MonStatusText = LangStrings.Get("Mon_Starting");
         var results = await Task.WhenAll(FilteredGroups.Select(StartGroupAsync));
         var ok = results.Count(r => r);
         MonStatusText = ok == FilteredGroups.Count
-            ? Strings.Get("Mon_Started")
-            : Strings.Format("Mon_PartialStart", ok, FilteredGroups.Count - ok);
+            ? LangStrings.Get("Mon_Started")
+            : LangStrings.Format("Mon_PartialStart", ok, FilteredGroups.Count - ok);
         RefreshRunState();
     }
 
@@ -1130,7 +1130,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     private async Task StopAllAsync()
     {
         await Task.WhenAll(FilteredGroups.Select(g => g.StopAsync()));
-        MonStatusText = Strings.Get("Mon_Stopped");
+        MonStatusText = LangStrings.Get("Mon_Stopped");
         RefreshRunState();
     }
 
@@ -1171,13 +1171,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var connection = _client.Connections.FirstOrDefault(c => c.Name == group.ConnectionName);
         if (connection is null)
         {
-            group.MarkUnreachable(Strings.Get("Mon_GroupMissing"));
+            group.MarkUnreachable(LangStrings.Get("Mon_GroupMissing"));
             return false;
         }
 
         if (!int.TryParse(connection.PollingIntervalMs, out var interval))
         {
-            group.MarkUnreachable(Strings.Get("Poll_InvalidParams"));
+            group.MarkUnreachable(LangStrings.Get("Poll_InvalidParams"));
             return false;
         }
 
@@ -1376,8 +1376,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
     /// <summary>写入值输入提示；线圈点位提示可接受的文本</summary>
     public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsCoilWritable == true
-        ? Strings.Get("Mon_BoolValuePlaceholder")
-        : Strings.Get("Mon_WriteValuePlaceholder");
+        ? LangStrings.Get("Mon_BoolValuePlaceholder")
+        : LangStrings.Get("Mon_WriteValuePlaceholder");
 
     partial void OnSelectedWritePointChanged(MonitorWritePointViewModel? value)
     {
@@ -1399,13 +1399,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var name = NewWriteScriptName.Trim();
         if (name.Length == 0)
         {
-            WriteScriptStatusText = Strings.Get("Mon_ScriptNameRequired");
+            WriteScriptStatusText = LangStrings.Get("Mon_ScriptNameRequired");
             return;
         }
 
         if (WriteScripts.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            WriteScriptStatusText = Strings.Get("Mon_ScriptNameExists");
+            WriteScriptStatusText = LangStrings.Get("Mon_ScriptNameExists");
             return;
         }
 
@@ -1414,7 +1414,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         SelectedWriteScript = script;
         NewWriteScriptName = string.Empty;
         OnPropertyChanged(nameof(HasWriteScripts));
-        WriteScriptStatusText = Strings.Get("Mon_ScriptAdded");
+        WriteScriptStatusText = LangStrings.Get("Mon_ScriptAdded");
         OnGroupChanged();
     }
 
@@ -1428,8 +1428,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         }
 
         var confirmed = await _dialogService.ShowConfirmAsync(
-            Strings.Get("Mon_DeleteScriptTitle"),
-            Strings.Format("Mon_DeleteScriptMessage", script.Name));
+            LangStrings.Get("Mon_DeleteScriptTitle"),
+            LangStrings.Format("Mon_DeleteScriptMessage", script.Name));
         if (!confirmed)
         {
             return;
@@ -1442,7 +1442,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         }
 
         OnPropertyChanged(nameof(HasWriteScripts));
-        WriteScriptStatusText = Strings.Get("Mon_ScriptRemoved");
+        WriteScriptStatusText = LangStrings.Get("Mon_ScriptRemoved");
         OnGroupChanged();
     }
 
@@ -1453,13 +1453,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         WriteScriptStatusText = null;
         if (SelectedWriteScript is null)
         {
-            WriteScriptStatusText = Strings.Get("Mon_NoScript");
+            WriteScriptStatusText = LangStrings.Get("Mon_NoScript");
             return;
         }
 
         if (SelectedWritePoint is null)
         {
-            WriteScriptStatusText = Strings.Get("Mon_NoWritePoint");
+            WriteScriptStatusText = LangStrings.Get("Mon_NoWritePoint");
             return;
         }
 
@@ -1470,7 +1470,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             : RegisterPanelParse.TryParseValues(valueText, point.Row.DataType, out var values) && values.Length == 1;
         if (!isValid)
         {
-            WriteScriptStatusText = Strings.Get("Mon_ScriptNewValueInvalid");
+            WriteScriptStatusText = LangStrings.Get("Mon_ScriptNewValueInvalid");
             return;
         }
 
@@ -1518,13 +1518,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         WriteScriptStatusText = null;
         if (script is null)
         {
-            WriteScriptStatusText = Strings.Get("Mon_NoScript");
+            WriteScriptStatusText = LangStrings.Get("Mon_NoScript");
             return;
         }
 
         if (script.Steps.Count == 0)
         {
-            WriteScriptStatusText = Strings.Get("Mon_ScriptNoSteps");
+            WriteScriptStatusText = LangStrings.Get("Mon_ScriptNoSteps");
             return;
         }
 
@@ -1538,7 +1538,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             var row = point?.Row;
             if (point is null || row is null)
             {
-                WriteScriptStatusText = Strings.Format("Mon_ScriptPointMissing", stepVm.Sequence);
+                WriteScriptStatusText = LangStrings.Format("Mon_ScriptPointMissing", stepVm.Sequence);
                 return;
             }
 
@@ -1546,7 +1546,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             {
                 if (!RegisterPanelParse.TryParseBool(stepVm.ValueText, out var boolValue))
                 {
-                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
+                    WriteScriptStatusText = LangStrings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -1557,7 +1557,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
                 var valueText = stepVm.ValueText.Trim();
                 if (!RegisterPanelParse.TryParseValues(valueText, row.DataType, out var values) || values.Length != 1)
                 {
-                    WriteScriptStatusText = Strings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
+                    WriteScriptStatusText = LangStrings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -1571,12 +1571,12 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             if (!success)
             {
                 // 具体失败原因已由分组写入核心上移到分组头，这里提示中止位置
-                WriteScriptStatusText = Strings.Format("Mon_ScriptPartialFailed", script.Name, item.Sequence);
+                WriteScriptStatusText = LangStrings.Format("Mon_ScriptPartialFailed", script.Name, item.Sequence);
                 return;
             }
         }
 
-        WriteScriptStatusText = Strings.Format("Mon_ScriptExecuted", script.Name, prepared.Count);
+        WriteScriptStatusText = LangStrings.Format("Mon_ScriptExecuted", script.Name, prepared.Count);
     }
 
     /// <summary>按连接与点位坐标定位监控点位（供脚本步骤引用；只含可写点位）</summary>
@@ -1695,7 +1695,7 @@ public sealed partial class MonitorWriteStepViewModel : WriteStepViewModelBase
     public byte SlaveId => Config.SlaveId;
 
     /// <summary>目标区类型显示名</summary>
-    public string AreaDisplay => Strings.Get("FC_" + Config.FunctionCode);
+    public string AreaDisplay => LangStrings.Get("FC_" + Config.FunctionCode);
 
     /// <summary>目标地址</summary>
     public ushort Address => Config.Address;
@@ -1704,7 +1704,7 @@ public sealed partial class MonitorWriteStepViewModel : WriteStepViewModelBase
 
     public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
 
-    protected override string MissingPointText => Strings.Get("Mon_PointMissing");
+    protected override string MissingPointText => LangStrings.Get("Mon_PointMissing");
 
     /// <summary>值文本变更写回工程配置</summary>
     protected override void OnValueChangedCore(string value) => Config.ValueText = value;
@@ -1738,7 +1738,7 @@ public sealed class MonitorWritePointViewModel : ViewModelBase
     }
     /// <summary>点位名称；未命名时显示占位</summary>    /// <summary>点位名称；未命名时显示占位</summary>
     public string PointName => string.IsNullOrWhiteSpace(Row.Name)
-        ? Strings.Get("Mon_PointUnnamed")
+        ? LangStrings.Get("Mon_PointUnnamed")
         : Row.Name;
 
     /// <summary>下拉显示文本；PLC 连接名放最前，便于按连接查找点位</summary>
@@ -1746,8 +1746,8 @@ public sealed class MonitorWritePointViewModel : ViewModelBase
     [
         Group.ConnectionName,
         PointName,
-        Strings.Format("Mon_SlaveUnit", Row.SlaveId),
-        Strings.Get("FC_" + Row.FunctionCode),
+        LangStrings.Format("Mon_SlaveUnit", Row.SlaveId),
+        LangStrings.Get("FC_" + Row.FunctionCode),
         Row.Address.ToString(),
         Row.TypeDisplay,
     ]);

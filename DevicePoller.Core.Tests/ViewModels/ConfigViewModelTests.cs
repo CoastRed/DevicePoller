@@ -66,7 +66,7 @@ public sealed class ConfigViewModelTests
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), new PollerProject());
 
         Assert.StartsWith("v", ConfigViewModel.AppVersion);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Config_VersionUpdatePending"), config.VersionUpdateText);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Config_VersionNotesEmpty"), config.VersionNotesText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Config_VersionUpdatePending"), config.VersionUpdateText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Config_VersionNotesEmpty"), config.VersionNotesText);
     }
 }

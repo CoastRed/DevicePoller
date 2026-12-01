@@ -119,9 +119,9 @@ public sealed class MainViewModelTests
             Localizer.Current.CurrentCulture = CultureInfo.GetCultureInfo("en");
 
             Assert.NotEqual(chineseClientTitle, main.NavItems[0].Header);
-            Assert.Equal(Strings.Get("Main_TabClient"), main.NavItems[0].Header);
-            Assert.Equal(Strings.Get("Main_ClientDescription"), main.NavItems[0].Description);
-            Assert.Equal(Strings.Get("Main_Settings"), main.NavItems[3].Header);
+            Assert.Equal(LangStrings.Get("Main_TabClient"), main.NavItems[0].Header);
+            Assert.Equal(LangStrings.Get("Main_ClientDescription"), main.NavItems[0].Description);
+            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[3].Header);
         }
         finally
         {

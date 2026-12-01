@@ -138,14 +138,14 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            ErrorMessage = Strings.Get("Dialog_NameRequired");
+            ErrorMessage = LangStrings.Get("Dialog_NameRequired");
             return;
         }
 
         if (!int.TryParse(Port, out var portValue) || !int.TryParse(BaudRate, out var baudValue)
             || !int.TryParse(TimeoutMilliseconds, out var timeoutValue))
         {
-            ErrorMessage = Strings.Get("Status_InvalidParams");
+            ErrorMessage = LangStrings.Get("Status_InvalidParams");
             return;
         }
 

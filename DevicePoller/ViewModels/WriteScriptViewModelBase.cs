@@ -24,7 +24,7 @@ public abstract class WriteScriptViewModelBase : LocalizationAwareViewModelBase
     public IAsyncRelayCommand ExecuteCommand { get; }
 
     /// <summary>步骤数量展示</summary>
-    public string StepCountDisplay => Strings.Format(StepCountKey, Steps.Count);
+    public string StepCountDisplay => LangStrings.Format(StepCountKey, Steps.Count);
 
     /// <summary>是否已有写入步骤（供空状态展示）</summary>
     public bool HasSteps => Steps.Count > 0;

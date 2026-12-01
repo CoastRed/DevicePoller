@@ -137,7 +137,7 @@ public sealed class SimulatorWritePointViewModel : ViewModelBase
 
     /// <summary>点位名称；未命名时显示“未命名”</summary>
     public string PointName => string.IsNullOrWhiteSpace(Row.PointName)
-        ? Strings.Get("Sim_PointUnnamed")
+        ? LangStrings.Get("Sim_PointUnnamed")
         : Row.PointName;
 
     /// <summary>语言热切换后刷新下拉显示文本</summary>
@@ -152,8 +152,8 @@ public sealed class SimulatorWritePointViewModel : ViewModelBase
     [
         PointName,
         Plc.Name,
-        Strings.Format("Sim_SlaveUnit", Row.SlaveId),
-        Strings.Get("FC_" + Row.FunctionCode),
+        LangStrings.Format("Sim_SlaveUnit", Row.SlaveId),
+        LangStrings.Get("FC_" + Row.FunctionCode),
         Row.Address.ToString(),
         Row.TypeDisplay,
     ]);
@@ -208,7 +208,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
 
     /// <summary>源点位显示名</summary>
     public string SourceDisplay => string.IsNullOrWhiteSpace(_row.PointName)
-        ? Strings.Get("Sim_PointUnnamed")
+        ? LangStrings.Get("Sim_PointUnnamed")
         : _row.PointName;
 
     /// <summary>源点位完整标识（名称 / PLC / 从站 / 区 / 地址 / 类型）</summary>
@@ -216,8 +216,8 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
     [
         SourceDisplay,
         _plc.Name,
-        Strings.Format("Sim_SlaveUnit", _row.SlaveId),
-        Strings.Get("FC_" + _row.FunctionCode),
+        LangStrings.Format("Sim_SlaveUnit", _row.SlaveId),
+        LangStrings.Get("FC_" + _row.FunctionCode),
         _row.Address.ToString(),
         _row.TypeDisplay,
     ]);
@@ -255,8 +255,8 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
     /// <summary>随机模式选项（随语言热切换重建）</summary>
     public IReadOnlyList<string> RandomModeOptions =>
     [
-        Strings.Get("Sim_RandomRange"),
-        Strings.Get("Sim_RandomValues"),
+        LangStrings.Get("Sim_RandomRange"),
+        LangStrings.Get("Sim_RandomValues"),
     ];
 
     /// <summary>随机模式下拉索引（0 范围形，1 给定值）</summary>
@@ -360,7 +360,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
         {
             if (!TryParseInt(RandomIntervalText, 100, 3600000, out var interval))
             {
-                error = Strings.Get("Sim_PointScriptRandomInvalid");
+                error = LangStrings.Get("Sim_PointScriptRandomInvalid");
                 return null;
             }
 
@@ -377,7 +377,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
             {
                 if (!TryParseTypedValues(RandomGivenValuesText, _row.DataType, out var givenValues) || givenValues.Count == 0)
                 {
-                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    error = LangStrings.Get("Sim_PointScriptRandomInvalid");
                     return null;
                 }
             }
@@ -385,7 +385,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
             {
                 if (!TryParseInt(RandomTrueProbabilityText, 0, 100, out var probability))
                 {
-                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    error = LangStrings.Get("Sim_PointScriptRandomInvalid");
                     return null;
                 }
 
@@ -397,7 +397,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
                     || !TryParseTyped(RandomMaxText, _row.DataType, out var max)
                     || min > max)
                 {
-                    error = Strings.Get("Sim_PointScriptRandomInvalid");
+                    error = LangStrings.Get("Sim_PointScriptRandomInvalid");
                     return null;
                 }
 
@@ -418,7 +418,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
             .FirstOrDefault(group => group.Count() > 1);
         if (duplicateName is not null)
         {
-            error = Strings.Get("Sim_PointScriptNameDuplicate");
+            error = LangStrings.Get("Sim_PointScriptNameDuplicate");
             return null;
         }
 
@@ -444,7 +444,7 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
             string generatedName;
             do
             {
-                generatedName = $"{Strings.Get("Sim_PointUnnamed")}{unnamedIndex}";
+                generatedName = $"{LangStrings.Get("Sim_PointUnnamed")}{unnamedIndex}";
                 unnamedIndex++;
             }
             while (!usedNames.Add(generatedName));
@@ -599,12 +599,12 @@ public sealed partial class PointScriptTriggerEditorViewModel : ViewModelBase
     /// <summary>比较符下拉选项</summary>
     public IReadOnlyList<string> OperatorOptions { get; } =
     [
-        Strings.Get("Sim_ConditionEqual"),
-        Strings.Get("Sim_ConditionNotEqual"),
-        Strings.Get("Sim_ConditionGreaterThan"),
-        Strings.Get("Sim_ConditionGreaterThanOrEqual"),
-        Strings.Get("Sim_ConditionLessThan"),
-        Strings.Get("Sim_ConditionLessThanOrEqual"),
+        LangStrings.Get("Sim_ConditionEqual"),
+        LangStrings.Get("Sim_ConditionNotEqual"),
+        LangStrings.Get("Sim_ConditionGreaterThan"),
+        LangStrings.Get("Sim_ConditionGreaterThanOrEqual"),
+        LangStrings.Get("Sim_ConditionLessThan"),
+        LangStrings.Get("Sim_ConditionLessThanOrEqual"),
     ];
 
     /// <summary>比较符下拉索引</summary>
@@ -669,7 +669,7 @@ public sealed partial class PointScriptTriggerEditorViewModel : ViewModelBase
         error = string.Empty;
         if (!TryParseCondition(sourceType, out var conditionValue))
         {
-            error = Strings.Get("Sim_PointScriptConditionInvalid");
+            error = LangStrings.Get("Sim_PointScriptConditionInvalid");
             return new();
         }
 
@@ -694,7 +694,7 @@ public sealed partial class PointScriptTriggerEditorViewModel : ViewModelBase
 
         if (result.Steps.Count == 0 || result.Steps.All(step => step.StepType != SimulatorPointStepType.Write))
         {
-            error = Strings.Get("Sim_PointScriptNoWrite");
+            error = LangStrings.Get("Sim_PointScriptNoWrite");
         }
 
         return result;
@@ -820,8 +820,8 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
     /// <summary>步骤类型下拉选项（随语言热切换重建）</summary>
     public IReadOnlyList<string> StepTypeOptions =>
     [
-        Strings.Get("Sim_StepWrite"),
-        Strings.Get("Sim_StepDelay"),
+        LangStrings.Get("Sim_StepWrite"),
+        LangStrings.Get("Sim_StepDelay"),
     ];
 
     /// <summary>步骤类型下拉索引（0 写入，1 延迟）</summary>
@@ -875,7 +875,7 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
             if (!int.TryParse(DelayText.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var delay)
                 || delay is < 1 or > 3600000)
             {
-                error = Strings.Get("Sim_PointScriptDelayInvalid");
+                error = LangStrings.Get("Sim_PointScriptDelayInvalid");
                 return new();
             }
 
@@ -889,7 +889,7 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
         var target = SelectedTarget;
         if (target is null)
         {
-            error = Strings.Get("Sim_PointScriptTargetRequired");
+            error = LangStrings.Get("Sim_PointScriptTargetRequired");
             return new();
         }
 
@@ -898,7 +898,7 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
         {
             if (expression.ToLowerInvariant() is not ("0" or "1" or "true" or "false"))
             {
-                error = Strings.Get("Sim_PointScriptBoolActionInvalid");
+                error = LangStrings.Get("Sim_PointScriptBoolActionInvalid");
                 return new();
             }
         }
@@ -1018,7 +1018,7 @@ public sealed partial class SimulatorWriteStepViewModel : WriteStepViewModelBase
     public byte SlaveId => Config.SlaveId;
 
     /// <summary>目标区类型显示名</summary>
-    public string AreaDisplay => Strings.Get("FC_" + Config.FunctionCode);
+    public string AreaDisplay => LangStrings.Get("FC_" + Config.FunctionCode);
 
     /// <summary>目标地址</summary>
     public ushort Address => Config.Address;
@@ -1026,7 +1026,7 @@ public sealed partial class SimulatorWriteStepViewModel : WriteStepViewModelBase
     /// <summary>目标数据类型简称</summary>
     public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
 
-    protected override string MissingPointText => Strings.Get("Sim_PointMissing");
+    protected override string MissingPointText => LangStrings.Get("Sim_PointMissing");
 
     /// <summary>值文本变更写回工程配置</summary>
     protected override void OnValueChangedCore(string value) => Config.ValueText = value;
@@ -1083,7 +1083,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         _scriptRuntime = new SimulatorPointScriptRuntimeBridge(this);
         RebuildRows();
         RefreshPointValueCache();
-        StatusText = Strings.Get("Sim_Stopped");
+        StatusText = LangStrings.Get("Sim_Stopped");
     }
 
     #endregion
@@ -1139,9 +1139,9 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         StatusText = StatusKind switch
         {
             VirtualPlcStatus.Running => _config.Protocol == ModbusTransport.Tcp
-                ? Strings.Format("Sim_RunningTcp", _config.Host, _config.Port)
-                : Strings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate),
-            VirtualPlcStatus.Stopped => Strings.Get("Sim_Stopped"),
+                ? LangStrings.Format("Sim_RunningTcp", _config.Host, _config.Port)
+                : LangStrings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate),
+            VirtualPlcStatus.Stopped => LangStrings.Get("Sim_Stopped"),
             _ => StatusText,
         };
     }
@@ -1172,7 +1172,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
             if (_config.MaxResponsiveUnitId is < 1 or > 247)
             {
                 StatusKind = VirtualPlcStatus.Failed;
-                StatusText = Strings.Get("Sim_MaxUnitInvalid");
+                StatusText = LangStrings.Get("Sim_MaxUnitInvalid");
                 return Task.CompletedTask;
             }
 
@@ -1182,21 +1182,21 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
                 if (port is < 1 or > 65535)
                 {
                     StatusKind = VirtualPlcStatus.Failed;
-                    StatusText = Strings.Get("Sim_PortInvalid");
+                    StatusText = LangStrings.Get("Sim_PortInvalid");
                     return Task.CompletedTask;
                 }
 
                 _server.StartTcp(port, _config.Host);
                 IsRunning = true;
                 StatusKind = VirtualPlcStatus.Running;
-                StatusText = Strings.Format("Sim_RunningTcp", _config.Host, port);
+                StatusText = LangStrings.Format("Sim_RunningTcp", _config.Host, port);
             }
             else
             {
                 _server.StartRtu(_config.PortName, _config.BaudRate, _config.Parity, _config.StopBits);
                 IsRunning = true;
                 StatusKind = VirtualPlcStatus.Running;
-                StatusText = Strings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate);
+                StatusText = LangStrings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate);
             }
 
             ApplyPersistedValues();
@@ -1205,7 +1205,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         catch (Exception ex)
         {
             StatusKind = VirtualPlcStatus.Failed;
-            StatusText = Strings.Format("Sim_StartFailed", ex.Message);
+            StatusText = LangStrings.Format("Sim_StartFailed", ex.Message);
         }
 
         _page.RefreshAggregates();
@@ -1223,7 +1223,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         _server.Stop();
         IsRunning = false;
         StatusKind = VirtualPlcStatus.Stopped;
-        StatusText = Strings.Get("Sim_Stopped");
+        StatusText = LangStrings.Get("Sim_Stopped");
         _page.RefreshAggregates();
         return Task.CompletedTask;
     }
@@ -1250,13 +1250,13 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         if (!byte.TryParse(NewSlaveIdText.Trim(), out var unitId)
             || !_config.Slaves.Any(s => s.UnitId == unitId))
         {
-            SlaveStatusText = Strings.Get("Sim_NoSlave");
+            SlaveStatusText = LangStrings.Get("Sim_NoSlave");
             return;
         }
 
         var confirmed = await _page.ConfirmAsync(
-            Strings.Get("Sim_DeleteSlaveTitle"),
-            Strings.Format("Sim_DeleteSlaveMessage", unitId));
+            LangStrings.Get("Sim_DeleteSlaveTitle"),
+            LangStrings.Format("Sim_DeleteSlaveMessage", unitId));
         if (!confirmed)
         {
             return;
@@ -1339,14 +1339,14 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
             || (isBitArea && dataType != RegisterDataType.Bool)
             || (!isBitArea && dataType == RegisterDataType.Bool))
         {
-            return Strings.Get("Sim_PointInvalid");
+            return LangStrings.Get("Sim_PointInvalid");
         }
 
         var block = RegisterDataTypeInfo.RegisterCount(dataType);
         var span = (long)count * block;
         if (span - 1 > ushort.MaxValue - start)
         {
-            return Strings.Get("Sim_PointInvalid");
+            return LangStrings.Get("Sim_PointInvalid");
         }
 
         var points = new List<SimulatedPointConfig>();
@@ -1370,7 +1370,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
                 && existing.DataType == point.DataType
                 && existing.Address == point.Address)))
         {
-            return Strings.Get("Sim_PointExists");
+            return LangStrings.Get("Sim_PointExists");
         }
 
         EnsureStorage(unitId);
@@ -2168,7 +2168,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         get
         {
             var selected = TagFilters.Where(t => t.IsChecked).Select(t => t.Name).ToList();
-            return selected.Count == 0 ? Strings.Get("Sim_TagAll") : string.Join(',', selected);
+            return selected.Count == 0 ? LangStrings.Get("Sim_TagAll") : string.Join(',', selected);
         }
     }
 
@@ -2184,7 +2184,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>顶部总状态文本</summary>
     [ObservableProperty]
-    public partial string TotalStatusText { get; set; } = Strings.Get("Sim_TotalIdle");
+    public partial string TotalStatusText { get; set; } = LangStrings.Get("Sim_TotalIdle");
 
     /// <summary>PLC 名称/标签搜索文本</summary>
     [ObservableProperty]
@@ -2207,7 +2207,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     public void RefreshAggregates()
     {
         IsAnyRunning = Plcs.Any(p => p.IsRunning);
-        TotalStatusText = Strings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
+        TotalStatusText = LangStrings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
         OnPropertyChanged(nameof(HasNoPlcs));
         OnPropertyChanged(nameof(HasNoMatches));
         OnPropertyChanged(nameof(HasPlcs));
@@ -2246,8 +2246,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         }
 
         var confirmed = await ConfirmAsync(
-            Strings.Get("Sim_DeletePlcTitle"),
-            Strings.Format("Sim_DeletePlcMessage", plc.Name));
+            LangStrings.Get("Sim_DeletePlcTitle"),
+            LangStrings.Format("Sim_DeletePlcMessage", plc.Name));
         if (!confirmed)
         {
             return;
@@ -2391,19 +2391,19 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         var name = NewPlcName.Trim();
         if (name.Length == 0)
         {
-            AddPlcStatusText = Strings.Get("Sim_PlcNameRequired");
+            AddPlcStatusText = LangStrings.Get("Sim_PlcNameRequired");
             return;
         }
 
         if (Plcs.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            AddPlcStatusText = Strings.Get("Sim_PlcNameExists");
+            AddPlcStatusText = LangStrings.Get("Sim_PlcNameExists");
             return;
         }
 
         if (!int.TryParse(NewPlcMaxUnitText.Trim(), out var maxUnit) || maxUnit is < 1 or > 247)
         {
-            AddPlcStatusText = Strings.Get("Sim_MaxUnitInvalid");
+            AddPlcStatusText = LangStrings.Get("Sim_MaxUnitInvalid");
             return;
         }
 
@@ -2415,13 +2415,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         {
             if (!int.TryParse(NewPlcPort.Trim(), out port) || port is < 1 or > 65535)
             {
-                AddPlcStatusText = Strings.Get("Sim_PortInvalid");
+                AddPlcStatusText = LangStrings.Get("Sim_PortInvalid");
                 return;
             }
 
             if (Plcs.Where(p => p.IsTcp).Any(p => p.ExportConfig().Port == port))
             {
-                AddPlcStatusText = Strings.Get("Sim_PortExists");
+                AddPlcStatusText = LangStrings.Get("Sim_PortExists");
                 return;
             }
         }
@@ -2430,13 +2430,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             portName = NewPlcPortName.Trim();
             if (portName.Length == 0)
             {
-                AddPlcStatusText = Strings.Get("Sim_InvalidPortName");
+                AddPlcStatusText = LangStrings.Get("Sim_InvalidPortName");
                 return;
             }
 
             if (!int.TryParse(NewPlcBaudRate.Trim(), out baudRate) || baudRate < 1)
             {
-                AddPlcStatusText = Strings.Get("Sim_InvalidBaud");
+                AddPlcStatusText = LangStrings.Get("Sim_InvalidBaud");
                 return;
             }
         }
@@ -2465,7 +2465,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         RefreshTagSuggestions();
         RefreshAggregates();
         ApplyFilter();
-        AddPlcStatusText = Strings.Get("Sim_PlcAdded");
+        AddPlcStatusText = LangStrings.Get("Sim_PlcAdded");
         RaiseProjectChanged();
     }
 
@@ -2554,7 +2554,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         var target = PointTargetPlc;
         if (target is null)
         {
-            PointStatusText = Strings.Get("Sim_NoTarget");
+            PointStatusText = LangStrings.Get("Sim_NoTarget");
             return;
         }
 
@@ -2563,7 +2563,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             || !ushort.TryParse(PointStartText.Trim(), out var start)
             || !ushort.TryParse(PointCountText.Trim(), out var count))
         {
-            PointStatusText = Strings.Get("Sim_PointInvalid");
+            PointStatusText = LangStrings.Get("Sim_PointInvalid");
             return;
         }
 
@@ -2631,15 +2631,15 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         }
 
         SelectedScriptPoint?.RefreshLocalization();
-        TotalStatusText = Strings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
+        TotalStatusText = LangStrings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
         OnPropertyChanged(nameof(TagFilterSummary));
         OnPropertyChanged(nameof(NewWriteStepValuePlaceholder));
     }
 
     /// <summary>写入值输入提示；Bool 点位提示可接受的文本</summary>
     public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsBit == true
-        ? Strings.Get("Sim_BoolValuePlaceholder")
-        : Strings.Get("Sim_WriteValuePlaceholder");
+        ? LangStrings.Get("Sim_BoolValuePlaceholder")
+        : LangStrings.Get("Sim_WriteValuePlaceholder");
 
     partial void OnSelectedWritePointChanged(SimulatorWritePointViewModel? value)
     {
@@ -2661,13 +2661,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         var name = NewWriteScriptName.Trim();
         if (name.Length == 0)
         {
-            WriteScriptStatusText = Strings.Get("Sim_ScriptNameRequired");
+            WriteScriptStatusText = LangStrings.Get("Sim_ScriptNameRequired");
             return;
         }
 
         if (WriteScripts.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            WriteScriptStatusText = Strings.Get("Sim_ScriptNameExists");
+            WriteScriptStatusText = LangStrings.Get("Sim_ScriptNameExists");
             return;
         }
 
@@ -2676,7 +2676,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         SelectedWriteScript = script;
         NewWriteScriptName = string.Empty;
         OnPropertyChanged(nameof(HasWriteScripts));
-        WriteScriptStatusText = Strings.Get("Sim_ScriptAdded");
+        WriteScriptStatusText = LangStrings.Get("Sim_ScriptAdded");
         RaiseProjectChanged();
     }
 
@@ -2690,8 +2690,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         }
 
         var confirmed = await ConfirmAsync(
-            Strings.Get("Sim_DeleteScriptTitle"),
-            Strings.Format("Sim_DeleteScriptMessage", script.Name));
+            LangStrings.Get("Sim_DeleteScriptTitle"),
+            LangStrings.Format("Sim_DeleteScriptMessage", script.Name));
         if (!confirmed)
         {
             return;
@@ -2704,7 +2704,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         }
 
         OnPropertyChanged(nameof(HasWriteScripts));
-        WriteScriptStatusText = Strings.Get("Sim_ScriptRemoved");
+        WriteScriptStatusText = LangStrings.Get("Sim_ScriptRemoved");
         RaiseProjectChanged();
     }
 
@@ -2715,13 +2715,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         WriteScriptStatusText = null;
         if (SelectedWriteScript is null)
         {
-            WriteScriptStatusText = Strings.Get("Sim_NoScript");
+            WriteScriptStatusText = LangStrings.Get("Sim_NoScript");
             return;
         }
 
         if (SelectedWritePoint is null)
         {
-            WriteScriptStatusText = Strings.Get("Sim_NoWritePoint");
+            WriteScriptStatusText = LangStrings.Get("Sim_NoWritePoint");
             return;
         }
 
@@ -2732,7 +2732,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             : SimulatorTypedValue.Encode(valueText, point.Plc.WordOrder, point.Row.DataType) is not null;
         if (!isValid)
         {
-            WriteScriptStatusText = Strings.Get("Sim_ScriptNewValueInvalid");
+            WriteScriptStatusText = LangStrings.Get("Sim_ScriptNewValueInvalid");
             return;
         }
 
@@ -2786,13 +2786,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         WriteScriptStatusText = null;
         if (script is null)
         {
-            WriteScriptStatusText = Strings.Get("Sim_NoScript");
+            WriteScriptStatusText = LangStrings.Get("Sim_NoScript");
             return;
         }
 
         if (script.Steps.Count == 0)
         {
-            WriteScriptStatusText = Strings.Get("Sim_ScriptNoSteps");
+            WriteScriptStatusText = LangStrings.Get("Sim_ScriptNoSteps");
             return;
         }
 
@@ -2803,7 +2803,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             var point = FindWritePoint(stepVm.Config);
             if (point is null)
             {
-                WriteScriptStatusText = Strings.Format("Sim_ScriptPointMissing", stepVm.Sequence);
+                WriteScriptStatusText = LangStrings.Format("Sim_ScriptPointMissing", stepVm.Sequence);
                 return;
             }
 
@@ -2811,7 +2811,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             {
                 if (!RegisterPanelParse.TryParseBool(stepVm.ValueText, out var boolValue))
                 {
-                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
+                    WriteScriptStatusText = LangStrings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -2822,7 +2822,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
                 var words = SimulatorTypedValue.Encode(stepVm.ValueText, point.Plc.WordOrder, stepVm.Config.DataType);
                 if (words is null)
                 {
-                    WriteScriptStatusText = Strings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
+                    WriteScriptStatusText = LangStrings.Format("Sim_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
                 }
 
@@ -2846,7 +2846,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         }
         catch (Exception ex) when (ex is InvalidOperationException)
         {
-            WriteScriptStatusText = Strings.Format("Sim_ScriptPartialFailed", script.Name, ex.Message);
+            WriteScriptStatusText = LangStrings.Format("Sim_ScriptPartialFailed", script.Name, ex.Message);
             RaiseProjectChanged();
             return;
         }

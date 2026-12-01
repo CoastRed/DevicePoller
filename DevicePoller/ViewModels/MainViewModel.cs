@@ -49,15 +49,15 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
 
         var plcNavItems = new NavItemViewModel[]
         {
-            new(Strings.Get("Main_TabClient"), Strings.Get("Main_ClientDescription"), Client, 0),
-            new(Strings.Get("Main_TabMonitor"), Strings.Get("Main_MonitorDescription"), Monitor, 1),
-            new(Strings.Get("Main_TabSimulator"), Strings.Get("Main_SimulatorDescription"), Simulator, 2),
+            new(LangStrings.Get("Main_TabClient"), LangStrings.Get("Main_ClientDescription"), Client, 0),
+            new(LangStrings.Get("Main_TabMonitor"), LangStrings.Get("Main_MonitorDescription"), Monitor, 1),
+            new(LangStrings.Get("Main_TabSimulator"), LangStrings.Get("Main_SimulatorDescription"), Simulator, 2),
         };
-        var settingsNavItem = new NavItemViewModel(Strings.Get("Main_Settings"), Strings.Get("Config_Description"), Config);
+        var settingsNavItem = new NavItemViewModel(LangStrings.Get("Main_Settings"), LangStrings.Get("Config_Description"), Config);
         NavigationGroups =
         [
-            new NavGroupViewModel(Strings.Get("Main_PlcGroup"), plcNavItems),
-            new NavGroupViewModel(Strings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true),
+            new NavGroupViewModel(LangStrings.Get("Main_PlcGroup"), plcNavItems),
+            new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true),
         ];
         NavItems = new(plcNavItems) { settingsNavItem };
         SetGroupExpansion(false);
@@ -195,20 +195,20 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     {
         var plcGroup = NavigationGroups[0];
         var settingsGroup = NavigationGroups[1];
-        plcGroup.Header = Strings.Get("Main_PlcGroup");
-        settingsGroup.Header = Strings.Get("Main_Settings");
+        plcGroup.Header = LangStrings.Get("Main_PlcGroup");
+        settingsGroup.Header = LangStrings.Get("Main_Settings");
 
         var plcItems = plcGroup.Children;
-        plcItems[0].Header = Strings.Get("Main_TabClient");
-        plcItems[0].Description = Strings.Get("Main_ClientDescription");
-        plcItems[1].Header = Strings.Get("Main_TabMonitor");
-        plcItems[1].Description = Strings.Get("Main_MonitorDescription");
-        plcItems[2].Header = Strings.Get("Main_TabSimulator");
-        plcItems[2].Description = Strings.Get("Main_SimulatorDescription");
+        plcItems[0].Header = LangStrings.Get("Main_TabClient");
+        plcItems[0].Description = LangStrings.Get("Main_ClientDescription");
+        plcItems[1].Header = LangStrings.Get("Main_TabMonitor");
+        plcItems[1].Description = LangStrings.Get("Main_MonitorDescription");
+        plcItems[2].Header = LangStrings.Get("Main_TabSimulator");
+        plcItems[2].Description = LangStrings.Get("Main_SimulatorDescription");
 
         var settingsItem = settingsGroup.Children[0];
-        settingsItem.Header = Strings.Get("Main_Settings");
-        settingsItem.Description = Strings.Get("Config_Description");
+        settingsItem.Header = LangStrings.Get("Main_Settings");
+        settingsItem.Description = LangStrings.Get("Config_Description");
     }
 
     /// <summary>从工程文件加载（App 启动时调用）</summary>

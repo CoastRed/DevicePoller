@@ -84,11 +84,11 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
 
     /// <summary>版本更新占位文案（真实更新检查后续实现）</summary>
     public string VersionUpdateText
-        => Strings.Get("Config_VersionUpdatePending");
+        => LangStrings.Get("Config_VersionUpdatePending");
 
     /// <summary>版本更新说明占位文案</summary>
     public string VersionNotesText
-        => Strings.Get("Config_VersionNotesEmpty");
+        => LangStrings.Get("Config_VersionNotesEmpty");
 
     #endregion
 }

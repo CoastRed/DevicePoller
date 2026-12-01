@@ -42,10 +42,10 @@ public sealed class StringsLocalizationTests
         try
         {
             Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
-            var chinese = Strings.Get("Group_Ungrouped");
+            var chinese = LangStrings.Get("Group_Ungrouped");
 
             Localizer.Current.CurrentCulture = CultureInfo.GetCultureInfo("en");
-            var english = Strings.Get("Group_Ungrouped");
+            var english = LangStrings.Get("Group_Ungrouped");
 
             Assert.NotEqual(chinese, english);
             Assert.Equal("Ungrouped", english);

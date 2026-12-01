@@ -90,7 +90,7 @@ public sealed class PlcMonitorViewModelTests
 
         row.MarkReadFailed();
 
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ReadFailed"), row.Value);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ReadFailed"), row.Value);
         Assert.True(row.IsValueFailed);
     }
 
@@ -104,7 +104,7 @@ public sealed class PlcMonitorViewModelTests
         await group.WritePointCommand.ExecuteAsync(row);
 
         Assert.StartsWith("Temperature", group.LastWriteStatusText, StringComparison.Ordinal);
-        Assert.Contains(DevicePoller.Localization.Strings.Get("Mon_WriteNotConnected"), group.LastWriteStatusText, StringComparison.Ordinal);
+        Assert.Contains(DevicePoller.Localization.LangStrings.Get("Mon_WriteNotConnected"), group.LastWriteStatusText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -125,10 +125,10 @@ public sealed class PlcMonitorViewModelTests
             await group.StopAsync();
         }
 
-        var expected = DevicePoller.Localization.Strings.Format(
+        var expected = DevicePoller.Localization.LangStrings.Format(
             "Status_WritePointResult",
             "Temperature",
-            DevicePoller.Localization.Strings.Format("Status_WriteValueSuccess", "True"));
+            DevicePoller.Localization.LangStrings.Format("Status_WriteValueSuccess", "True"));
         Assert.Equal(expected, group.LastWriteStatusText);
     }
 
@@ -150,10 +150,10 @@ public sealed class PlcMonitorViewModelTests
             await group.StopAsync();
         }
 
-        var expected = DevicePoller.Localization.Strings.Format(
+        var expected = DevicePoller.Localization.LangStrings.Format(
             "Status_WritePointResult",
             "12",
-            DevicePoller.Localization.Strings.Format("Status_WriteValueSuccess", "True"));
+            DevicePoller.Localization.LangStrings.Format("Status_WriteValueSuccess", "True"));
         Assert.Equal(expected, group.LastWriteStatusText);
     }
 
@@ -177,9 +177,9 @@ public sealed class PlcMonitorViewModelTests
 
         await group.WriteCoilTrueCommand.ExecuteAsync(row);
 
-        var expected = DevicePoller.Localization.Strings.Format(
+        var expected = DevicePoller.Localization.LangStrings.Format(
             "Status_WritePointResult", "Temperature",
-            DevicePoller.Localization.Strings.Format("Status_WriteValueSuccess", "True"));
+            DevicePoller.Localization.LangStrings.Format("Status_WriteValueSuccess", "True"));
         Assert.Equal(expected, group.LastWriteStatusText);
         Assert.Equal(1, factory.Client.ConnectCount);
         Assert.Equal(1, factory.Client.DisconnectCount);
@@ -256,7 +256,7 @@ public sealed class PlcMonitorViewModelTests
         viewModel.AddWriteScriptCommand.Execute(null);
 
         Assert.Empty(viewModel.WriteScripts);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNameRequired"), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ScriptNameRequired"), viewModel.WriteScriptStatusText);
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed class PlcMonitorViewModelTests
         viewModel.AddWriteScriptCommand.Execute(null);
 
         Assert.Single(viewModel.WriteScripts);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNameExists"), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ScriptNameExists"), viewModel.WriteScriptStatusText);
     }
 
     [Fact]
@@ -284,7 +284,7 @@ public sealed class PlcMonitorViewModelTests
 
         Assert.Empty(viewModel.WriteScripts);
         Assert.Null(viewModel.SelectedWriteScript);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptRemoved"), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ScriptRemoved"), viewModel.WriteScriptStatusText);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public sealed class PlcMonitorViewModelTests
         viewModel.AddWriteStepCommand.Execute(null);
 
         Assert.Single(script.Steps);
-        Assert.Equal(DevicePoller.Localization.Strings.Get("Mon_ScriptNewValueInvalid"), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ScriptNewValueInvalid"), viewModel.WriteScriptStatusText);
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public sealed class PlcMonitorViewModelTests
 
         await script.ExecuteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
         Assert.Equal((ushort)0, factory.Client.LastSingleWrite.Start);
         Assert.Equal((ushort)123, factory.Client.LastSingleWrite.Value);
         Assert.Equal(1, factory.Client.ConnectCount);
@@ -378,7 +378,7 @@ public sealed class PlcMonitorViewModelTests
 
         Assert.Equal((ushort)5, factory.Client.LastSingleCoilWrite.Start);
         Assert.True(factory.Client.LastSingleCoilWrite.Value);
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class PlcMonitorViewModelTests
         {
             await script.ExecuteCommand.ExecuteAsync(null);
 
-            Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
+            Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptExecuted", "联锁", 1), viewModel.WriteScriptStatusText);
             Assert.Equal((ushort)123, factory.Client.LastSingleWrite.Value);
             // 启动监控已建立活动连接，脚本执行不再建临时连接
             Assert.Equal(1, factory.Client.ConnectCount);
@@ -416,7 +416,7 @@ public sealed class PlcMonitorViewModelTests
 
         await script.ExecuteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptPointMissing", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptPointMissing", 1), viewModel.WriteScriptStatusText);
         Assert.Equal(0, factory.Client.ConnectCount);
     }
 
@@ -430,7 +430,7 @@ public sealed class PlcMonitorViewModelTests
 
         await script.ExecuteCommand.ExecuteAsync(null);
 
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptStepValueInvalid", 1), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptStepValueInvalid", 1), viewModel.WriteScriptStatusText);
         Assert.Equal(0, factory.Client.ConnectCount);
     }
 
@@ -464,7 +464,7 @@ public sealed class PlcMonitorViewModelTests
         await script.ExecuteCommand.ExecuteAsync(null);
 
         // PLC-B 连接不存在：第 2 步失败后中止，第 1 步已写入
-        Assert.Equal(DevicePoller.Localization.Strings.Format("Mon_ScriptPartialFailed", "跨连接", 2), viewModel.WriteScriptStatusText);
+        Assert.Equal(DevicePoller.Localization.LangStrings.Format("Mon_ScriptPartialFailed", "跨连接", 2), viewModel.WriteScriptStatusText);
         Assert.Equal((ushort)1, factory.Client.LastSingleWrite.Value);
         Assert.Equal(1, factory.Client.ConnectCount);
     }

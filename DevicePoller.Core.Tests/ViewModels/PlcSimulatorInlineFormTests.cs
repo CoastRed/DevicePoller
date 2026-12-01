@@ -18,7 +18,7 @@ public sealed class PlcSimulatorInlineFormTests
 
         vm.AddPlcCommand.Execute(null);
 
-        Assert.Equal(Strings.Get("Sim_PlcAdded"), vm.AddPlcStatusText);
+        Assert.Equal(LangStrings.Get("Sim_PlcAdded"), vm.AddPlcStatusText);
         var plc = Assert.Single(vm.Plcs);
         Assert.Equal("PLC-A", plc.Name);
         var config = plc.ExportConfig();
@@ -65,7 +65,7 @@ public sealed class PlcSimulatorInlineFormTests
         vm.AddPlcCommand.Execute(null);
 
         Assert.Single(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_PlcNameExists"), vm.AddPlcStatusText);
+        Assert.Equal(LangStrings.Get("Sim_PlcNameExists"), vm.AddPlcStatusText);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class PlcSimulatorInlineFormTests
         vm.AddPlcCommand.Execute(null);
 
         Assert.Single(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_PortExists"), vm.AddPlcStatusText);
+        Assert.Equal(LangStrings.Get("Sim_PortExists"), vm.AddPlcStatusText);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class PlcSimulatorInlineFormTests
 
         var config = Assert.Single(vm.Plcs).ExportConfig();
         Assert.Equal(10, config.Points.Count);
-        Assert.Equal(Strings.Get("Sim_PointExists"), vm.PointStatusText);
+        Assert.Equal(LangStrings.Get("Sim_PointExists"), vm.PointStatusText);
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class PlcSimulatorInlineFormTests
         vm.AddPointsToPlcCommand.Execute(null);
 
         Assert.Empty(vm.Plcs);
-        Assert.Equal(Strings.Get("Sim_NoTarget"), vm.PointStatusText);
+        Assert.Equal(LangStrings.Get("Sim_NoTarget"), vm.PointStatusText);
     }
 
     [Fact]
@@ -400,7 +400,7 @@ public sealed class PlcSimulatorInlineFormTests
     public void 添加点位_重复提示已配置中文文案()
     {
         // 键缺失时 Get 返回键名本身；断言已提供真实翻译，防止再出现英文键名
-        Assert.NotEqual("Sim_PointExists", Strings.Get("Sim_PointExists"));
+        Assert.NotEqual("Sim_PointExists", LangStrings.Get("Sim_PointExists"));
     }
 
     private static PlcSimulatorViewModel CreateVm()
