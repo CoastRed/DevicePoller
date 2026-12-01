@@ -6,6 +6,7 @@
     See https://docs.avaloniaui.net/docs/guides/platforms/platform-specific-code/dotnet for more details.-->
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <HotAvaloniaAutoEnable>false</HotAvaloniaAutoEnable>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -14,6 +15,9 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="HotAvalonia" />
+    <!-- HotAvalonia 自带的 Loader 版本过旧，与 Avalonia 12 运行时不匹配，需显式对齐主包版本 -->
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
