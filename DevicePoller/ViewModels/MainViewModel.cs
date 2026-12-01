@@ -3,10 +3,13 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using RentADeveloper.ResXLocalization;
 using System.IO;
+using Avalonia.Animation;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Localization;
+using DevicePoller.Navigation;
 
 namespace DevicePoller.ViewModels;
 
@@ -33,17 +36,24 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>侧边栏最大宽度</summary>
     public const double MaxPaneWidth = 400;
 
+    /// <summary>目的地内部页面过渡动画时长（与顶层淡入风格一致）</summary>
+    public static readonly TimeSpan PageTransitionDuration = TimeSpan.FromMilliseconds(200);
+
+    private readonly IShellNavigationService? _navigationService;
+
     public MainViewModel(
         PlcClientViewModel client,
         PlcSimulatorViewModel simulator,
         PlcMonitorViewModel monitor,
         ConfigViewModel config,
-        PollerProject project)
+        PollerProject project,
+        IShellNavigationService? navigationService = null)
     {
         Client = client;
         Simulator = simulator;
         Monitor = monitor;
         Config = config;
+        _navigationService = navigationService;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
 
@@ -60,6 +70,10 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true),
         ];
         NavItems = new(plcNavItems) { settingsNavItem };
+        foreach (var item in NavItems)
+        {
+            (item.PageHost, item.Navigator) = CreatePageHost(item.Page);
+        }
         SetGroupExpansion(false);
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
@@ -109,6 +123,10 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     {
         // 展开态保留侧栏，让滑动指示器完成过渡；收起态悬浮选择后仍保持图标栏
         CloseFlyouts();
+        if (value?.Navigator is { } navigator)
+        {
+            _navigationService?.Activate(navigator);
+        }
     }
 
     #endregion
@@ -214,6 +232,17 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>从工程文件加载（App 启动时调用）</summary>
     public static PollerProject LoadProjectOrDefault()
         => File.Exists(ProjectPath) ? PollerProjectStore.Load(ProjectPath) : new PollerProject();
+
+    /// <summary>为页面 ViewModel 创建独立返回栈宿主（NavigationPage + 淡入过渡）</summary>
+    private static (NavigationPage Host, PageNavigator Navigator) CreatePageHost(ViewModelBase page)
+    {
+        var host = new NavigationPage
+        {
+            Content = new DestinationPage(page),
+            PageTransition = new CrossFade(PageTransitionDuration),
+        };
+        return (host, new PageNavigator(host));
+    }
 
     #endregion
 }
