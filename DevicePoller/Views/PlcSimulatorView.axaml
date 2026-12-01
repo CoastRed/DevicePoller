@@ -17,9 +17,9 @@
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,40" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
-                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_StartAll}" Command="{Binding StartAllCommand}"
+                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StartAll}}" Command="{Binding StartAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding !IsAnyRunning}" />
-                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_StopAll}" Command="{Binding StopAllCommand}"
+                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StopAll}}" Command="{Binding StopAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding IsAnyRunning}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText" VerticalAlignment="Center"
@@ -31,7 +31,7 @@
                         </Grid>
                     </ToggleButton>
                     <TextBox Grid.Column="3" Classes="monitorSearch" Width="150" VerticalAlignment="Center"
-                             PlaceholderText="{loc:L Key=Sim_SearchPlc}"
+                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_SearchPlc}}"
                              Text="{Binding PlcSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              TextChanged="OnSearchTextChanged">
                         <TextBox.InnerRightContent>
@@ -58,9 +58,9 @@
                         </Border>
                     </Popup>
                     <ToggleButton Grid.Column="4" x:Name="WriteScriptDialogToggle" Classes="scriptManagerToggle"
-                                  MinWidth="112" IsChecked="False" Content="{loc:L Key=Sim_ScriptManager}" />
+                                  MinWidth="112" IsChecked="False" Content="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptManager}}" />
                     <ToggleButton Grid.Column="5" x:Name="SidebarToggle" Classes="sidebarToggle" Width="40"
-                                  IsChecked="True" ToolTip.Tip="{loc:L Key=Sim_ToggleSidebar}">
+                                  IsChecked="True" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Sim_ToggleSidebar}}">
                         <Panel Width="18" Height="18">
                             <Path Data="M 2 3 H 16 V 15 H 2 Z" Stroke="{Binding #SidebarToggle.Foreground}"
                                   StrokeThickness="1.5" Fill="Transparent" />
@@ -77,11 +77,11 @@
             <StackPanel Spacing="14">
                 <!-- 空态提示 -->
                 <Border Classes="operationCard" IsVisible="{Binding HasNoPlcs}">
-                    <TextBlock Text="{loc:L Key=Sim_EmptyHint}" Classes="mutedText" HorizontalAlignment="Center"
+                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_EmptyHint}}" Classes="mutedText" HorizontalAlignment="Center"
                                Margin="10" TextWrapping="Wrap" />
                 </Border>
                 <Border Classes="operationCard" IsVisible="{Binding HasNoMatches}">
-                    <TextBlock Text="{loc:L Key=Sim_TagNoMatch}" Classes="mutedText" HorizontalAlignment="Center" Margin="10" />
+                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_TagNoMatch}}" Classes="mutedText" HorizontalAlignment="Center" Margin="10" />
                 </Border>
                 <!-- 虚拟 PLC 卡片：筛选结果分组同屏展示 -->
                 <ItemsControl ItemsSource="{Binding FilteredPlcs}">
@@ -110,22 +110,22 @@
                                                 VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
                                                 Margin="8,0,0,0">
-                                                <TextBlock Text="{loc:L Key=Sim_WordOrder}" Classes="footText" />
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_WordOrder}}" Classes="footText" />
                                                 <TextBlock Text="{Binding WordOrderDisplay, Mode=OneWay}" Classes="footText"
                                                     Margin="4,0,0,0" FontWeight="Bold" />
                                             </StackPanel>
                                             <TextBlock Grid.Column="4" Text="{Binding StatusText}" Classes="footText"
                                                 VerticalAlignment="Center" Margin="8,0,0,0"
                                                 TextTrimming="CharacterEllipsis" />
-                                            <Button Grid.Column="5" Classes="primaryAction" Content="{loc:L Key=Sim_Start}"
+                                            <Button Grid.Column="5" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Start}}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-                                            <Button Grid.Column="6" Classes="primaryAction" Content="{loc:L Key=Sim_Stop}"
+                                            <Button Grid.Column="6" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Stop}}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
-                                            <Button Grid.Column="7" Classes="ghostAction" Content="{loc:L Key=Sim_RemovePlc}"
+                                            <Button Grid.Column="7" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemovePlc}}"
                                                 Command="{Binding RemoveSelfCommand}" />
                                             <TextBox Grid.Column="8" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
-                                                PlaceholderText="{loc:L Key=Sim_SlaveId}" VerticalAlignment="Center" />
-                                            <Button Grid.Column="9" Classes="ghostAction" Content="{loc:L Key=Sim_RemoveSlave}"
+                                                PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="9" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemoveSlave}}"
                                                 Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
                                             <TextBlock Grid.Column="10" Text="{Binding SlaveStatusText}" Classes="footText"
                                                 VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
@@ -135,7 +135,7 @@
                                               IsReadOnly="True" HeadersVisibility="Column" IsVisible="{Binding IsExpanded}"
                                               CanUserReorderColumns="False" CanUserSortColumns="False">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_PointName}" Width="130">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_PointName}}" Width="130">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">
                                                         <TextBox Text="{Binding PointName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
@@ -144,9 +144,9 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_SlaveId}" Binding="{Binding SlaveId}"
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" Binding="{Binding SlaveId}"
                                                                 Width="80" />
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_AreaType}" Width="180">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_AreaType}}" Width="180">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">
                                                         <TextBlock Text="{l:LocalizeEnum {Binding FunctionCode}}"
@@ -154,11 +154,11 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="{loc:L Key=Sim_ColAddress}" Binding="{Binding Address}"
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_ColAddress}}" Binding="{Binding Address}"
                                                                 Width="90" />
-                                            <DataGridTextColumn Header="{loc:L Key=RW_DataType}" Binding="{Binding TypeDisplay}"
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}"
                                                                 Width="90" />
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColValue}" Width="160">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_ColValue}}" Width="160">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">
                                                         <Panel>
@@ -172,15 +172,15 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="{loc:L Key=Sim_ColAction}" Width="160">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Sim_ColAction}}" Width="160">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:SimulatorRegisterRow">
                                                         <StackPanel Orientation="Horizontal" Spacing="6"
                                                                     VerticalAlignment="Center" Margin="10,0,0,0">
-                                                            <Button Classes="softAction" Content="{loc:L Key=Sim_PointScript}"
+                                                            <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_PointScript}}"
                                                                     Command="{Binding OpenScriptCommand}"
                                                                     Height="28" MinWidth="0" Padding="10,0" />
-                                                        <Button Classes="ghostAction" Content="{loc:L Key=Main_Remove}"
+                                                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Main_Remove}}"
                                                                 Command="{Binding RemoveCommand}"
                                                                 Height="28" MinWidth="0" Padding="10,0"
                                                                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -203,14 +203,14 @@
         <Grid Grid.Column="1" x:Name="SidebarHost" Classes="sidebarHost sidebarHostOpen">
             <Border Classes="operationCard" Width="400" Margin="14,16,16,16" HorizontalAlignment="Right">
                 <Grid RowDefinitions="Auto,*" RowSpacing="10">
-                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_SimulatorConfig}" FontSize="18" FontWeight="Bold" />
+                    <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_SimulatorConfig}}" FontSize="18" FontWeight="Bold" />
 
                     <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="12">
                         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="10">
                             <RadioButton Width="178" HorizontalAlignment="Stretch" x:Name="NewPlcTab" Classes="configTab" GroupName="SimulatorConfig"
-                                         IsChecked="True" Content="{loc:L Key=Sim_TabNewPlc}" />
+                                         IsChecked="True" Content="{l:Localize {x:Static loc:StringsKeys.Sim_TabNewPlc}}" />
                             <RadioButton Grid.Column="1" Width="178" HorizontalAlignment="Stretch" x:Name="PointTab" Classes="configTab" GroupName="SimulatorConfig"
-                                         IsChecked="False" Content="{loc:L Key=Sim_TabPoints}" />
+                                         IsChecked="False" Content="{l:Localize {x:Static loc:StringsKeys.Sim_TabPoints}}" />
                         </Grid>
 
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
@@ -218,53 +218,53 @@
                             <Border Classes="controlPanel" Margin="0,12,0,0">
                                 <Grid ColumnDefinitions="118,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       Margin="0,2,0,0" RowSpacing="10">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_PlcName}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PlcName}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding NewPlcName}" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_Tags}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Tags}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewPlcTags}"
-                                             PlaceholderText="{loc:L Key=Sim_TagsOptional}" />
+                                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_TagsOptional}}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Sim_TagPick}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_TagPick}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TagSuggestions}"
                                               SelectedItem="{Binding SelectedTagSuggestion}"
-                                              PlaceholderText="{loc:L Key=Sim_TagPick}" HorizontalAlignment="Stretch" />
+                                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_TagPick}}" HorizontalAlignment="Stretch" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Sim_Protocol}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Protocol}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ProtocolDisplayOptions}"
                                               SelectedItem="{Binding NewPlcProtocolDisplay}" HorizontalAlignment="Stretch" />
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=Sim_Host}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Host}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsTcp}" />
                                     <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding NewPlcHost}" PlaceholderText="127.0.0.1"
                                              IsVisible="{Binding NewPlcIsTcp}" />
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=Sim_PortName}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PortName}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsRtu}" />
                                     <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding NewPlcPortName}" PlaceholderText="COM1"
                                              IsVisible="{Binding NewPlcIsRtu}" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_Port}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Port}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsTcp}" />
                                     <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NewPlcPort}" PlaceholderText="502"
                                              IsVisible="{Binding NewPlcIsTcp}" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_BaudRate}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_BaudRate}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsRtu}" />
                                     <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding NewPlcBaudRate}" PlaceholderText="9600"
                                              IsVisible="{Binding NewPlcIsRtu}" />
 
-                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_Parity}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Parity}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsRtu}" />
                                     <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.ParityOptions}"
                                               SelectedItem="{Binding NewPlcParity}" IsVisible="{Binding NewPlcIsRtu}" HorizontalAlignment="Stretch" />
 
-                                    <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:L Key=Sim_StopBits}" Classes="fieldLabel" VerticalAlignment="Center"
+                                    <TextBlock Grid.Row="7" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_StopBits}}" Classes="fieldLabel" VerticalAlignment="Center"
                                                IsVisible="{Binding NewPlcIsRtu}" />
                                     <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.StopBitsOptions}"
                                               SelectedItem="{Binding NewPlcStopBits}" IsVisible="{Binding NewPlcIsRtu}" HorizontalAlignment="Stretch" />
 
-                                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:L Key=Sim_WordOrder}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_WordOrder}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.WordOrderOptions}"
                                               SelectedItem="{Binding NewPlcWordOrder}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
@@ -274,11 +274,11 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
 
-                                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:L Key=Sim_MaxUnit}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_MaxUnit}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
 
                                     <StackPanel Grid.Row="10" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-                                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_AddPlc}" Command="{Binding AddPlcCommand}" />
+                                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddPlc}}" Command="{Binding AddPlcCommand}" />
                                         <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -291,7 +291,7 @@
                             <Border Classes="controlPanel" Margin="0,12,0,0" IsEnabled="{Binding HasPlcs}">
                                 <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       Margin="0,2,0,0" RowSpacing="10">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_TargetPlc}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_TargetPlc}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Plcs}"
                                               SelectedItem="{Binding PointTargetPlc}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
@@ -301,14 +301,14 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:L Key=Sim_PointName}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointName}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PointNameText}"
-                                             PlaceholderText="{loc:L Key=Sim_PointNameOptional}" />
+                                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_PointNameOptional}}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:L Key=Sim_SlaveId}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PointSlaveIdText}" PlaceholderText="1" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:L Key=Sim_AreaType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_AreaType}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Grid.Row="3" Grid.Column="1" SelectedIndex="{Binding PointAreaIndex}"
                                               ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
@@ -318,7 +318,7 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:L Key=RW_DataType}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:PlcSimulatorViewModel.PointDataTypeOptions}"
                                               SelectedItem="{Binding PointDataType}" HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
@@ -328,14 +328,14 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:L Key=Sim_PointStart}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointStart}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding PointStartText}" PlaceholderText="0" />
 
-                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:L Key=Sim_PointCount}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointCount}}" Classes="fieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PointCountText}" PlaceholderText="10" />
 
                                     <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
-                                        <Button Classes="softAction" Content="{loc:L Key=Sim_AddPoints}"
+                                        <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddPoints}}"
                                                 Command="{Binding AddPointsToPlcCommand}" />
                                         <TextBlock Text="{Binding PointStatusText}" Classes="footText" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
@@ -357,8 +357,8 @@
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="{loc:L Key=Sim_WriteScripts}" Classes="scriptTitle" />
-                        <TextBlock Text="{loc:L Key=Sim_WriteScriptDialogSubtitle}" Classes="footText" />
+                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_WriteScripts}}" Classes="scriptTitle" />
+                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_WriteScriptDialogSubtitle}}" Classes="footText" />
                     </StackPanel>
                     <ToggleButton Grid.Column="1" Classes="modalClose" Width="40" Height="40"
                                   IsChecked="{Binding #WriteScriptDialogToggle.IsChecked, Mode=TwoWay}" Content="×" />
@@ -373,9 +373,9 @@
                         <Grid RowDefinitions="Auto,*" RowSpacing="12">
                             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                 <TextBox Grid.Column="0" Height="40" Text="{Binding NewWriteScriptName}"
-                                         PlaceholderText="{loc:L Key=Sim_ScriptName}" />
+                                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptName}}" />
                                 <Button Grid.Column="1" Classes="softAction" Height="40" MinWidth="0" Padding="14,0"
-                                        Content="{loc:L Key=Sim_AddScript}"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddScript}}"
                                         Command="{Binding AddWriteScriptCommand}" />
                             </Grid>
 
@@ -400,7 +400,7 @@
                                 <Border Classes="scriptEmptyState" IsVisible="{Binding !HasWriteScripts}">
                                     <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="≡" Classes="emptyStateIcon" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText" TextWrapping="Wrap"
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptNone}}" Classes="mutedText" TextWrapping="Wrap"
                                                    TextAlignment="Center" />
                                     </StackPanel>
                                 </Border>
@@ -414,18 +414,18 @@
                                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                                     <TextBox Grid.Column="0" Height="40" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
                                     <Button Grid.Column="1" Classes="primaryAction" Height="40" MinWidth="104"
-                                            Content="{loc:L Key=Sim_ExecuteScript}"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Sim_ExecuteScript}}"
                                             Command="{Binding SelectedWriteScript.ExecuteCommand}" />
                                     <Button Grid.Column="2" Classes="ghostAction scriptDeleteAction" Height="40" MinWidth="104"
-                                            Content="{loc:L Key=Sim_DeleteScript}"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Sim_DeleteScript}}"
                                             Command="{Binding RemoveWriteScriptCommand}"
                                             CommandParameter="{Binding SelectedWriteScript}" />
                                 </Grid>
 
                                 <Border Grid.Row="1" Classes="stepComposer">
                                     <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,200,Auto" RowSpacing="8" ColumnSpacing="10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_WritePoint}" Classes="miniLabel" />
-                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{loc:L Key=Sim_ColValue}" Classes="miniLabel" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_WritePoint}}" Classes="miniLabel" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{l:Localize {x:Static loc:StringsKeys.Sim_ColValue}}" Classes="miniLabel" />
                                         <ComboBox Grid.Row="1" Grid.Column="0" Height="40" HorizontalAlignment="Stretch"
                                                   ItemsSource="{Binding WritePointOptions}"
                                                   SelectedItem="{Binding SelectedWritePoint}" IsEnabled="{Binding HasWritePoints}">
@@ -439,10 +439,10 @@
                                                  Text="{Binding NewWriteStepValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                  PlaceholderText="{Binding NewWriteStepValuePlaceholder}" IsEnabled="{Binding HasWritePoints}" />
                                         <Button Grid.Row="1" Grid.Column="2" Classes="softAction" Height="40" MinWidth="104"
-                                                Content="{loc:L Key=Sim_StepWrite}"
+                                                Content="{l:Localize {x:Static loc:StringsKeys.Sim_StepWrite}}"
                                                 Command="{Binding AddWriteStepCommand}" IsEnabled="{Binding HasWritePoints}" />
                                         <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Classes="miniLabel"
-                                                   Text="{loc:L Key=Sim_NoWritePoint}" IsVisible="{Binding !HasWritePoints}" />
+                                                   Text="{l:Localize {x:Static loc:StringsKeys.Sim_NoWritePoint}}" IsVisible="{Binding !HasWritePoints}" />
                                     </Grid>
                                 </Border>
 
@@ -463,25 +463,25 @@
                                                                                FontWeight="SemiBold" FontSize="15"
                                                                                TextTrimming="CharacterEllipsis" />
                                                                     <TextBlock Grid.Column="1" Classes="stepMissing"
-                                                                               Text="{loc:L Key=Sim_PointMissing}"
+                                                                               Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointMissing}}"
                                                                                IsVisible="{Binding IsPointMissing}" />
                                                                 </Grid>
                                                                 <WrapPanel ItemSpacing="6" LineSpacing="4">
                                                                     <TextBlock Classes="scriptMetaValue" Text="{Binding ServerName}" />
                                                                     <TextBlock Classes="scriptMetaDot" Text="·" />
-                                                                    <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=Sim_SlaveId}" />
+                                                                    <TextBlock Classes="scriptMetaLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" />
                                                                     <TextBlock Classes="scriptMetaValue" Text="{Binding SlaveId}" />
                                                                     <TextBlock Classes="scriptMetaDot" Text="·" />
                                                                     <TextBlock Classes="scriptMetaValue" Text="{Binding AreaDisplay}" />
                                                                     <TextBlock Classes="scriptMetaDot" Text="·" />
                                                                     <TextBlock Classes="scriptMetaValue" Text="{Binding TypeDisplay}" />
                                                                     <TextBlock Classes="scriptMetaDot" Text="·" />
-                                                                    <TextBlock Classes="scriptMetaLabel" Text="{loc:L Key=Sim_ColAddress}" />
+                                                                    <TextBlock Classes="scriptMetaLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_ColAddress}}" />
                                                                     <TextBlock Classes="scriptMetaValue" Text="{Binding Address}" />
                                                                 </WrapPanel>
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2" Spacing="5">
-                                                                <TextBlock Text="{loc:L Key=Sim_ColValue}" Classes="miniLabel" />
+                                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_ColValue}}" Classes="miniLabel" />
                                                                 <TextBox Text="{Binding ValueText, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
@@ -499,7 +499,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <Border Classes="scriptEmptyState" IsVisible="{Binding !SelectedWriteScript.HasSteps}">
-                                            <TextBlock Text="{loc:L Key=Sim_ScriptNoSteps}" Classes="mutedText"
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptNoSteps}}" Classes="mutedText"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Panel>
@@ -509,7 +509,7 @@
                         <Border Classes="scriptEmptyState" IsVisible="{Binding !HasSelectedWriteScript}">
                             <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Text="≡" Classes="emptyStateIcon" HorizontalAlignment="Center" />
-                                <TextBlock Text="{loc:L Key=Sim_ScriptNone}" Classes="mutedText" TextAlignment="Center" />
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptNone}}" Classes="mutedText" TextAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </Panel>
@@ -523,10 +523,10 @@
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
                 <Grid Grid.Row="0" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,*" ColumnSpacing="14">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:L Key=Sim_PointScriptTitle}" Classes="scriptTitle" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointScriptTitle}}" Classes="scriptTitle" VerticalAlignment="Center" />
                     <Border Grid.Row="0" Grid.Column="1" Classes="pointSourceChip" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{loc:L Key=Sim_PointScriptSource}" Opacity="0.72" />
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointScriptSource}}" Opacity="0.72" />
                             <TextBlock Text="{Binding SelectedScriptPoint.SourceDetail}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
@@ -537,7 +537,7 @@
                               Data="M 1,1 L 15,15 M 15,1 L 1,15"
                               Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2.2" />
                     </Button>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{loc:L Key=Sim_PointScriptExpressionHint}" Classes="footText" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointScriptExpressionHint}}" Classes="footText" />
                 </Grid>
 
                 <Border Grid.Row="1" Classes="scriptStatusBar" IsVisible="{Binding SelectedScriptPoint.StatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -552,38 +552,38 @@
                                     <Border Classes="scriptWorkbench">
                                         <StackPanel Spacing="12">
                                             <Grid ColumnDefinitions="Auto,220" ColumnSpacing="12">
-                                                <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_AutoRun}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_AutoRun}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                                 <ComboBox Grid.Column="1" ItemsSource="{Binding RandomModeOptions}"
                                                           SelectedIndex="{Binding RandomModeIndex, Mode=TwoWay}"
                                                           IsEnabled="{Binding RandomEnabled}" />
                                             </Grid>
                                             <StackPanel Orientation="Horizontal" Spacing="14">
-                                                <CheckBox Content="{loc:L Key=Sim_RandomEnabled}"
+                                                <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Sim_RandomEnabled}}"
                                                           IsChecked="{Binding RandomEnabled, Mode=TwoWay}"
                                                           VerticalAlignment="Bottom" Margin="0,0,4,8" />
                                                 <StackPanel Orientation="Horizontal" Spacing="14" IsEnabled="{Binding RandomEnabled}">
                                                     <StackPanel Spacing="5" Width="150" VerticalAlignment="Bottom">
-                                                        <TextBlock Text="{loc:L Key=Sim_IntervalMs}" Classes="miniLabel" />
+                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_IntervalMs}}" Classes="miniLabel" />
                                                         <TextBox Text="{Binding RandomIntervalText, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Spacing="5" Width="150" VerticalAlignment="Bottom"
                                                                 IsVisible="{Binding IsRangeRandom}">
-                                                        <TextBlock Text="{loc:L Key=Sim_MinValue}" Classes="miniLabel" />
+                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_MinValue}}" Classes="miniLabel" />
                                                         <TextBox Text="{Binding RandomMinText, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Spacing="5" Width="150" VerticalAlignment="Bottom"
                                                                 IsVisible="{Binding IsRangeRandom}">
-                                                        <TextBlock Text="{loc:L Key=Sim_MaxValue}" Classes="miniLabel" />
+                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_MaxValue}}" Classes="miniLabel" />
                                                         <TextBox Text="{Binding RandomMaxText, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Spacing="5" Width="170" VerticalAlignment="Bottom"
                                                                 IsVisible="{Binding IsRangeRandom}">
-                                                        <TextBlock Text="{loc:L Key=Sim_TrueProbability}" Classes="miniLabel" />
+                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_TrueProbability}}" Classes="miniLabel" />
                                                         <TextBox Text="{Binding RandomTrueProbabilityText, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Spacing="5" Width="280" VerticalAlignment="Bottom"
                                                                 IsVisible="{Binding IsValuesRandom}">
-                                                        <TextBlock Text="{loc:L Key=Sim_GivenValues}" Classes="miniLabel" />
+                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_GivenValues}}" Classes="miniLabel" />
                                                         <TextBox Text="{Binding RandomGivenValuesText, Mode=TwoWay}"
                                                                  PlaceholderText="1, 2, 3" />
                                                     </StackPanel>
@@ -594,8 +594,8 @@
 
                                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
                                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                            <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_Triggers}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                            <Button Grid.Column="1" Classes="softAction" Content="{loc:L Key=Sim_AddTrigger}"
+                                            <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Triggers}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                            <Button Grid.Column="1" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddTrigger}}"
                                                     Command="{Binding AddTriggerCommand}" MinWidth="0" Padding="12,0" />
                                         </Grid>
 
@@ -606,10 +606,10 @@
                                                         <Border Classes="scriptWorkbench" Margin="0,0,0,10">
                                                             <StackPanel Spacing="12">
                                                                 <Grid ColumnDefinitions="Auto,180,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
-                                                                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_FlowName}" Classes="miniLabel" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_FlowName}}" Classes="miniLabel" VerticalAlignment="Center" />
                                                                     <TextBox Grid.Column="1" Text="{Binding NameText, Mode=TwoWay}" />
-                                                                    <CheckBox Grid.Column="2" Content="{loc:L Key=Sim_Enabled}" IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
-                                                                    <TextBlock Grid.Column="3" Text="{loc:L Key=Sim_Condition}" Classes="miniLabel" VerticalAlignment="Center" />
+                                                                    <CheckBox Grid.Column="2" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Enabled}}" IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="3" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Condition}}" Classes="miniLabel" VerticalAlignment="Center" />
                                                                     <ComboBox Grid.Column="4" Width="82" SelectedIndex="{Binding ConditionOperatorIndex, Mode=TwoWay}"
                                                                               ItemsSource="{Binding OperatorOptions}" />
                                                                     <TextBox Grid.Column="5" Width="120" Text="{Binding ConditionValueText, Mode=TwoWay}" />
@@ -622,10 +622,10 @@
                                                                 </Grid>
 
                                                                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                                                                    <TextBlock Grid.Column="0" Text="{loc:L Key=Sim_Steps}" Classes="miniLabel" VerticalAlignment="Center" />
-                                                                    <Button Grid.Column="1" Classes="softAction" Content="{loc:L Key=Sim_AddStepWrite}"
+                                                                    <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Steps}}" Classes="miniLabel" VerticalAlignment="Center" />
+                                                                    <Button Grid.Column="1" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddStepWrite}}"
                                                                             Command="{Binding AddWriteStepCommand}" MinWidth="0" Padding="10,0" />
-                                                                    <Button Grid.Column="2" Classes="softAction" Content="{loc:L Key=Sim_AddDelayStep}"
+                                                                    <Button Grid.Column="2" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddDelayStep}}"
                                                                             Command="{Binding AddDelayStepCommand}" MinWidth="0" Padding="10,0" />
                                                                 </Grid>
 
@@ -684,7 +684,7 @@
                                         </ScrollViewer>
 
                                         <Border Grid.Row="1" Classes="scriptEmptyState" IsVisible="{Binding !HasTriggerScripts}">
-                                            <TextBlock Text="{loc:L Key=Sim_NoTrigger}" Classes="mutedText" HorizontalAlignment="Center" />
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_NoTrigger}}" Classes="mutedText" HorizontalAlignment="Center" />
                                         </Border>
 
                                     </Grid>
@@ -695,9 +695,9 @@
                 </ContentControl>
                 <Border Grid.Row="3" Classes="scriptWorkbench" Padding="14">
                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                        <Button Classes="ghostAction" Content="{loc:L Key=Sim_Cancel}"
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Cancel}}"
                                 Command="{Binding SelectedScriptPoint.CancelCommand}" MinWidth="96" />
-                        <Button Classes="primaryAction" Content="{loc:L Key=Sim_Save}"
+                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Save}}"
                                 Command="{Binding SelectedScriptPoint.SaveCommand}" MinWidth="96" />
                     </StackPanel>
                 </Border>

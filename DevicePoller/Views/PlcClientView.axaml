@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
              xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
@@ -18,7 +19,7 @@
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,18,16,16">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="sidebarTitle" Text="{loc:L Key=Main_Connections}" VerticalAlignment="Center" />
+                        <TextBlock Classes="sidebarTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_Connections}}" VerticalAlignment="Center" />
                     </StackPanel>
                     <Border Grid.Column="1" Classes="countChip">
                         <TextBlock Text="{Binding ConnectionCountText}" />
@@ -52,7 +53,7 @@
                 </Popup>
 
                 <TextBox Grid.Row="2" Classes="connectionSearch" Margin="0,10,0,0"
-                         PlaceholderText="{loc:L Key=Main_SearchConnections}"
+                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Main_SearchConnections}}"
                          Text="{Binding ConnectionSearchText}" />
 
                 <ListBox Grid.Row="3" Classes="connectionList" Margin="0,10,0,0"
@@ -78,15 +79,15 @@
 
                 <Grid Grid.Row="4" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8" Margin="0,12,0,0">
                     <Button Grid.Row="0" Grid.Column="0" Classes="sidebarAction" HorizontalAlignment="Stretch"
-                            Content="{loc:L Key=Main_ConnectAll}" Command="{Binding ConnectAllCommand}" />
+                            Content="{l:Localize {x:Static loc:StringsKeys.Main_ConnectAll}}" Command="{Binding ConnectAllCommand}" />
                     <Button Grid.Row="0" Grid.Column="1" Classes="sidebarAction" HorizontalAlignment="Stretch"
-                            Content="{loc:L Key=Main_DisconnectAll}" Command="{Binding DisconnectAllCommand}" />
+                            Content="{l:Localize {x:Static loc:StringsKeys.Main_DisconnectAll}}" Command="{Binding DisconnectAllCommand}" />
                     <Button Grid.Row="1" Grid.Column="0" Classes="sidebarAction" HorizontalAlignment="Stretch"
-                            Content="{loc:L Key=Main_AddConnection}" Command="{Binding AddConnectionCommand}" />
+                            Content="{l:Localize {x:Static loc:StringsKeys.Main_AddConnection}}" Command="{Binding AddConnectionCommand}" />
                     <Button Grid.Row="1" Grid.Column="1" Classes="sidebarAction" HorizontalAlignment="Stretch"
-                            Content="{loc:L Key=Main_Edit}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                            Content="{l:Localize {x:Static loc:StringsKeys.Main_Edit}}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
                     <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="sidebarAction" HorizontalAlignment="Stretch"
-                            Content="{loc:L Key=Main_Remove}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
+                            Content="{l:Localize {x:Static loc:StringsKeys.Main_Remove}}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" />
                 </Grid>
             </Grid>
         </Border>
@@ -96,7 +97,7 @@
             <Border Grid.Row="0" Classes="pageHeader" IsVisible="{Binding HasSelectedConnection}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <StackPanel Grid.Column="0" MinWidth="220" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock Classes="pageTitle" Text="{loc:L Key=Main_TabClient}" />
+                        <TextBlock Classes="pageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabClient}}" />
                         <TextBlock Classes="pageSubtitle" IsVisible="{Binding HasSelectedConnection}">
                             <Run Text="{Binding SelectedConnection.StatusText}" />
                         </TextBlock>
@@ -107,30 +108,30 @@
                         <StackPanel Classes="parameterRow">
                             <!-- TCP 参数 -->
                             <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsTcp}">
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Transport}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Host}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Port}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Timeout}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_WordOrder}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Port}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
                             </StackPanel>
                             <!-- RTU 参数 -->
                             <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsRtu}">
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Transport}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_SerialPort}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.PortName}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_BaudRate}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.BaudRate}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Parity}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Parity}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_StopBits}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.StopBits}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_Timeout}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{loc:L Key=Conn_WordOrder}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_SerialPort}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.PortName}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_BaudRate}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.BaudRate}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Parity}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Parity}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_StopBits}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.StopBits}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static loc:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Classes="primaryAction" Content="{loc:L Key=Conn_Connect}"
+                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Conn_Connect}}"
                                 Command="{Binding SelectedConnection.ConnectCommand}"
                                 IsEnabled="{Binding !SelectedConnection.IsConnected}" />
-                        <Button Classes="primaryAction" Content="{loc:L Key=Conn_Disconnect}"
+                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Conn_Disconnect}}"
                                 Command="{Binding SelectedConnection.DisconnectCommand}"
                                 IsEnabled="{Binding SelectedConnection.IsConnected}" />
 
@@ -147,7 +148,7 @@
                         <Border Classes="emptyIcon">
                             <Path Data="{StaticResource LinkIcon}" />
                         </Border>
-                        <TextBlock Classes="emptyTitle" HorizontalAlignment="Center" Text="{loc:L Key=Main_PleaseSelect}" />
+                        <TextBlock Classes="emptyTitle" HorizontalAlignment="Center" Text="{l:Localize {x:Static loc:StringsKeys.Main_PleaseSelect}}" />
                     </StackPanel>
                 </Border>
             </Panel>

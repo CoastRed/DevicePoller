@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:DevicePoller.Localization"
+        xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
         x:Class="DevicePoller.Views.ConfirmDialogWindow"
         Width="420" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
@@ -8,8 +9,8 @@
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="15"
                    Foreground="{StaticResource TextPrimaryBrush}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-            <Button x:Name="ConfirmButton" Classes="primaryAction" Content="{loc:L Key=Sim_Confirm}" />
-            <Button x:Name="CancelButton" Classes="ghostAction" Content="{loc:L Key=Sim_Cancel}" />
+            <Button x:Name="ConfirmButton" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Confirm}}" />
+            <Button x:Name="CancelButton" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Cancel}}" />
         </StackPanel>
     </StackPanel>
     <Window.Styles>

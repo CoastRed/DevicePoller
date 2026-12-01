@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
              xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="620"
@@ -19,19 +20,19 @@
                         <Path Classes="configIcon" Data="{StaticResource ConfigIcon}" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="3">
-                        <TextBlock Classes="configTitle" Text="{loc:L Key=Main_Config}" />
-                        <TextBlock Classes="configSubtitle" Text="{loc:L Key=Config_Description}" />
+                        <TextBlock Classes="configTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_Config}}" />
+                        <TextBlock Classes="configSubtitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_Description}}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
                         <TextBlock Classes="versionValue" Text="{x:Static vm:ConfigViewModel.AppVersion}" />
-                        <TextBlock Classes="versionLabel" Text="{loc:L Key=Config_CurrentVersion}" HorizontalAlignment="Right" />
+                        <TextBlock Classes="versionLabel" Text="{l:Localize {x:Static loc:StringsKeys.Config_CurrentVersion}}" HorizontalAlignment="Right" />
                     </StackPanel>
                 </Grid>
             </Border>
 
             <Border Classes="configCard">
                 <StackPanel Margin="18,16" Spacing="12">
-                    <TextBlock Classes="sectionTitle" Text="{loc:L Key=Main_LogLevel}" />
+                    <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_LogLevel}}" />
                     <ComboBox ItemsSource="{x:Static vm:ConfigViewModel.LogLevelOptions}"
                               SelectedItem="{Binding LogLevel}"
                               MinWidth="220" HorizontalAlignment="Left" />
@@ -41,14 +42,14 @@
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <Border Grid.Column="0" Classes="configCard">
                     <StackPanel Margin="18,16" Spacing="7">
-                        <TextBlock Classes="sectionTitle" Text="{loc:L Key=Config_VersionUpdate}" />
+                        <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionUpdate}}" />
                         <TextBlock Classes="configBody" Text="{Binding VersionUpdateText}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Classes="configCard">
                     <StackPanel Margin="18,16" Spacing="7">
-                        <TextBlock Classes="sectionTitle" Text="{loc:L Key=Config_VersionNotes}" />
+                        <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionNotes}}" />
                         <TextBlock Classes="configBody" Text="{Binding VersionNotesText}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
