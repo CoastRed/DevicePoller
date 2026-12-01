@@ -219,7 +219,7 @@
 
             <controls:AnimatedContentControl Grid.Column="1"
                                              Margin="14"
-                                             Content="{Binding SelectedNavItem.Page}" />
+                                             Content="{Binding SelectedNavItem.PageHost}" />
         </Grid>
     </Grid>
 

@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Navigation;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using DevicePoller.Views;
@@ -46,6 +47,8 @@ public partial class App : Application
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
                 project.Log.HexValuesEnabled));
         serviceCollection.AddSingleton<IDialogService, DialogService>();
+        serviceCollection.AddSingleton<NavRouteRegistry>();
+        serviceCollection.AddSingleton<IShellNavigationService, ShellNavigationService>();
         serviceCollection.AddSingleton<PlcClientViewModel>();
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
