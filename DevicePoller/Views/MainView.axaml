@@ -13,122 +13,210 @@
         <StreamGeometry x:Key="ClientIcon">M3,5 H21 V19 H3 Z M7,10 H13 M7,14 H17</StreamGeometry>
         <StreamGeometry x:Key="SimulatorIcon">M8,4 H16 A2,2 0 0 1 18,6 V18 A2,2 0 0 1 16,20 H8 A2,2 0 0 1 6,18 V6 A2,2 0 0 1 8,4 Z M11,17 H13</StreamGeometry>
         <StreamGeometry x:Key="MonitorIcon">M3,13 H7 L10,7 L14,17 L17,11 H21</StreamGeometry>
-        <StreamGeometry x:Key="ConfigIcon">M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97L21.54,14.63C21.73,14.78 21.78,15.05 21.66,15.27L19.66,18.79C19.54,19 19.27,19.1 19.05,19L16.64,18.05C16.13,18.44 15.59,18.75 15,18.99L14.65,21.56C14.62,21.8 14.42,22 14.17,22H9.83C9.58,22 9.38,21.8 9.35,21.56L9,18.99C8.41,18.75 7.87,18.44 7.36,18.05L4.95,19C4.73,19.1 4.46,19 4.34,18.79L2.34,15.27C2.22,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.22,8.95 2.34,8.73L4.34,5.21C4.46,5 4.73,4.9 4.95,5L7.36,5.96C7.87,5.57 8.41,5.25 9,5.01L9.35,2.44C9.38,2.2 9.58,2 9.83,2H14.17C14.42,2 14.62,2.2 14.65,2.44L15,5.01C15.59,5.25 16.13,5.56 16.64,5.96L19.05,5C19.27,4.9 19.54,5 19.66,5.21L21.66,8.73C21.78,8.95 21.73,9.22 21.54,9.37L19.43,11C19.48,11.33 19.5,11.67 19.5,12C19.5,12.33 19.45,12.65 19.43,12.97Z</StreamGeometry>
+        <StreamGeometry x:Key="SettingsIcon">M12,8 A4,4 0 1 0 12,16 A4,4 0 0 0 12,8 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M19.1,4.9 L17,7 M4.9,19.1 L7,17</StreamGeometry>
     </UserControl.Resources>
 
     <Grid Background="{StaticResource PageBackgroundBrush}">
         <Grid ColumnDefinitions="Auto,*">
-            <!-- 收起态：整列高度图标栏 -->
-            <Border Grid.Column="0" Classes="navRail"
-                    Width="84"
-                    IsVisible="{Binding !IsPaneOpen}">
-                <DockPanel>
-                    <Button DockPanel.Dock="Top"
-                            Classes="hamburger"
-                            Command="{Binding TogglePaneCommand}"
-                            HorizontalContentAlignment="Center">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Rectangle Classes="hamburgerLine" />
-                            <Rectangle Classes="hamburgerLine" />
-                            <Rectangle Classes="hamburgerLine" />
-                        </StackPanel>
-                    </Button>
+            <Panel x:Name="NavigationHost" Grid.Column="0" VerticalAlignment="Stretch">
+                <Border x:Name="NavPane"
+                        Classes="navPane"
+                        Classes.collapsedPane="{Binding !IsPaneOpen}"
+                        Width="{Binding PaneWidth, Mode=OneWay}"
+                        ClipToBounds="True">
+                    <Panel>
+                        <Border x:Name="SelectionIndicator"
+                                Classes="selectionIndicator"
+                                Opacity="0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                RenderTransform="translate(0px, 0px)">
+                            <Rectangle Classes="selectionAccent" />
+                        </Border>
 
-                    <TextBlock DockPanel.Dock="Bottom"
-                               Classes="railVersion"
-                               Margin="0,0,0,10"
-                               Text="{x:Static vm:ConfigViewModel.AppVersion}"
-                               HorizontalAlignment="Center" />
-
-                    <Button DockPanel.Dock="Bottom"
-                            Classes="configRailButton"
-                            Command="{Binding OpenConfigCommand}"
-                            HorizontalContentAlignment="Center"
-                            Margin="19,10,19,12">
-                        <Grid Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Path Classes="configRailIcon" Data="{StaticResource ConfigIcon}" Stretch="Uniform" />
-                        </Grid>
-                    </Button>
-
-                    <ListBox Classes="navList collapsed"
-                             ItemsSource="{Binding NavItems}"
-                             SelectedItem="{Binding SelectedNavItem, Mode=OneWay}"
-                             SelectionChanged="OnNavListSelectionChanged">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:NavItemViewModel">
-                                <Panel Classes="navItem collapsed">
-                                    <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" Margin="10"/>
-                                    <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" Margin="10"/>
-                                    <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" Margin="10"/>
-                                </Panel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
-
-            <!-- 展开态：整列高度抽屉 -->
-            <Border Grid.Column="0" Classes="navDrawer"
-                    Width="270"
-                    IsVisible="{Binding IsPaneOpen}">
-                <DockPanel>
-                    <Button DockPanel.Dock="Top" Classes="drawerTop" HorizontalAlignment="Stretch" Command="{Binding TogglePaneCommand}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
-                            <StackPanel Grid.Column="0" Classes="hamburgerStack">
-                                <Rectangle Classes="hamburgerLine" />
-                                <Rectangle Classes="hamburgerLine" />
-                                <Rectangle Classes="hamburgerLine" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="2">
-                                <TextBlock Classes="drawerTitle" Text="DevicePoller" />
-                            </StackPanel>
-                        </Grid>
-                    </Button>
-
-                    <TextBlock DockPanel.Dock="Top" Classes="drawerSection" Text="{loc:L Key=Main_FunctionNavigation}" />
-
-                    <StackPanel DockPanel.Dock="Bottom" Margin="10,12,10,16">
-                        <Button Classes="drawerConfigButton"
-                                Command="{Binding OpenConfigCommand}" HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,0">
-                                <Path Grid.Column="0" Classes="drawerConfigIcon" Data="{StaticResource ConfigIcon}" />
-                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock Classes="drawerConfigTitle" Text="{loc:L Key=Main_Config}" />
-                                    <TextBlock Classes="drawerConfigDescription" Text="{loc:L Key=Config_Description}" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="drawerConfigHint" Text="›" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                        <TextBlock Classes="railVersion" Margin="10,12,0,0" HorizontalAlignment="Left" Text="{x:Static vm:ConfigViewModel.AppVersion}" />
-                    </StackPanel>
-
-                    <ListBox Classes="navList expanded"
-                             ItemsSource="{Binding NavItems}"
-                             SelectedItem="{Binding SelectedNavItem, Mode=OneWay}"
-                             SelectionChanged="OnNavListSelectionChanged">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:NavItemViewModel">
-                                <StackPanel Classes="navItem expanded">
-                                    <Border Classes="navIconBox">
-                                        <Panel>
-                                            <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
-                                            <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
-                                            <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
-                                        </Panel>
-                                    </Border>
-                                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Classes="navTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="navDescription" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                        <DockPanel>
+                            <Grid ColumnDefinitions="72,*,Auto"
+                                  DockPanel.Dock="Top"
+                                  Margin="6,14,6,4">
+                                <Button Grid.Column="0"
+                                        Classes="hamburger"
+                                        Width="44"
+                                        Height="44"
+                                        Command="{Binding TogglePaneCommand}"
+                                        HorizontalContentAlignment="Center">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Rectangle Classes="hamburgerLine" />
+                                        <Rectangle Classes="hamburgerLine" />
+                                        <Rectangle Classes="hamburgerLine" />
                                     </StackPanel>
+                                </Button>
+                                <StackPanel Grid.Column="1"
+                                            Classes="paneText"
+                                            Classes.paneTextVisible="{Binding IsPaneOpen}"
+                                            Margin="10,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Spacing="2">
+                                    <TextBlock Classes="drawerTitle" Text="DevicePoller" />
                                 </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
+                            </Grid>
 
-            <!-- 页面占满剩余高度 -->
+                            <StackPanel Classes="drawerFooter" DockPanel.Dock="Bottom" Margin="12,10,12,16">
+                                
+                                <TextBlock Classes="railVersion"
+                                           Margin="2,10,0,0"
+                                           HorizontalAlignment="Left"
+                                           Text="{x:Static vm:ConfigViewModel.AppVersion}" />
+                            </StackPanel>
+
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Hidden"
+                                          Padding="0,2,0,0">
+                                <ItemsControl x:Name="NavGroupsHost"
+                                              Classes="navGroups"
+                                              Margin="8,0"
+                                              ItemsSource="{Binding NavigationGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:NavGroupViewModel">
+                                            <StackPanel Classes="navGroup" Classes.open="{Binding IsExpanded}" Spacing="12">
+                                                <Border x:Name="GroupHeader"
+                                                        Classes="groupHeader"
+                                                        Cursor="Hand"
+                                                        PointerPressed="OnNavGroupHeaderPressed">
+                                                    <Panel>
+                                                        <Grid ColumnDefinitions="72,*,Auto">
+                                                            <Border Grid.Column="0"
+                                                                    Classes="groupBadge"
+                                                                    Width="44"
+                                                                    Height="44">
+                                                                <Panel>
+                                                                    <TextBlock Text="PLC" HorizontalAlignment="Center" IsVisible="{Binding !IsDirectLink}" />
+                                                                    <Path Classes="navIcon"
+                                                                            Data="{StaticResource SettingsIcon}"
+                                                                            IsVisible="{Binding IsDirectLink}"
+                                                                            Stroke="{StaticResource BrandBlueDeepBrush}"
+                                                                            HorizontalAlignment="Center"
+                                                                            VerticalAlignment="Center" />
+                                                                </Panel>
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1"
+                                                                        Classes="paneText"
+                                                                        Classes.paneTextVisible="{Binding #NavGroupsHost.DataContext.IsPaneOpen}"
+                                                                        Margin="10,0,0,0"
+                                                                        VerticalAlignment="Center"
+                                                                        Spacing="1">
+                                                                <TextBlock Classes="navGroupTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2"
+                                                                       Classes="navGroupChevron paneText"
+                                                                       Classes.paneTextVisible="{Binding #NavGroupsHost.DataContext.IsPaneOpen}"
+                                                                       IsVisible="{Binding !IsDirectLink}"
+                                                                       Text="›"
+                                                                       VerticalAlignment="Center" />
+                                                        </Grid>
+
+                                                        <Popup x:Name="GroupFlyout"
+                                                               IsOpen="{Binding IsFlyoutOpen, Mode=TwoWay}"
+                                                               Placement="Right"
+                                                               PlacementTarget="{Binding #GroupHeader}"
+                                                               IsLightDismissEnabled="True"
+                                                               WindowManagerAddShadowHint="False"
+                                                               HorizontalOffset="28"
+                                                               VerticalOffset="48"
+                                                               Opened="OnGroupFlyoutOpened">
+                                                            <Border Classes="flyoutPanel">
+                                                                <ListBox Classes="flyoutList"
+                                                                         ItemsSource="{Binding Children}"
+                                                                         SelectionChanged="OnFlyoutListSelectionChanged">
+                                                                    <ListBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:NavItemViewModel">
+                                                                            <Grid ColumnDefinitions="40,*,Auto"
+                                                                                  Classes="flyoutItem">
+                                                                                <Border Grid.Column="0"
+                                                                                        Classes="navIconBox"
+                                                                                        Width="34"
+                                                                                        Height="34">
+                                                                                    <Panel>
+                                                                                        <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
+                                                                                        <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
+                                                                                        <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
+                                                                                        <Path Classes="navIcon" Data="{StaticResource SettingsIcon}" IsVisible="{Binding IsConfigPage}" />
+                                                                                    </Panel>
+                                                                                </Border>
+                                                                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                                                                    <TextBlock Classes="navTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
+                                                                                    <TextBlock Classes="navDescription" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                                                </StackPanel>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ListBox.ItemTemplate>
+                                                                </ListBox>
+                                                            </Border>
+                                                        </Popup>
+                                                    </Panel>
+                                                </Border>
+
+                                                <ListBox Classes="navGroupList"
+                                                         Classes.open="{Binding IsExpanded}"
+                                                         IsVisible="{Binding !IsDirectLink}"
+                                                         ItemsSource="{Binding Children}"
+                                                         SelectedItem="{Binding #NavGroupsHost.DataContext.SelectedNavItem, Mode=OneWay}"
+                                                         SelectionChanged="OnNavListSelectionChanged">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:NavItemViewModel">
+                                                            <Grid ColumnDefinitions="72,*,Auto"
+                                                                  Classes="navItem"
+                                                                  Classes.enter0="{Binding IsEnterStage0}"
+                                                                  Classes.enter1="{Binding IsEnterStage1}"
+                                                                  Classes.enter2="{Binding IsEnterStage2}">
+                                                                <Border Grid.Column="0"
+                                                                        Classes="navIconBox"
+                                                                        Width="44"
+                                                                        Height="44"
+                                                                        Margin="14,0,0,0"
+                                                                        HorizontalAlignment="Left">
+                                                                    <Panel>
+                                                                        <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
+                                                                        <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
+                                                                        <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
+                                                                        <Path Classes="navIcon" Data="{StaticResource SettingsIcon}" IsVisible="{Binding IsConfigPage}" />
+                                                                    </Panel>
+                                                                </Border>
+                                                                <StackPanel Grid.Column="1"
+                                                                            Classes="paneText"
+                                                                            Classes.paneTextVisible="{Binding #NavGroupsHost.DataContext.IsPaneOpen}"
+                                                                            Margin="10,0,0,0"
+                                                                            VerticalAlignment="Center"
+                                                                            Spacing="2">
+                                                                    <TextBlock Classes="navTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Classes="navDescription" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Panel>
+                </Border>
+
+                <Border x:Name="ResizeGrip"
+                        Classes="resizeGrip"
+                        IsVisible="{Binding IsPaneOpen}"
+                        Width="8"
+                        Margin="0,16,0,20"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Stretch"
+                        Cursor="SizeWestEast"
+                        PointerPressed="OnResizeGripPressed"
+                        PointerMoved="OnResizeGripMoved"
+                        PointerReleased="OnResizeGripReleased"
+                        PointerCaptureLost="OnResizeGripCaptureLost" />
+            </Panel>
+
             <controls:AnimatedContentControl Grid.Column="1"
                                              Margin="14"
                                              Content="{Binding SelectedNavItem.Page}" />
@@ -136,80 +224,105 @@
     </Grid>
 
     <UserControl.Styles>
-        <Style Selector="Border.navRail">
+        <Style Selector="Border.navPane">
             <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="0,0,1,0" />
             <Setter Property="ZIndex" Value="20" />
-            <Style.Animations>
-                <Animation Duration="0:0:0.18" FillMode="Forward">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="Border.navDrawer">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,1,0" />
-            <Setter Property="ZIndex" Value="20" />
-            <Style.Animations>
-                <Animation Duration="0:0:0.24" Easing="CubicEaseOut" FillMode="Forward">
-                        <KeyFrame Cue="0%">
-                            <Setter Property="Opacity" Value="0" />
-                        </KeyFrame>
-                        <KeyFrame Cue="100%">
-                            <Setter Property="Opacity" Value="1" />
-                        </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="Button.hamburger">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="46" />
-            <Setter Property="Margin" Value="19,14,19,6" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                    <DoubleTransition Property="Width" Duration="0:0:0.24" Easing="CubicEaseInOut" />
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.hamburger:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+
+        <Style Selector="Border.selectionIndicator">
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Color="#C3DBFF" Offset="0" />
+                    <GradientStop Color="#DCEAFF" Offset="1" />
+                </LinearGradientBrush>
+            </Setter>
+            <Setter Property="BorderBrush" Value="#7FA9FA" />
+            <Setter Property="BorderThickness" Value="1.6" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BoxShadow" Value="0 8 22 0 #4C2563EB" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="Button.hamburger:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.94)" />
+        <Style Selector="Border.selectionIndicator Rectangle.selectionAccent">
+            <Setter Property="Width" Value="4" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="RadiusX" Value="2" />
+            <Setter Property="RadiusY" Value="2" />
         </Style>
-        <Style Selector="Button.drawerTop">
-            <Setter Property="Height" Value="56" />
-            <Setter Property="Margin" Value="10,14,10,0" />
-            <Setter Property="Padding" Value="6" />
+
+        <Style Selector="StackPanel.paneText">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateX(-8px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="TextBlock.paneText">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateX(-8px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel.paneText.paneTextVisible">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateX(0px)" />
+        </Style>
+        <Style Selector="TextBlock.paneText.paneTextVisible">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateX(0px)" />
+        </Style>
+        <Style Selector="StackPanel.paneText:not(.paneTextVisible)">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="TextBlock.paneText:not(.paneTextVisible)">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="Button.hamburger">
+            <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.drawerTop:pointerover">
+        <Style Selector="Button.hamburger:pointerover">
             <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
         </Style>
-        <Style Selector="StackPanel.hamburgerStack">
-            <Setter Property="Orientation" Value="Vertical" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
+        <Style Selector="Button.hamburger:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.94)" />
         </Style>
         <Style Selector="Rectangle.hamburgerLine">
             <Setter Property="Width" Value="20" />
@@ -217,7 +330,7 @@
             <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
             <Setter Property="RadiusX" Value="1" />
             <Setter Property="RadiusY" Value="1" />
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Margin" Value="0,2" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Fill" Duration="0:0:0.18" />
@@ -227,28 +340,23 @@
         <Style Selector="Button.hamburger:pointerover Rectangle.hamburgerLine">
             <Setter Property="Fill" Value="{StaticResource BrandBlueDeepBrush}" />
         </Style>
-        <Style Selector="ListBox.navList">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
+
+        <Style Selector="TextBlock.drawerTitle">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         </Style>
-        <Style Selector="ListBox.navList.collapsed">
-            <Setter Property="Margin" Value="0,16,0,0" />
+        <Style Selector="TextBlock.drawerSection">
+            <Setter Property="Margin" Value="12,14,12,8" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
         </Style>
 
-        <Style Selector="ListBox.navList.expanded">
-            <Setter Property="Margin" Value="0,4,0,0" />
-            <Setter Property="Padding" Value="10,0" />
-        </Style>
-        <Style Selector="ListBox.navList > ListBoxItem">
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Margin" Value="0,3" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="ListBox.navList.collapsed > ListBoxItem">
-            <Setter Property="Margin" Value="10,3" />
-        </Style>
-        <Style Selector="ListBox.navList > ListBoxItem /template/ ContentPresenter">
+        <Style Selector="Border.groupHeader">
+            <Setter Property="Height" Value="58" />
+            <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Transitions">
                 <Transitions>
@@ -256,22 +364,159 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:pointerover /template/ ContentPresenter">
+        <Style Selector="Border.groupHeader:pointerover">
             <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
         </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:selected /template/ ContentPresenter">
+        <Style Selector="Border.navPane.collapsedPane Button.hamburger">
+            <Setter Property="Margin" Value="13.5,0,0,0" />
+        </Style>
+        <Style Selector="Border.navPane.collapsedPane Border.groupHeader">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.groupBadge">
+            <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.groupHeader:pointerover Border.groupBadge">
+            <Setter Property="Background" Value="#D7E4FD" />
+            <Setter Property="RenderTransform" Value="scale(1.08)" />
+        </Style>
+        <Style Selector="Border.navPane.collapsedPane Border.groupBadge">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.navPane.collapsedPane Border.groupHeader:pointerover">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.navPane.collapsedPane Border.groupHeader:pointerover Border.groupBadge">
             <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
         </Style>
-        <Style Selector="Panel.navItem.collapsed">
-            <Setter Property="Width" Value="68" />
-            <Setter Property="Height" Value="44" />
+        <Style Selector="Border.groupBadge TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="StackPanel.navItem.expanded">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Height" Value="64" />
-            <Setter Property="Margin" Value="14,0" />
+        <Style Selector="TextBlock.navGroupTitle">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         </Style>
+        <Style Selector="TextBlock.navGroupChevron">
+            <Setter Property="Margin" Value="6,0,12,0" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel.navGroup.open TextBlock.navGroupChevron">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="RenderTransform" Value="rotate(90deg)" />
+        </Style>
+
+        <Style Selector="ListBox.navGroupList">
+            <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="MaxHeight" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(-10px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="MaxHeight" Duration="0:0:0.32" Easing="CubicEaseOut" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.navGroupList.open">
+            <Setter Property="MaxHeight" Value="216" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+
+        <Style Selector="ListBox.navGroupList > ListBoxItem">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.navGroupList > ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.navGroupList > ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#80F1F5F9" />
+        </Style>
+        <Style Selector="ListBox.navGroupList > ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#99D8E9FF" />
+        </Style>
+        <Style Selector="ListBox.navGroupList > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#B3DFF0FF" />
+        </Style>
+        <Style Selector="Grid.navItem">
+            <Setter Property="Height" Value="58" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="ListBox.navGroupList.open Grid.enter0">
+            <Style.Animations>
+                <Animation Duration="0:0:0.26" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="ListBox.navGroupList.open Grid.enter1">
+            <Style.Animations>
+                <Animation Duration="0:0:0.26" Delay="0:0:0.08" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="ListBox.navGroupList.open Grid.enter2">
+            <Style.Animations>
+                <Animation Duration="0:0:0.26" Delay="0:0:0.16" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+
         <Style Selector="Path.navIcon">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
@@ -285,147 +530,100 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Panel.navItem.collapsed Path.navIcon">
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:pointerover Path.navIcon">
-            <Setter Property="Stroke" Value="{StaticResource BrandBlueDeepBrush}" />
-        </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:selected Path.navIcon">
-            <Setter Property="Stroke" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
         <Style Selector="Border.navIconBox">
-            <Setter Property="Width" Value="36" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.18" />
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:selected Border.navIconBox">
-            <Setter Property="Background" Value="#D7E4FD" />
+        <Style Selector="ListBoxItem:pointerover Path.navIcon">
+            <Setter Property="Stroke" Value="{StaticResource BrandBlueDeepBrush}" />
         </Style>
-        <Style Selector="TextBlock.drawerTitle">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Style Selector="ListBoxItem:selected Path.navIcon">
+            <Setter Property="Stroke" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="StrokeThickness" Value="1.9" />
         </Style>
-        <Style Selector="TextBlock.drawerSubtitle">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.drawerSection">
-            <Setter Property="Margin" Value="20,18,20,8" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        <Style Selector="ListBoxItem:selected Border.navIconBox">
+            <Setter Property="Background" Value="#F7FBFF" />
+            <Setter Property="BorderBrush" Value="#7FA9FA" />
+            <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="TextBlock.navTitle">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         </Style>
-        <Style Selector="ListBox.navList > ListBoxItem:selected TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+        <Style Selector="ListBoxItem:selected TextBlock.navTitle">
+            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style Selector="TextBlock.navDescription">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
         </Style>
-        <Style Selector="TextBlock.railVersion">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        <Style Selector="ListBoxItem:selected TextBlock.navDescription">
+            <Setter Property="Foreground" Value="#4B77D9" />
         </Style>
-        <Style Selector="Button.configRailButton">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="42" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Margin" Value="19,10,19,12" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="13" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.configRailButton /template/ ContentPresenter">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.configRailButton:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+
+        <Style Selector="Border.flyoutPanel">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-        </Style>
-        <Style Selector="Button.configRailButton:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.94)" />
-        </Style>
-        <Style Selector="Path.configRailIcon">
-            <Setter Property="Width" Value="20" />
-            <Setter Property="Height" Value="20" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="Fill" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.configRailButton:pointerover Path.configRailIcon">
-            <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
-        <Style Selector="Button.drawerConfigButton">
-            <Setter Property="Height" Value="52" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Padding" Value="8" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="BoxShadow" Value="0 16 40 0 #66152338" />
+            <Setter Property="MinWidth" Value="248" />
+        </Style>
+        <Style Selector="ListBox.flyoutList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.flyoutList > ListBoxItem">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.flyoutList > ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                    <BrushTransition Property="Background" Duration="0:0:0.16" />
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.drawerConfigButton:pointerover">
+        <Style Selector="ListBox.flyoutList > ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+        </Style>
+        <Style Selector="ListBox.flyoutList > ListBoxItem:selected /template/ ContentPresenter">
             <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
         </Style>
-        <Style Selector="Button.drawerConfigButton:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.97)" />
+        <Style Selector="Grid.flyoutItem">
+            <Setter Property="Height" Value="54" />
+            <Setter Property="Margin" Value="6,0" />
         </Style>
-        <Style Selector="Path.drawerConfigIcon">
-            <Setter Property="Width" Value="20" />
-            <Setter Property="Height" Value="20" />
-            <Setter Property="Fill" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+
+
+        <Style Selector="Border.resizeGrip">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="ZIndex" Value="30" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
+                    <BrushTransition Property="Background" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="Button.drawerConfigButton:pointerover Path.drawerConfigIcon">
-            <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
-        </Style>
-        <Style Selector="TextBlock.drawerConfigTitle">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.drawerConfigDescription">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-        </Style>
-        <Style Selector="TextBlock.drawerConfigHint">
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        <Style Selector="Border.resizeGrip:pointerover">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{StaticResource BrandBlueBorderBrush}" />
         </Style>
     </UserControl.Styles>
 </UserControl>

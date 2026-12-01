@@ -3,7 +3,7 @@
              xmlns:local="using:DevicePoller"
              xmlns:semi="https://irihi.tech/semi"
              x:Class="DevicePoller.App"
-             RequestedThemeVariant="Default">
+             RequestedThemeVariant="Light">
 
     <Application.DataTemplates>
         <local:ViewLocator />
@@ -46,6 +46,10 @@
     <Application.Styles>
         <semi:SemiTheme />
         <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />
+        <!-- 悬浮层宿主透明，圆角由内容绘制 -->
+        <Style Selector="PopupRoot">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
 
         <!-- 全局脚本弹框样式：模拟器与监控页共用 -->
         <Style Selector="Border.modalOverlay">

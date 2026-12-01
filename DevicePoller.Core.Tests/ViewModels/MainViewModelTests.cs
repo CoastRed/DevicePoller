@@ -12,14 +12,94 @@ namespace DevicePoller.Core.Tests.ViewModels;
 public sealed class MainViewModelTests
 {
     [Fact]
-    public void 打开配置命令_切换到配置页并收起抽屉()
+    public void 导航菜单_PLC归纳为一级分组且设置直连无下级()
     {
         var main = CreateMain();
 
-        main.OpenConfigCommand.Execute(null);
+        Assert.Equal(2, main.NavigationGroups.Count);
 
-        Assert.Same(main.Config, main.SelectedNavItem?.Page);
+        var plcGroup = Assert.Single(main.NavigationGroups, item => item.Header == "PLC");
+        Assert.False(plcGroup.IsExpanded);
+        Assert.Equal(new[] { main.NavItems[0], main.NavItems[1], main.NavItems[2] }, plcGroup.Children);
+
+        var settingsGroup = Assert.Single(main.NavigationGroups, item => item.IsDirectLink);
+        Assert.True(settingsGroup.IsDirectLink);
+
+        var settingsItem = Assert.Single(settingsGroup.Children);
+        Assert.Same(main.Config, settingsItem.Page);
+        Assert.Equal(4, main.NavItems.Count);
+        Assert.Same(settingsItem, main.NavItems[3]);
+
+        Assert.Same(main.NavItems[0].Page, main.SelectedNavItem?.Page);
+    }
+
+    [Fact]
+    public void 侧边栏_展开收起与拖宽保持同步()
+    {
+        var main = CreateMain();
+        var plcGroup = main.NavigationGroups.Single(item => item.Header == "PLC");
+
+        main.TogglePaneCommand.Execute(null);
+
+        Assert.True(main.IsPaneOpen);
+        Assert.True(plcGroup.IsExpanded);
+        Assert.Equal(MainViewModel.DefaultPaneWidth, main.PaneWidth);
+        Assert.Equal(MainViewModel.DefaultPaneWidth, main.ExpandedPaneWidth);
+
+        main.UpdatePaneWidth(350);
+
+        Assert.Equal(350, main.PaneWidth);
+        Assert.Equal(350, main.ExpandedPaneWidth);
+
+        main.TogglePaneCommand.Execute(null);
+
         Assert.False(main.IsPaneOpen);
+        Assert.False(plcGroup.IsExpanded);
+        Assert.Equal(MainViewModel.CollapsedPaneWidth, main.PaneWidth);
+        Assert.Equal(350, main.ExpandedPaneWidth);
+
+        main.TogglePaneCommand.Execute(null);
+        main.UpdatePaneWidth(500);
+
+        Assert.Equal(MainViewModel.MaxPaneWidth, main.PaneWidth);
+    }
+
+    [Fact]
+    public void 侧边栏_展开态选中子菜单保留侧栏用于指示器()
+    {
+        var main = CreateMain();
+
+        main.TogglePaneCommand.Execute(null);
+        main.SelectedNavItem = main.NavItems[1];
+
+        Assert.True(main.IsPaneOpen);
+        Assert.Equal(main.ExpandedPaneWidth, main.PaneWidth);
+    }
+
+    [Fact]
+    public void 侧边栏_收起态选中子菜单后保持收起并关闭悬浮菜单()
+    {
+        var main = CreateMain();
+        var plcGroup = main.NavigationGroups.Single(item => item.Header == "PLC");
+
+        plcGroup.IsFlyoutOpen = true;
+        main.SelectedNavItem = main.NavItems[1];
+
+        Assert.False(main.IsPaneOpen);
+        Assert.False(plcGroup.IsFlyoutOpen);
+        Assert.Equal(MainViewModel.CollapsedPaneWidth, main.PaneWidth);
+    }
+
+    [Fact]
+    public void 选中设置菜单_切换到配置页()
+    {
+        var main = CreateMain();
+        var settingsItem = main.NavItems[3];
+
+        main.SelectedNavItem = settingsItem;
+
+        Assert.Same(settingsItem, main.SelectedNavItem);
+        Assert.Same(main.Config, main.SelectedNavItem?.Page);
     }
 
     private static MainViewModel CreateMain()

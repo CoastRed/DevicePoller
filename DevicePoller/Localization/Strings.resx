@@ -46,6 +46,7 @@
   <data name="Main_DisconnectAll" xml:space="preserve"><value>全部断开</value></data>
   <data name="Main_LogLevel" xml:space="preserve"><value>日志等级</value></data>
   <data name="Main_Config" xml:space="preserve"><value>配置</value></data>
+  <data name="Main_Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Config_Description" xml:space="preserve"><value>应用参数与版本信息</value></data>
   <data name="Config_CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="Config_VersionUpdate" xml:space="preserve"><value>版本更新</value></data>
@@ -183,6 +184,7 @@
   <data name="Poll_RemoveAll" xml:space="preserve"><value>移除全部</value></data>
   <data name="Main_Navigation" xml:space="preserve"><value>导航菜单</value></data>
   <data name="Main_FunctionNavigation" xml:space="preserve"><value>功能导航</value></data>
+  <data name="Main_PlcGroup" xml:space="preserve"><value>PLC</value></data>
   <data name="Main_ClientDescription" xml:space="preserve"><value>连接、读写与轮询监视</value></data>
   <data name="Main_SimulatorDescription" xml:space="preserve"><value>模拟从站与寄存器数据</value></data>
   <data name="Main_SearchConnections" xml:space="preserve"><value>搜索连接、地址或分组…</value></data>
