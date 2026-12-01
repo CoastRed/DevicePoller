@@ -11,7 +11,6 @@
   <data name="Conn_Group" xml:space="preserve"><value>Group</value></data>
   <data name="Conn_Host" xml:space="preserve"><value>Host</value></data>
   <data name="Conn_Name" xml:space="preserve"><value>Name</value></data>
-  <data name="Conn_Params" xml:space="preserve"><value>Connection Settings</value></data>
   <data name="Conn_Parity" xml:space="preserve"><value>Parity</value></data>
   <data name="Conn_Port" xml:space="preserve"><value>Port</value></data>
   <data name="Conn_SerialPort" xml:space="preserve"><value>Serial Port</value></data>
@@ -54,13 +53,10 @@
   <data name="Config_VersionUpdatePending" xml:space="preserve"><value>Update checking is not available yet.</value></data>
   <data name="Config_VersionNotesEmpty" xml:space="preserve"><value>No release notes yet.</value></data>
   <data name="Main_PleaseSelect" xml:space="preserve"><value>Select or create a connection</value></data>
-  <data name="Main_ProjectSaved" xml:space="preserve"><value>Project saved {0}</value></data>
   <data name="Main_Remove" xml:space="preserve"><value>Delete</value></data>
-  <data name="Main_SaveProject" xml:space="preserve"><value>Save Project</value></data>
   <data name="Main_TabClient" xml:space="preserve"><value>PLC Client Management</value></data>
   <data name="Main_TabSimulator" xml:space="preserve"><value>PLC Simulator</value></data>
   <data name="Poll_Area" xml:space="preserve"><value>Area</value></data>
-  <data name="Poll_Error" xml:space="preserve"><value>Polling error: {0}</value></data>
   <data name="Poll_Interval" xml:space="preserve"><value>Interval (ms)</value></data>
   <data name="Poll_InvalidParams" xml:space="preserve"><value>Invalid polling parameters</value></data>
   <data name="Poll_LastRun" xml:space="preserve"><value>Last poll {0}, {1:0}ms</value></data>
@@ -81,7 +77,6 @@
   <data name="RW_Count" xml:space="preserve"><value>Count</value></data>
   <data name="RW_DataType" xml:space="preserve"><value>Data Type</value></data>
   <data name="RW_FunctionCode" xml:space="preserve"><value>Function</value></data>
-  <data name="RW_Panel" xml:space="preserve"><value>Manual Read/Write</value></data>
   <data name="RW_Read" xml:space="preserve"><value>Read</value></data>
   <data name="RW_SlaveId" xml:space="preserve"><value>Slave ID</value></data>
   <data name="RW_StartAddress" xml:space="preserve"><value>Start Address</value></data>
@@ -114,8 +109,6 @@
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>Delete virtual PLC</value></data>
   <data name="Sim_DeletePlcMessage" xml:space="preserve"><value>Delete virtual PLC "{0}"? Its slaves, points and data will be removed.</value></data>
   <data name="Sim_SlaveId" xml:space="preserve"><value>Unit Id</value></data>
-  <data name="Sim_SlaveInvalid" xml:space="preserve"><value>Unit Id must be 1-247</value></data>
-  <data name="Sim_SlaveExists" xml:space="preserve"><value>Unit Id already exists</value></data>
   <data name="Sim_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>
   <data name="Sim_NoSlave" xml:space="preserve"><value>Please add a slave first</value></data>
   <data name="Sim_RemovePlc" xml:space="preserve"><value>Delete PLC</value></data>
@@ -160,7 +153,6 @@
   <data name="Status_ReadRunning" xml:space="preserve"><value>Reading…</value></data>
   <data name="Status_ReadSuccess" xml:space="preserve"><value>Read OK: {0} items</value></data>
   <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
-  <data name="Status_Refreshed" xml:space="preserve"><value>Last poll {0}, {1:0}ms</value></data>
   <data name="Status_WriteFailed" xml:space="preserve"><value>Write failed: {0}</value></data>
   <data name="Status_WriteRunning" xml:space="preserve"><value>Writing…</value></data>
   <data name="Status_WriteSuccess" xml:space="preserve"><value>Write OK: {0} items</value></data>
@@ -177,27 +169,19 @@
   <data name="Poll_RemovePoint" xml:space="preserve"><value>Remove Selected</value></data>
   <data name="Poll_NoPoints" xml:space="preserve"><value>Add polling points first</value></data>
   <data name="Poll_UpdateTime" xml:space="preserve"><value>Updated</value></data>
-  <data name="Poll_PointError" xml:space="preserve"><value>Read failed</value></data>
-  <data name="Poll_PointAdded" xml:space="preserve"><value>Point added</value></data>
   <data name="Poll_Count" xml:space="preserve"><value>Count</value></data>
   <data name="Poll_PointsAdded" xml:space="preserve"><value>Added {0} point(s), skipped {1} duplicate(s)</value></data>
   <data name="Poll_RemoveAll" xml:space="preserve"><value>Remove All</value></data>
-  <data name="Main_Navigation" xml:space="preserve"><value>Navigation</value></data>
-  <data name="Main_FunctionNavigation" xml:space="preserve"><value>Functions</value></data>
   <data name="Main_PlcGroup" xml:space="preserve"><value>PLC</value></data>
   <data name="Main_ClientDescription" xml:space="preserve"><value>Connections, read/write and polling</value></data>
   <data name="Main_SimulatorDescription" xml:space="preserve"><value>Simulate slave and register data</value></data>
   <data name="Main_SearchConnections" xml:space="preserve"><value>Search connections, addresses or groups…</value></data>
   <data name="Main_ConnectionCount" xml:space="preserve"><value>{0} connections</value></data>
-  <data name="RW_AreaTitle" xml:space="preserve"><value>Read/Write Area</value></data>
   <data name="RW_WriteCountLabel" xml:space="preserve"><value>Write Count</value></data>
   <data name="RW_WriteCount" xml:space="preserve"><value>{0} value(s)</value></data>
   <data name="RW_TargetAddress" xml:space="preserve"><value>Target Address</value></data>
   <data name="RW_SafetyTitle" xml:space="preserve"><value>Safety Check</value></data>
   <data name="RW_SafetyMessage" xml:space="preserve"><value>Confirm the target address and values before writing.</value></data>
-  <data name="Poll_PointUnit" xml:space="preserve"><value>points</value></data>
-  <data name="Poll_ErrorCount" xml:space="preserve"><value>{0} failed</value></data>
-  <data name="Poll_TableScrollHint" xml:space="preserve"><value>Scroll inside the table for more points</value></data>
   <data name="Main_TabMonitor" xml:space="preserve"><value>PLC Point Monitor</value></data>
   <data name="Main_MonitorDescription" xml:space="preserve"><value>Monitor points of multiple PLCs</value></data>
   <data name="Mon_GroupMissing" xml:space="preserve"><value>Linked connection not found</value></data>
@@ -217,8 +201,6 @@
   <data name="Mon_ColAction" xml:space="preserve"><value>Actions</value></data>
   <data name="Mon_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Mon_WriteNotConnected" xml:space="preserve"><value>Not connected</value></data>
-  <data name="Mon_WriteReadOnly" xml:space="preserve"><value>Read-only area</value></data>
-  <data name="Mon_PointDuplicate" xml:space="preserve"><value>Duplicate point skipped</value></data>
   <data name="Mon_GroupStopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="Mon_GroupRunning" xml:space="preserve"><value>Monitoring</value></data>
   <data name="Mon_ColTags" xml:space="preserve"><value>Tags</value></data>
@@ -251,7 +233,6 @@
   <data name="Sim_NoScript" xml:space="preserve"><value>Please select a script first</value></data>
   <data name="Sim_NoWritePoint" xml:space="preserve"><value>Please select a point first</value></data>
   <data name="Sim_WritePoint" xml:space="preserve"><value>Select point</value></data>
-  <data name="Sim_AddWriteStep" xml:space="preserve"><value>Add point</value></data>
   <data name="Sim_ScriptStepCount" xml:space="preserve"><value>{0} steps</value></data>
   <data name="Sim_ScriptNoSteps" xml:space="preserve"><value>The script has no write steps</value></data>
   <data name="Sim_ScriptPointMissing" xml:space="preserve"><value>Step {0} point does not exist; execution canceled</value></data>
@@ -261,23 +242,19 @@
   <data name="Sim_PointMissing" xml:space="preserve"><value>Point missing</value></data>
   <data name="Sim_ExecuteScript" xml:space="preserve"><value>Write all</value></data>
   <data name="Sim_ScriptNone" xml:space="preserve"><value>No script yet. Create one first.</value></data>
-  <data name="Sim_ColSequence" xml:space="preserve"><value>Order</value></data>
   <data name="Sim_DeleteScript" xml:space="preserve"><value>Delete script</value></data>
   <data name="Sim_ScriptNewValueInvalid" xml:space="preserve"><value>Invalid write value; point not added</value></data>
   <data name="Sim_WriteValuePlaceholder" xml:space="preserve"><value>Write value</value></data>
   <data name="Sim_BoolValuePlaceholder" xml:space="preserve"><value>0/1/True/False</value></data>
-  <data name="Sim_ConfigSidebar" xml:space="preserve"><value>Config sidebar</value></data>
   <data name="Sim_SimulatorConfig" xml:space="preserve"><value>Simulator configuration</value></data>
   <data name="Sim_TabNewPlc" xml:space="preserve"><value>New PLC</value></data>
   <data name="Sim_TabPoints" xml:space="preserve"><value>Points</value></data>
-  <data name="Sim_ConfigSidebarHint" xml:space="preserve"><value>Click to show / hide</value></data>
   <data name="Sim_WriteScriptDialogSubtitle" xml:space="preserve"><value>Combine points across virtual PLCs and write them in order</value></data>
   <data name="Sim_ScriptManager" xml:space="preserve"><value>Script Manager</value></data>
   <data name="Sim_ToggleSidebar" xml:space="preserve"><value>Show / hide sidebar</value></data>
   <data name="Sim_PointScript" xml:space="preserve"><value>Script</value></data>
   <data name="Sim_PointScriptTitle" xml:space="preserve"><value>Point Script</value></data>
   <data name="Sim_PointScriptSource" xml:space="preserve"><value>Point</value></data>
-  <data name="Sim_RandomChange" xml:space="preserve"><value>Random Change</value></data>
   <data name="Sim_RandomEnabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="Sim_IntervalMs" xml:space="preserve"><value>Interval (ms)</value></data>
   <data name="Sim_MinValue" xml:space="preserve"><value>Min</value></data>
@@ -286,11 +263,6 @@
   <data name="Sim_Triggers" xml:space="preserve"><value>Trigger flows</value></data>
   <data name="Sim_AddTrigger" xml:space="preserve"><value>Add flow</value></data>
   <data name="Sim_Condition" xml:space="preserve"><value>Condition</value></data>
-  <data name="Sim_DelayMs" xml:space="preserve"><value>Delay (ms)</value></data>
-  <data name="Sim_Actions" xml:space="preserve"><value>Actions</value></data>
-  <data name="Sim_AddAction" xml:space="preserve"><value>Add action</value></data>
-  <data name="Sim_TargetPoint" xml:space="preserve"><value>Target point</value></data>
-  <data name="Sim_ValueExpression" xml:space="preserve"><value>Value expression</value></data>
   <data name="Sim_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Sim_ConditionEqual" xml:space="preserve"><value>=</value></data>
   <data name="Sim_ConditionNotEqual" xml:space="preserve"><value>≠</value></data>
@@ -301,20 +273,14 @@
   <data name="Sim_PointScriptRandomInvalid" xml:space="preserve"><value>Random change settings are invalid</value></data>
   <data name="Sim_PointScriptConditionInvalid" xml:space="preserve"><value>Trigger condition value is invalid</value></data>
   <data name="Sim_PointScriptDelayInvalid" xml:space="preserve"><value>Delay is invalid</value></data>
-  <data name="Sim_PointScriptNoAction" xml:space="preserve"><value>A trigger needs at least one action</value></data>
   <data name="Sim_PointScriptTargetRequired" xml:space="preserve"><value>Select a target point</value></data>
   <data name="Sim_PointScriptBoolActionInvalid" xml:space="preserve"><value>Bool actions accept True/False/1/0 only</value></data>
   <data name="Sim_PointScriptExpressionHint" xml:space="preserve"><value>Supports {value}, numbers, + - * / %, and parentheses</value></data>
   <data name="Sim_NoTrigger" xml:space="preserve"><value>No trigger flows</value></data>
-  <data name="Sim_NoAction" xml:space="preserve"><value>No actions</value></data>
-  <data name="Sim_Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="Sim_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Sim_Steps" xml:space="preserve"><value>Steps</value></data>
   <data name="Sim_AddDelayStep" xml:space="preserve"><value>Add delay</value></data>
-  <data name="Sim_StepType" xml:space="preserve"><value>Type</value></data>
   <data name="Sim_StepWrite" xml:space="preserve"><value>Write</value></data>
   <data name="Sim_StepDelay" xml:space="preserve"><value>Delay</value></data>
-  <data name="Sim_NoStep" xml:space="preserve"><value>No steps</value></data>
   <data name="Sim_PointScriptNoWrite" xml:space="preserve"><value>A trigger flow needs at least one write step</value></data>
   <data name="Sim_FlowName" xml:space="preserve"><value>Name</value></data>
   <data name="Sim_Enabled" xml:space="preserve"><value>Enabled</value></data>
