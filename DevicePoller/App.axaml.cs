@@ -26,6 +26,7 @@ public partial class App : Application
     public override void Initialize()
     {
         Localizer.Current.RegisterResourceManager(StringsKeys.ResourceManager);
+        Localizer.Current.EnumKeyBuilder = LocalizationEnumKeys.Build;
         // 中性 Strings.resx 为中文，运行时默认显示中文
         Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
         AvaloniaXamlLoader.Load(this);
