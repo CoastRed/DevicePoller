@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="18" Spacing="14">
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="15"
-                   Foreground="{StaticResource TextPrimaryBrush}" />
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
             <Button x:Name="ConfirmButton" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Confirm}}" />
             <Button x:Name="CancelButton" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Cancel}}" />
@@ -19,8 +19,8 @@
             <Setter Property="MinWidth" Value="92" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.ghostAction">
@@ -28,10 +28,10 @@
             <Setter Property="MinWidth" Value="92" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </Window.Styles>

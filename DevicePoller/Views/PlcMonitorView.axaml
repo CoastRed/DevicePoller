@@ -179,7 +179,7 @@
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
                                                         <Panel Margin="10 0">
                                                             <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" />
-                                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_ReadFailed}}" Foreground="{StaticResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_ReadFailed}}" Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
                                                         </Panel>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -406,94 +406,82 @@
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="40" />
             <Setter Property="MinWidth" Value="110" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="Button.writeAction">
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Button.writeAction:pointerover">
-            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
         <Style Selector="Button.writeAction:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Button.writeAction:pressed">
-            <Setter Property="Background" Value="#B7D1FB" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
             <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
         <Style Selector="Button.writeAction:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#B7D1FB" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
         <Style Selector="Button.readOnceAction">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Button.readOnceAction:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
         <Style Selector="Button.readOnceAction:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Button.readOnceAction:pressed">
-            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
             <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
         <Style Selector="Button.readOnceAction:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="#C7DBFC" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
         <Style Selector="Button.readOnceAction:disabled">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Button.readOnceAction:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
         </Style>
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Transitions">

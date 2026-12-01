@@ -47,6 +47,7 @@
   <data name="Main_Config" xml:space="preserve"><value>配置</value></data>
   <data name="Main_Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Config_Description" xml:space="preserve"><value>应用参数与版本信息</value></data>
+  <data name="Config_Theme" xml:space="preserve"><value>主题外观</value></data>
   <data name="Config_CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="Config_VersionUpdate" xml:space="preserve"><value>版本更新</value></data>
   <data name="Config_VersionNotes" xml:space="preserve"><value>版本更新说明</value></data>

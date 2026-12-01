@@ -56,6 +56,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         _navigationService = navigationService;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
+        Config.ThemeChanged += (_, _) => SaveProject();
 
         var plcNavItems = new NavItemViewModel[]
         {

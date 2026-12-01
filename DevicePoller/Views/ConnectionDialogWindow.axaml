@@ -91,7 +91,7 @@
 
         <!-- 错误信息 -->
         <TextBlock Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding ErrorMessage}"
-                   Foreground="{DynamicResource SemiColorDanger}" TextWrapping="Wrap"
+                   Foreground="{DynamicResource StatusRedBrush}" TextWrapping="Wrap"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
         <!-- 按钮 -->

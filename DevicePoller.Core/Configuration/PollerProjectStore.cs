@@ -36,6 +36,20 @@ public static class PollerProjectStore
     /// <summary>清理 v4 兼容触发规则，并把旧延迟和动作转换为触发式同步流程</summary>
     private static void Normalize(PollerProject project)
     {
+        // 主题迁移：旧版 Mode 字段推断主题名；Accent 为已废弃的品牌色维度，直接忽略
+        if (project.Theme.Mode is "Dark" or "System")
+        {
+            project.Theme.Name = project.Theme.Mode;
+        }
+
+        if (string.IsNullOrWhiteSpace(project.Theme.Name))
+        {
+            project.Theme.Name = "Light";
+        }
+
+        project.Theme.Mode = null;
+        project.Theme.Accent = null;
+
         // 模拟器点位模型 v3 门禁：旧区段工程直接丢弃虚拟 PLC 数据（连接/监控/日志保留）
         if (project.SchemaVersion < 3)
         {

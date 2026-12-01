@@ -14,20 +14,20 @@
         <Setter Property="FontSize" Value="15" />
     </Style>
     <Style Selector="DataGrid.resultGrid">
-        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="RowBackground" Value="#FFFFFF" />
+        <Setter Property="RowBackground" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="RowHeight" Value="42" />
         <Setter Property="ColumnHeaderHeight" Value="42" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
-        <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F8" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource GridLineBrush}" />
     </Style>
     <Style Selector="DataGrid.resultGrid DataGridColumnHeader">
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="Padding" Value="10,0" />
-        <Setter Property="SeparatorBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="SeparatorBrush" Value="{DynamicResource CardBorderBrush}" />
     </Style>
 </Styles>

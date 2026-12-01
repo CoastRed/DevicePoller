@@ -47,6 +47,7 @@
   <data name="Main_Config" xml:space="preserve"><value>Settings</value></data>
   <data name="Main_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Config_Description" xml:space="preserve"><value>App settings and version information</value></data>
+  <data name="Config_Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="Config_CurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="Config_VersionUpdate" xml:space="preserve"><value>Version Updates</value></data>
   <data name="Config_VersionNotes" xml:space="preserve"><value>Release Notes</value></data>

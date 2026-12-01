@@ -61,12 +61,16 @@ public partial class App : Application
         serviceCollection.AddSingleton<IDialogService, DialogService>();
         serviceCollection.AddSingleton<NavRouteRegistry>();
         serviceCollection.AddSingleton<IShellNavigationService, ShellNavigationService>();
+        serviceCollection.AddSingleton<IThemeService, ThemeService>();
         serviceCollection.AddSingleton<PlcClientViewModel>();
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
         serviceCollection.AddSingleton<ConfigViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
+
+        // 启动时按工程配置应用主题
+        services.GetRequiredService<IThemeService>().Apply(project.Theme.Name);
 
         var mainViewModel = services.GetRequiredService<MainViewModel>();
 

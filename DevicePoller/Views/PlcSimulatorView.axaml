@@ -92,12 +92,12 @@
                                     <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                                             <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center">
                                             <!-- 收起外观：浅蓝圆 + 蓝色右箭头 -->
-                                            <Ellipse Fill="{StaticResource BrandBlueSoftBrush}" Stroke="{StaticResource BrandBlueBorderBrush}" StrokeThickness="1"
+                                            <Ellipse Fill="{DynamicResource PrimarySoftBrush}" Stroke="{DynamicResource PrimaryBorderBrush}" StrokeThickness="1"
                                                 IsVisible="{Binding !IsExpanded}" />
-                                            <Path Data="M 0 0 L 5.5 5.5 L 0 11" Stroke="{StaticResource BrandBlueBrush}" StrokeThickness="2"
+                                            <Path Data="M 0 0 L 5.5 5.5 L 0 11" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsExpanded}" />
                                             <!-- 展开外观：实心蓝圆 + 白色下箭头 -->
-                                            <Ellipse Fill="{StaticResource BrandBlueBrush}" Stroke="{StaticResource BrandBlueDeepBrush}" StrokeThickness="1"
+                                            <Ellipse Fill="{DynamicResource PrimaryBrush}" Stroke="{DynamicResource PrimaryDeepBrush}" StrokeThickness="1"
                                                 IsVisible="{Binding IsExpanded}" />
                                             <Path Data="M 0 0 L 5.5 5.5 L 11 0" Stroke="White" StrokeThickness="2"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsExpanded}" />
@@ -711,36 +711,25 @@
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="40" />
             <Setter Property="MinWidth" Value="110" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="Border.pointSourceChip">
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="MaxWidth" Value="680" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="12,7" />
         </Style>
         <Style Selector="Border.pointSourceChip TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.pointScriptDialog">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="18" />
             <Setter Property="Padding" Value="22" />
@@ -750,10 +739,10 @@
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
@@ -766,17 +755,17 @@
             </Setter>
         </Style>
         <Style Selector="ToggleButton.sidebarToggle:unchecked:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
         </Style>
         <Style Selector="ToggleButton.sidebarToggle:checked">
-            <Setter Property="Background" Value="{StaticResource BrandBlueDeepBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueDeepBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
         </Style>
         <Style Selector="ToggleButton.sidebarToggle:checked:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
         </Style>
         <Style Selector="Grid.sidebarHost">
             <Setter Property="Width" Value="0" />
@@ -804,8 +793,8 @@
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="12" />
@@ -832,28 +821,28 @@
             </Setter>
         </Style>
         <Style Selector="RadioButton.configTab:pointerover">
-            <Setter Property="Background" Value="#C7DBFC" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="RadioButton.configTab:pressed">
             <Setter Property="Opacity" Value="0.9" />
         </Style>
         <Style Selector="RadioButton.configTab:checked">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryGradientBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
         </Style>
         <Style Selector="RadioButton.configTab:checked:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryGradientBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
         </Style>
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Transitions">
