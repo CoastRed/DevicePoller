@@ -112,4 +112,7 @@ public sealed class PollerProject
 
     /// <summary>日志配置</summary>
     public LogSettings Log { get; set; } = new();
+
+    /// <summary>主题配置</summary>
+    public ThemeSettings Theme { get; set; } = new();
 }

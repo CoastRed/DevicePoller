@@ -1,4 +1,5 @@
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using Serilog.Core;
@@ -17,7 +18,7 @@ public sealed class ConfigViewModelTests
         var levelSwitch = new LoggingLevelSwitch();
         var controller = new LoggingController(levelSwitch);
 
-        var config = new ConfigViewModel(controller, project);
+        var config = new ConfigViewModel(controller, project, new StubThemeService());
 
         Assert.Equal("Warning", config.LogLevel);
         Assert.Equal(LogEventLevel.Warning, levelSwitch.MinimumLevel);
@@ -27,7 +28,7 @@ public sealed class ConfigViewModelTests
     public void 配置页切换日志等级_立即应用并通知保存()
     {
         var levelSwitch = new LoggingLevelSwitch();
-        var config = new ConfigViewModel(new LoggingController(levelSwitch), new PollerProject());
+        var config = new ConfigViewModel(new LoggingController(levelSwitch), new PollerProject(), new StubThemeService());
         var changed = false;
         config.LogLevelChanged += (_, _) => changed = true;
 
@@ -41,7 +42,7 @@ public sealed class ConfigViewModelTests
     [Fact]
     public void 配置页版本_展示简洁版本与占位说明()
     {
-        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), new PollerProject());
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), new PollerProject(), new StubThemeService());
 
         Assert.StartsWith("v", ConfigViewModel.AppVersion);
         Assert.Equal(DevicePoller.Localization.Strings.Get("Config_VersionUpdatePending"), config.VersionUpdateText);

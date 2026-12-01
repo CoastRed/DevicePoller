@@ -162,25 +162,25 @@
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="72" />
             <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.emptyIcon Path">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="StrokeThickness" Value="1.8" />
             <Setter Property="Fill" Value="Transparent" />
         </Style>
         <Style Selector="TextBlock.emptyTitle">
             <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
         <Style Selector="Border.connectionSidebar">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="18" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
@@ -190,13 +190,13 @@
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
             <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.badge TextBlock">
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -205,24 +205,24 @@
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style Selector="Border.countChip">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="9,4" />
         </Style>
         <Style Selector="Border.countChip TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Transitions">
                 <Transitions>
@@ -268,20 +268,20 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="ListBox.connectionList > ListBoxItem:pointerover Border.connectionItem">
-            <Setter Property="Background" Value="#F3F6FB" />
+            <Setter Property="Background" Value="{DynamicResource HoverSurfaceBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.connectionItem">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #142563EB" />
         </Style>
 
         <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip">
-            <Setter Property="Background" Value="#D7E4FD" />
+            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
         </Style>
         <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="TextBlock.connectionName">
             <Setter Property="FontSize" Value="13" />
@@ -293,13 +293,13 @@
             </Setter>
         </Style>
         <Style Selector="ListBox.connectionList > ListBoxItem:selected TextBlock.connectionName">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="TextBlock.connectionStatus">
             <Setter Property="FontSize" Value="11" />
         </Style>
         <Style Selector="Border.groupChip">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="7,3" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -307,15 +307,15 @@
         <Style Selector="Border.groupChip TextBlock">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="Button.sidebarAction">
             <Setter Property="Height" Value="35" />
             <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -329,9 +329,9 @@
             </Setter>
         </Style>
         <Style Selector="Button.sidebarAction:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Button.sidebarAction:pressed">
             <Setter Property="RenderTransform" Value="scale(0.96)" />
@@ -340,8 +340,8 @@
         <Style Selector="Border.pageHeader">
             <Setter Property="Height" Value="78" />
             <Setter Property="Padding" Value="24,0" />
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
@@ -353,7 +353,7 @@
         </Style>
         <Style Selector="TextBlock.pageSubtitle">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="StackPanel.parameterRow">
             <Setter Property="Orientation" Value="Horizontal" />
@@ -368,41 +368,30 @@
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="CornerRadius" Value="17" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.parameterPill TextBlock">
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="38" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueGradientBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="Border.workspace">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="20" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
         <Style Selector="Border.emptyWorkspace">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="20" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />

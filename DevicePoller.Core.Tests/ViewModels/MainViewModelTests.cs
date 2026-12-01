@@ -109,7 +109,7 @@ public sealed class MainViewModelTests
         var client = new PlcClientViewModel(factory, new NullDialogService(), project);
         var simulator = new PlcSimulatorViewModel(new NullDialogService(), project);
         var monitor = new PlcMonitorViewModel(factory, client, project, new NullDialogService());
-        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project);
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService());
 
         return new MainViewModel(client, simulator, monitor, config, project);
     }

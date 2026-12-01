@@ -16,7 +16,7 @@
         <StreamGeometry x:Key="SettingsIcon">M12,8 A4,4 0 1 0 12,16 A4,4 0 0 0 12,8 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M19.1,4.9 L17,7 M4.9,19.1 L7,17</StreamGeometry>
     </UserControl.Resources>
 
-    <Grid Background="{StaticResource PageBackgroundBrush}">
+    <Grid Background="{DynamicResource PageBackgroundBrush}">
         <Grid ColumnDefinitions="Auto,*">
             <Panel x:Name="NavigationHost" Grid.Column="0" VerticalAlignment="Stretch">
                 <Border x:Name="NavPane"
@@ -93,7 +93,7 @@
                                                                     <Path Classes="navIcon"
                                                                             Data="{StaticResource SettingsIcon}"
                                                                             IsVisible="{Binding IsDirectLink}"
-                                                                            Stroke="{StaticResource BrandBlueDeepBrush}"
+                                                                            Stroke="{DynamicResource PrimaryDeepBrush}"
                                                                             HorizontalAlignment="Center"
                                                                             VerticalAlignment="Center" />
                                                                 </Panel>
@@ -225,8 +225,8 @@
 
     <UserControl.Styles>
         <Style Selector="Border.navPane">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="0,0,1,0" />
             <Setter Property="ZIndex" Value="20" />
             <Setter Property="Transitions">
@@ -237,13 +237,8 @@
         </Style>
 
         <Style Selector="Border.selectionIndicator">
-            <Setter Property="Background">
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Color="#C3DBFF" Offset="0" />
-                    <GradientStop Color="#DCEAFF" Offset="1" />
-                </LinearGradientBrush>
-            </Setter>
-            <Setter Property="BorderBrush" Value="#7FA9FA" />
+            <Setter Property="Background" Value="{DynamicResource IndicatorGradientBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndicatorBorderBrush}" />
             <Setter Property="BorderThickness" Value="1.6" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="BoxShadow" Value="0 8 22 0 #4C2563EB" />
@@ -261,7 +256,7 @@
             <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="RadiusX" Value="2" />
             <Setter Property="RadiusY" Value="2" />
         </Style>
@@ -313,13 +308,12 @@
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="Button.hamburger:pointerover">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
         </Style>
         <Style Selector="Button.hamburger:pressed">
             <Setter Property="RenderTransform" Value="scale(0.94)" />
@@ -327,7 +321,7 @@
         <Style Selector="Rectangle.hamburgerLine">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="2" />
-            <Setter Property="Fill" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="RadiusX" Value="1" />
             <Setter Property="RadiusY" Value="1" />
             <Setter Property="Margin" Value="0,2" />
@@ -338,34 +332,29 @@
             </Setter>
         </Style>
         <Style Selector="Button.hamburger:pointerover Rectangle.hamburgerLine">
-            <Setter Property="Fill" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
 
         <Style Selector="TextBlock.drawerTitle">
             <Setter Property="FontSize" Value="18" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
         <Style Selector="TextBlock.drawerSection">
             <Setter Property="Margin" Value="12,14,12,8" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
 
         <Style Selector="Border.groupHeader">
             <Setter Property="Height" Value="58" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="Border.groupHeader:pointerover">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
         </Style>
         <Style Selector="Border.navPane.collapsedPane Button.hamburger">
             <Setter Property="Margin" Value="13.5,0,0,0" />
@@ -378,8 +367,8 @@
         <Style Selector="Border.groupBadge">
             <Setter Property="Margin" Value="14,0,0,0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="13" />
             <Setter Property="Transitions">
@@ -391,7 +380,7 @@
             </Setter>
         </Style>
         <Style Selector="Border.groupHeader:pointerover Border.groupBadge">
-            <Setter Property="Background" Value="#D7E4FD" />
+            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
             <Setter Property="RenderTransform" Value="scale(1.08)" />
         </Style>
         <Style Selector="Border.navPane.collapsedPane Border.groupBadge">
@@ -402,25 +391,25 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Border.navPane.collapsedPane Border.groupHeader:pointerover Border.groupBadge">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         </Style>
         <Style Selector="Border.groupBadge TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="TextBlock.navGroupTitle">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
         <Style Selector="TextBlock.navGroupChevron">
             <Setter Property="Margin" Value="6,0,12,0" />
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="RenderTransform" Value="rotate(0deg)" />
             <Setter Property="Transitions">
                 <Transitions>
@@ -430,7 +419,7 @@
             </Setter>
         </Style>
         <Style Selector="StackPanel.navGroup.open TextBlock.navGroupChevron">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="RenderTransform" Value="rotate(90deg)" />
         </Style>
 
@@ -467,13 +456,13 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="ListBox.navGroupList > ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#80F1F5F9" />
+            <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
         </Style>
         <Style Selector="ListBox.navGroupList > ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#99D8E9FF" />
+            <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
         </Style>
         <Style Selector="ListBox.navGroupList > ListBoxItem:selected:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#B3DFF0FF" />
+            <Setter Property="Background" Value="{DynamicResource NavSelectedHoverBrush}" />
         </Style>
         <Style Selector="Grid.navItem">
             <Setter Property="Height" Value="58" />
@@ -521,7 +510,7 @@
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
             <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="StrokeThickness" Value="1.6" />
             <Setter Property="Fill" Value="Transparent" />
             <Setter Property="Transitions">
@@ -532,7 +521,7 @@
         </Style>
         <Style Selector="Border.navIconBox">
             <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Transitions">
@@ -542,37 +531,37 @@
             </Setter>
         </Style>
         <Style Selector="ListBoxItem:pointerover Path.navIcon">
-            <Setter Property="Stroke" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Stroke" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
         <Style Selector="ListBoxItem:selected Path.navIcon">
-            <Setter Property="Stroke" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Stroke" Value="{DynamicResource PrimaryDeepBrush}" />
             <Setter Property="StrokeThickness" Value="1.9" />
         </Style>
         <Style Selector="ListBoxItem:selected Border.navIconBox">
-            <Setter Property="Background" Value="#F7FBFF" />
-            <Setter Property="BorderBrush" Value="#7FA9FA" />
+            <Setter Property="Background" Value="{DynamicResource SelectionGlowBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndicatorBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="TextBlock.navTitle">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
         <Style Selector="ListBoxItem:selected TextBlock.navTitle">
-            <Setter Property="Foreground" Value="{StaticResource BrandBlueDeepBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryDeepBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style Selector="TextBlock.navDescription">
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
         <Style Selector="ListBoxItem:selected TextBlock.navDescription">
-            <Setter Property="Foreground" Value="#4B77D9" />
+            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
         </Style>
 
         <Style Selector="Border.flyoutPanel">
-            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Padding" Value="8" />
@@ -591,17 +580,12 @@
         </Style>
         <Style Selector="ListBox.flyoutList > ListBoxItem /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.16" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="ListBox.flyoutList > ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource NeutralPanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
         </Style>
         <Style Selector="ListBox.flyoutList > ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrandBlueSoftBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         </Style>
         <Style Selector="Grid.flyoutItem">
             <Setter Property="Height" Value="54" />
@@ -623,7 +607,7 @@
         </Style>
         <Style Selector="Border.resizeGrip:pointerover">
             <Setter Property="Opacity" Value="1" />
-            <Setter Property="Background" Value="{StaticResource BrandBlueBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryBorderBrush}" />
         </Style>
     </UserControl.Styles>
 </UserControl>

@@ -5,21 +5,28 @@ using DevicePoller.Localization;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>应用配置页：日志等级与版本信息</summary>
+/// <summary>应用配置页：主题、日志等级与版本信息</summary>
 public sealed partial class ConfigViewModel : ViewModelBase
 {
     #region 字段与构造
 
     private readonly LoggingController _loggingController;
+    private readonly IThemeService _themeService;
 
     /// <summary>日志等级变化后触发，由外壳负责持久化工程</summary>
     public event EventHandler? LogLevelChanged;
 
-    public ConfigViewModel(LoggingController loggingController, PollerProject project)
+    /// <summary>主题设置变化后触发，由外壳负责持久化工程</summary>
+    public event EventHandler? ThemeChanged;
+
+    public ConfigViewModel(LoggingController loggingController, PollerProject project, IThemeService themeService)
     {
         _loggingController = loggingController;
+        _themeService = themeService;
         LogLevel = project.Log.MinimumLevel;
         _loggingController.Apply(LogLevel);
+        Theme = project.Theme.Name;
+        ThemeOptions = [.. themeService.AvailableThemes];
     }
 
     #endregion
@@ -37,6 +44,18 @@ public sealed partial class ConfigViewModel : ViewModelBase
 
     /// <summary>ComboBox 选项：日志等级</summary>
     public static string[] LogLevelOptions { get; } = LoggingController.LevelOptions;
+
+    [ObservableProperty]
+    public partial string Theme { get; set; }
+
+    partial void OnThemeChanged(string value)
+    {
+        _themeService.Apply(value);
+        ThemeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>ComboBox 选项：主题名（来自主题服务注册表，新增主题自动出现）</summary>
+    public string[] ThemeOptions { get; }
 
     /// <summary>简洁版本号（抽屉底部与配置页共用）</summary>
     public static string AppVersion

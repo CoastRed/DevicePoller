@@ -43,6 +43,7 @@ public partial class MainViewModel : ViewModelBase
         Monitor = monitor;
         Config = config;
         Config.LogLevelChanged += (_, _) => SaveProject();
+        Config.ThemeChanged += (_, _) => SaveProject();
 
         var plcNavItems = new NavItemViewModel[]
         {

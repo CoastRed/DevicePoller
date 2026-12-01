@@ -1,0 +1,50 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light 主题：自包含全部 36 个语义 key；新增主题需复制本文件并替换全部 key 值 -->
+    <x:String x:Key="__ThemeIdentifier">Light</x:String>
+    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F4F6FB" />
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#E4E9F2" />
+    <SolidColorBrush x:Key="NeutralPanelBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1E293B" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="PrimaryDeepBrush" Color="#1D4ED8" />
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="#E8EFFD" />
+    <SolidColorBrush x:Key="PrimaryBorderBrush" Color="#C7DBFC" />
+    <LinearGradientBrush x:Key="PrimaryGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3B82F6" Offset="0" />
+        <GradientStop Color="#2563EB" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#C7DBFC" />
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#B7D1FB" />
+    <SolidColorBrush x:Key="SelectionSurfaceBrush" Color="#D7E4FD" />
+    <SolidColorBrush x:Key="SelectionGlowBrush" Color="#F7FBFF" />
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnPrimaryMutedBrush" Color="#D8E7FF" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="#7C3AED" />
+    <SolidColorBrush x:Key="SecondarySoftBrush" Color="#F0EAFD" />
+    <LinearGradientBrush x:Key="SecondaryGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#8B5CF6" Offset="0" />
+        <GradientStop Color="#7C3AED" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="NoticeSurfaceBrush" Color="#FAF8FF" />
+    <SolidColorBrush x:Key="StatusRedBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#FFDFDF" />
+    <SolidColorBrush x:Key="StatusGreenSoftBrush" Color="#E9F9EF" />
+    <SolidColorBrush x:Key="SuccessTextBrush" Color="#16A34A" />
+    <SolidColorBrush x:Key="StatusAmberBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="StatusAmberSoftBrush" Color="#FFF4E6" />
+    <SolidColorBrush x:Key="HoverSurfaceBrush" Color="#F3F6FB" />
+    <SolidColorBrush x:Key="NavHoverBrush" Color="#80F1F5F9" />
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#99D8E9FF" />
+    <SolidColorBrush x:Key="NavSelectedHoverBrush" Color="#B3DFF0FF" />
+    <LinearGradientBrush x:Key="IndicatorGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#C3DBFF" Offset="0" />
+        <GradientStop Color="#DCEAFF" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="IndicatorBorderBrush" Color="#7FA9FA" />
+    <SolidColorBrush x:Key="SelectionTextBrush" Color="#4B77D9" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#EEF2F8" />
+</ResourceDictionary>
