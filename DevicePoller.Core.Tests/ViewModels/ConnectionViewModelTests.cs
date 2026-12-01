@@ -6,8 +6,11 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Localization;
-using DevicePoller.ViewModels;
 using Xunit;
+
+using DevicePoller.ViewModels;
+
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace DevicePoller.Core.Tests.ViewModels;
 

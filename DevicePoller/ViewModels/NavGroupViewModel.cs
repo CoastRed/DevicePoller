@@ -4,16 +4,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace DevicePoller.ViewModels;
 
 /// <summary>汉堡菜单一级导航分组</summary>
-public sealed partial class NavGroupViewModel(string header, IReadOnlyList<NavItemViewModel> children, bool isDirectLink = false) : ViewModelBase
+public sealed partial class NavGroupViewModel : ViewModelBase
 {
-    /// <summary>分组标题（已本地化）</summary>
-    public string Header { get; } = header;
+    /// <summary>分组标题（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string Header { get; set; }
 
     /// <summary>分组下的导航项（直连菜单仅含一个页面项）</summary>
-    public IReadOnlyList<NavItemViewModel> Children { get; } = children;
+    public IReadOnlyList<NavItemViewModel> Children { get; }
 
     /// <summary>是否为无下级菜单的一级直连菜单（点击标题直接进入页面）</summary>
-    public bool IsDirectLink { get; } = isDirectLink;
+    public bool IsDirectLink { get; }
 
     /// <summary>分组子菜单展开状态</summary>
     [ObservableProperty]
@@ -22,4 +23,11 @@ public sealed partial class NavGroupViewModel(string header, IReadOnlyList<NavIt
     /// <summary>收起态悬浮二级菜单显示状态</summary>
     [ObservableProperty]
     public partial bool IsFlyoutOpen { get; set; }
+
+    public NavGroupViewModel(string header, IReadOnlyList<NavItemViewModel> children, bool isDirectLink = false)
+    {
+        Header = header;
+        Children = children;
+        IsDirectLink = isDirectLink;
+    }
 }

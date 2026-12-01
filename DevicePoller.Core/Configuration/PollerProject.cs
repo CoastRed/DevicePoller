@@ -110,6 +110,9 @@ public sealed class PollerProject
     /// <summary>模拟器配置（PLC模拟器页，虚拟 PLC / 数据点位 / 从站原始值）</summary>
     public SimulatorConfig Simulator { get; set; } = new();
 
+    /// <summary>界面语言设置；空表示中性中文，如 en 表示英文</summary>
+    public string Language { get; set; } = string.Empty;
+
     /// <summary>日志配置</summary>
     public LogSettings Log { get; set; } = new();
 }

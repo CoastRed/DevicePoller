@@ -7,7 +7,7 @@ namespace DevicePoller.ViewModels;
 #region 一键写入脚本基类
 
 /// <summary>一键写入脚本基类：步骤集合管理与序号刷新，名称与执行引擎由页面派生类实现</summary>
-public abstract class WriteScriptViewModelBase : ViewModelBase
+public abstract class WriteScriptViewModelBase : LocalizationAwareViewModelBase
 {
     /// <summary>步骤数量文案的资源键</summary>
     protected abstract string StepCountKey { get; }
@@ -31,6 +31,9 @@ public abstract class WriteScriptViewModelBase : ViewModelBase
 
     /// <summary>执行脚本（派生类实现页面写入引擎）</summary>
     protected abstract Task ExecuteCore();
+
+    /// <summary>语言热切换后刷新步骤计数与步骤内持久展示文案</summary>
+    protected override void OnCultureChangedCore() => RefreshSteps();
 
     /// <summary>名称变更写回工程配置</summary>
     protected abstract void OnNameChangedCore(string value);

@@ -6,7 +6,7 @@ using DevicePoller.Localization;
 namespace DevicePoller.ViewModels;
 
 /// <summary>应用配置页：日志等级与版本信息</summary>
-public sealed partial class ConfigViewModel : ViewModelBase
+public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -41,6 +41,13 @@ public sealed partial class ConfigViewModel : ViewModelBase
     /// <summary>简洁版本号（抽屉底部与配置页共用）</summary>
     public static string AppVersion
         => "v" + (typeof(ConfigViewModel).Assembly.GetName().Version?.ToString(3) ?? "-");
+
+    /// <summary>语言热切换后刷新版本说明占位文案</summary>
+    protected override void OnCultureChangedCore()
+    {
+        OnPropertyChanged(nameof(VersionUpdateText));
+        OnPropertyChanged(nameof(VersionNotesText));
+    }
 
     /// <summary>版本更新占位文案（真实更新检查后续实现）</summary>
     public string VersionUpdateText

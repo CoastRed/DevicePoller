@@ -77,6 +77,17 @@ public sealed class PollerProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save与Load_往返保留界面语言设置()
+    {
+        var project = new PollerProject { Language = "en" };
+
+        PollerProjectStore.Save(project, _path);
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Equal("en", loaded.Language);
+    }
+
+    [Fact]
     public void Save与Load_往返保留监控页一键写入脚本()
     {
         var project = new PollerProject

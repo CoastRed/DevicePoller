@@ -121,7 +121,7 @@ public sealed partial class SimulatorRegisterRow : ViewModelBase
 }
 
 /// <summary>一键写入点位选项：汇总页面内已配置的类型化数据行供脚本选择</summary>
-public sealed class SimulatorWritePointViewModel
+public sealed class SimulatorWritePointViewModel : ViewModelBase
 {
     public SimulatorWritePointViewModel(VirtualPlcViewModel plc, SimulatorRegisterRow row)
     {
@@ -139,6 +139,13 @@ public sealed class SimulatorWritePointViewModel
     public string PointName => string.IsNullOrWhiteSpace(Row.PointName)
         ? Strings.Get("Sim_PointUnnamed")
         : Row.PointName;
+
+    /// <summary>语言热切换后刷新下拉显示文本</summary>
+    internal void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(PointName));
+        OnPropertyChanged(nameof(Display));
+    }
 
     /// <summary>下拉显示文本；点位名称放最前，便于按名称查找</summary>
     public string Display => string.Join(" / ",
@@ -215,6 +222,23 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
         _row.TypeDisplay,
     ]);
 
+    /// <summary>语言热切换后刷新草稿展示与下拉选项</summary>
+    internal void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(SourceDisplay));
+        OnPropertyChanged(nameof(SourceDetail));
+        OnPropertyChanged(nameof(RandomModeOptions));
+        foreach (var option in TargetOptions)
+        {
+            option.RefreshLocalization();
+        }
+
+        foreach (var trigger in TriggerScripts)
+        {
+            trigger.RefreshLocalization();
+        }
+    }
+
     /// <summary>源点位是否为 Bool 类型</summary>
     public bool IsBoolSource => _row.IsBit;
 
@@ -228,8 +252,8 @@ public sealed partial class PointScriptEditorViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool RandomEnabled { get; set; }
 
-    /// <summary>随机模式选项</summary>
-    public IReadOnlyList<string> RandomModeOptions { get; } =
+    /// <summary>随机模式选项（随语言热切换重建）</summary>
+    public IReadOnlyList<string> RandomModeOptions =>
     [
         Strings.Get("Sim_RandomRange"),
         Strings.Get("Sim_RandomValues"),
@@ -587,6 +611,16 @@ public sealed partial class PointScriptTriggerEditorViewModel : ViewModelBase
     [ObservableProperty]
     public partial int ConditionOperatorIndex { get; set; }
 
+    /// <summary>语言热切换后刷新触发流程下拉选项</summary>
+    internal void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(OperatorOptions));
+        foreach (var step in Steps)
+        {
+            step.RefreshLocalization();
+        }
+    }
+
     /// <summary>条件值文本</summary>
     [ObservableProperty]
     public partial string ConditionValueText { get; set; } = "0";
@@ -783,8 +817,8 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
     /// <summary>目标点位选项（仅同一虚拟 PLC）</summary>
     public ObservableCollection<SimulatorWritePointViewModel> TargetOptions => _targetOptions;
 
-    /// <summary>步骤类型下拉选项</summary>
-    public IReadOnlyList<string> StepTypeOptions { get; } =
+    /// <summary>步骤类型下拉选项（随语言热切换重建）</summary>
+    public IReadOnlyList<string> StepTypeOptions =>
     [
         Strings.Get("Sim_StepWrite"),
         Strings.Get("Sim_StepDelay"),
@@ -797,6 +831,10 @@ public sealed partial class PointScriptStepEditorViewModel : ViewModelBase
     /// <summary>目标点位</summary>
     [ObservableProperty]
     public partial SimulatorWritePointViewModel? SelectedTarget { get; set; }
+
+    /// <summary>语言热切换后刷新步骤类型下拉选项</summary>
+    internal void RefreshLocalization()
+        => OnPropertyChanged(nameof(StepTypeOptions));
 
     /// <summary>目标值表达式</summary>
     [ObservableProperty]
@@ -1002,7 +1040,7 @@ public sealed partial class SimulatorWriteStepViewModel : WriteStepViewModelBase
 /// 原始存储按“从站 × 四区”稀疏持久化；数据点位是存储之上的类型化视图；
 /// 字序为 PLC 级，决定全部点位解码/编码时的字序；数据变更双向同步并触发工程保存
 /// </summary>
-public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
+public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase, IDisposable
 {
     #region 字段与构造
 
@@ -1094,6 +1132,21 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ToggleExpanded()
         => IsExpanded = !IsExpanded;
+
+    /// <summary>语言热切换后刷新可还原的卡片状态文案</summary>
+    internal void RefreshLocalization()
+    {
+        StatusText = StatusKind switch
+        {
+            VirtualPlcStatus.Running => _config.Protocol == ModbusTransport.Tcp
+                ? Strings.Format("Sim_RunningTcp", _config.Host, _config.Port)
+                : Strings.Format("Sim_RunningRtu", _config.PortName, _config.BaudRate),
+            VirtualPlcStatus.Stopped => Strings.Get("Sim_Stopped"),
+            _ => StatusText,
+        };
+    }
+
+    protected override void OnCultureChangedCore() => RefreshLocalization();
 
     /// <summary>状态点颜色</summary>
     public Avalonia.Media.IBrush StatusBrush => StatusKind switch
@@ -2039,11 +2092,12 @@ public sealed partial class VirtualPlcViewModel : ViewModelBase, IDisposable
     /// <summary>导出当前卡片配置（直接返回被持续更新的配置对象）</summary>
     public SimulatedServerConfig ExportConfig() => _config;
 
-    public void Dispose()
+    public override void Dispose()
     {
         StopPointScripts();
         _server.DataChanged -= OnDataChanged;
         _server.Dispose();
+        base.Dispose();
     }
 
     #endregion
@@ -2063,7 +2117,7 @@ public enum VirtualPlcStatus
 }
 
 /// <summary>PLC模拟器页：多虚拟 PLC 管理、标签筛选与类型化寄存器表</summary>
-public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
+public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBase, IDisposable
 {
     #region 字段与构造
 
@@ -2563,6 +2617,25 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     /// <summary>是否存在可选点位</summary>
     public bool HasWritePoints => WritePointOptions.Count > 0;
 
+    /// <summary>语言热切换后刷新卡片、写入选项、脚本草稿与计算文案</summary>
+    protected override void OnCultureChangedCore()
+    {
+        foreach (var plc in Plcs)
+        {
+            plc.RefreshLocalization();
+        }
+
+        foreach (var option in WritePointOptions)
+        {
+            option.RefreshLocalization();
+        }
+
+        SelectedScriptPoint?.RefreshLocalization();
+        TotalStatusText = Strings.Format("Sim_TotalStatus", Plcs.Count(p => p.IsRunning), Plcs.Count);
+        OnPropertyChanged(nameof(TagFilterSummary));
+        OnPropertyChanged(nameof(NewWriteStepValuePlaceholder));
+    }
+
     /// <summary>写入值输入提示；Bool 点位提示可接受的文本</summary>
     public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsBit == true
         ? Strings.Get("Sim_BoolValuePlaceholder")
@@ -2921,12 +2994,14 @@ public sealed partial class PlcSimulatorViewModel : ViewModelBase, IDisposable
     public void RaiseProjectChanged()
         => ProjectChanged?.Invoke(this, EventArgs.Empty);
 
-    public void Dispose()
+    public override void Dispose()
     {
         foreach (var plc in Plcs)
         {
             plc.Dispose();
         }
+
+        base.Dispose();
     }
 
     #endregion

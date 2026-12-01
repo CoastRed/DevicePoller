@@ -12,8 +12,9 @@ namespace DevicePoller.ViewModels;
 /// <summary>分组筛选项：分组名与勾选状态（多选过滤）</summary>
 public sealed partial class GroupFilterItem : ViewModelBase
 {
-    /// <summary>分组显示名（未分组连接使用本地化文案）</summary>
-    public string Name { get; }
+    /// <summary>分组显示名（未分组连接随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string Name { get; set; }
 
     /// <summary>是否为未分组桶（与真实分组名区分）</summary>
     public bool IsUngrouped { get; }
@@ -27,10 +28,19 @@ public sealed partial class GroupFilterItem : ViewModelBase
         Name = name;
         IsUngrouped = isUngrouped;
     }
+
+    /// <summary>语言热切换后刷新未分组显示名</summary>
+    internal void RefreshLocalization()
+    {
+        if (IsUngrouped)
+        {
+            Name = Strings.Get("Group_Ungrouped");
+        }
+    }
 }
 
 /// <summary>PLC客户端管理页：连接列表与选中连接的工作区</summary>
-public partial class PlcClientViewModel : ViewModelBase
+public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -208,6 +218,17 @@ public partial class PlcClientViewModel : ViewModelBase
 
     private void OnProjectChanged()
         => ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>语言热切换后刷新未分组筛选名与计算文案</summary>
+    protected override void OnCultureChangedCore()
+    {
+        foreach (var group in GroupFilters)
+        {
+            group.RefreshLocalization();
+        }
+
+        RefreshFilteredConnections();
+    }
 
     /// <summary>重建分组筛选项并保持勾选状态，随后刷新过滤结果</summary>
     private void RefreshGroupFilters()

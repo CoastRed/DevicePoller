@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
+using RentADeveloper.ResXLocalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +14,7 @@ namespace DevicePoller.ViewModels;
 /// 应用外壳：汉堡菜单导航（PLC 分组 + 无下级的设置直连菜单）
 /// 页面逻辑在 PlcClientViewModel、PlcMonitorViewModel 与 PlcSimulatorViewModel
 /// </summary>
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -171,6 +173,9 @@ public partial class MainViewModel : ViewModelBase
     {
         var project = new PollerProject
         {
+            Language = Localizer.Current.CurrentCulture.Equals(CultureInfo.InvariantCulture)
+                ? string.Empty
+                : Localizer.Current.CurrentCulture.Name,
             Log = { MinimumLevel = Config.LogLevel },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
@@ -183,6 +188,27 @@ public partial class MainViewModel : ViewModelBase
     #endregion
 
     #region 私有方法
+
+    /// <summary>语言热切换后刷新导航标题、说明与分组名</summary>
+    protected override void OnCultureChangedCore()
+    {
+        var plcGroup = NavigationGroups[0];
+        var settingsGroup = NavigationGroups[1];
+        plcGroup.Header = Strings.Get("Main_PlcGroup");
+        settingsGroup.Header = Strings.Get("Main_Settings");
+
+        var plcItems = plcGroup.Children;
+        plcItems[0].Header = Strings.Get("Main_TabClient");
+        plcItems[0].Description = Strings.Get("Main_ClientDescription");
+        plcItems[1].Header = Strings.Get("Main_TabMonitor");
+        plcItems[1].Description = Strings.Get("Main_MonitorDescription");
+        plcItems[2].Header = Strings.Get("Main_TabSimulator");
+        plcItems[2].Description = Strings.Get("Main_SimulatorDescription");
+
+        var settingsItem = settingsGroup.Children[0];
+        settingsItem.Header = Strings.Get("Main_Settings");
+        settingsItem.Description = Strings.Get("Config_Description");
+    }
 
     /// <summary>从工程文件加载（App 启动时调用）</summary>
     public static PollerProject LoadProjectOrDefault()

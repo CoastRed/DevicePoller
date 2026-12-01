@@ -1,7 +1,10 @@
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using System.Globalization;
 using DevicePoller.Core.Tests.TestDoubles;
+using DevicePoller.Localization;
+using RentADeveloper.ResXLocalization;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using Serilog.Core;
@@ -102,6 +105,29 @@ public sealed class MainViewModelTests
         Assert.Same(main.Config, main.SelectedNavItem?.Page);
     }
 
+    [Fact]
+    public void 语言热切换_刷新主导航标题与说明()
+    {
+        var main = CreateMain();
+        var originalCulture = Localizer.Current.CurrentCulture;
+
+        try
+        {
+            Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
+            var chineseClientTitle = main.NavItems[0].Header;
+
+            Localizer.Current.CurrentCulture = CultureInfo.GetCultureInfo("en");
+
+            Assert.NotEqual(chineseClientTitle, main.NavItems[0].Header);
+            Assert.Equal(Strings.Get("Main_TabClient"), main.NavItems[0].Header);
+            Assert.Equal(Strings.Get("Main_ClientDescription"), main.NavItems[0].Description);
+            Assert.Equal(Strings.Get("Main_Settings"), main.NavItems[3].Header);
+        }
+        finally
+        {
+            Localizer.Current.CurrentCulture = originalCulture;
+        }
+    }
     private static MainViewModel CreateMain()
     {
         var project = new PollerProject();

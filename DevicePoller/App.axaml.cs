@@ -38,6 +38,11 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var project = MainViewModel.LoadProjectOrDefault();
+
+        // 语言偏好必须先于任何 ViewModel 构造恢复，避免启动阶段出现混合文案
+        Localizer.Current.CurrentCulture = string.IsNullOrWhiteSpace(project.Language)
+            ? CultureInfo.InvariantCulture
+            : CultureInfo.GetCultureInfo(project.Language);
         ConfigureLogging(project.Log);
 
         var serviceCollection = new ServiceCollection();

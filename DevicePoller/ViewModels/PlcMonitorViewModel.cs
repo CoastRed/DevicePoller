@@ -70,8 +70,9 @@ public sealed partial class MonitorPointRow : ViewModelBase
     /// <summary>解码数据类型</summary>
     public RegisterDataType DataType { get; }
 
-    /// <summary>区类型显示名（构造时固定）</summary>
-    public string AreaDisplay { get; }
+    /// <summary>区类型显示名（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string AreaDisplay { get; set; } = string.Empty;
 
     /// <summary>数据类型简称（构造时固定，如 short/int）</summary>
     public string TypeDisplay { get; }
@@ -137,7 +138,7 @@ public sealed partial class MonitorPointRow : ViewModelBase
         FunctionCode = functionCode;
         Address = address;
         DataType = dataType;
-        AreaDisplay = PollPointRow.GetAreaDisplay(functionCode);
+        RefreshLocalization();
         TypeDisplay = RegisterDataTypeInfo.ShortName(dataType);
         if (userTags is not null)
         {
@@ -165,6 +166,16 @@ public sealed partial class MonitorPointRow : ViewModelBase
     {
         Value = Strings.Get("Mon_ReadFailed");
         IsValueFailed = true;
+    }
+
+    /// <summary>语言热切换后刷新区名与读取失败文案</summary>
+    public void RefreshLocalization()
+    {
+        AreaDisplay = PollPointRow.GetAreaDisplay(FunctionCode);
+        if (IsValueFailed)
+        {
+            Value = Strings.Get("Mon_ReadFailed");
+        }
     }
 
     /// <summary>名称修改后请求保存工程（由所属分组注入）</summary>
@@ -201,7 +212,7 @@ public sealed partial class MonitorPointRow : ViewModelBase
 
 
 /// <summary>监控分组：绑定一个已保存连接的点位集合与独立轮询循环</summary>
-public sealed partial class MonitorGroupViewModel : ViewModelBase
+public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -277,6 +288,25 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
     /// <summary>分组状态文案</summary>
     [ObservableProperty]
     public partial string StatusText { get; set; } = Strings.Get("Mon_GroupStopped");
+
+    /// <summary>语言热切换后刷新点位行与已知状态文案</summary>
+    internal void RefreshLocalization()
+    {
+        foreach (var point in Points)
+        {
+            point.RefreshLocalization();
+        }
+
+        StatusText = Status switch
+        {
+            MonitorGroupStatus.Connecting => Strings.Get("Status_Connecting"),
+            MonitorGroupStatus.Running => Strings.Get("Mon_GroupRunning"),
+            MonitorGroupStatus.Stopped => Strings.Get("Mon_GroupStopped"),
+            _ => StatusText,
+        };
+    }
+
+    protected override void OnCultureChangedCore() => RefreshLocalization();
 
     /// <summary>状态颜色（绿=监控中，红=失败，灰=其他）</summary>
     public IBrush StatusBrush => Status switch
@@ -754,7 +784,7 @@ public sealed partial class MonitorGroupViewModel : ViewModelBase
 }
 
 /// <summary>PLC点位监控页：多连接分组监控、顶部添加点位与行内写入</summary>
-public partial class PlcMonitorViewModel : ViewModelBase
+public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -1327,6 +1357,23 @@ public partial class PlcMonitorViewModel : ViewModelBase
     /// <summary>是否存在可选点位</summary>
     public bool HasWritePoints => WritePointOptions.Count > 0;
 
+    /// <summary>语言热切换后刷新点位行、下拉展示与计算文案</summary>
+    protected override void OnCultureChangedCore()
+    {
+        foreach (var group in Groups)
+        {
+            group.RefreshLocalization();
+        }
+
+        foreach (var option in WritePointOptions)
+        {
+            option.RefreshLocalization();
+        }
+
+        OnPropertyChanged(nameof(TagFilterSummary));
+        OnPropertyChanged(nameof(NewWriteStepValuePlaceholder));
+    }
+
     /// <summary>写入值输入提示；线圈点位提示可接受的文本</summary>
     public string NewWriteStepValuePlaceholder => SelectedWritePoint?.Row.IsCoilWritable == true
         ? Strings.Get("Mon_BoolValuePlaceholder")
@@ -1654,6 +1701,7 @@ public sealed partial class MonitorWriteStepViewModel : WriteStepViewModelBase
     public ushort Address => Config.Address;
 
     /// <summary>目标数据类型简称</summary>
+
     public string TypeDisplay => RegisterDataTypeInfo.ShortName(Config.DataType);
 
     protected override string MissingPointText => Strings.Get("Mon_PointMissing");
@@ -1682,7 +1730,13 @@ public sealed class MonitorWritePointViewModel : ViewModelBase
     /// <summary>目标监控点位行</summary>
     public MonitorPointRow Row { get; }
 
-    /// <summary>点位名称；未命名时显示占位</summary>
+    /// <summary>语言热切换后刷新下拉显示文本</summary>
+    internal void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(PointName));
+        OnPropertyChanged(nameof(Display));
+    }
+    /// <summary>点位名称；未命名时显示占位</summary>    /// <summary>点位名称；未命名时显示占位</summary>
     public string PointName => string.IsNullOrWhiteSpace(Row.Name)
         ? Strings.Get("Mon_PointUnnamed")
         : Row.Name;

@@ -1,16 +1,20 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace DevicePoller.ViewModels;
 
 /// <summary>汉堡菜单导航项</summary>
-public sealed class NavItemViewModel(string header, string description, ViewModelBase page, int menuIndex = 0) : ViewModelBase
+public sealed partial class NavItemViewModel : ViewModelBase
 {
-    /// <summary>菜单标题（已本地化）</summary>
-    public string Header { get; } = header;
+    /// <summary>菜单标题（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string Header { get; set; }
 
-    /// <summary>抽屉展开态的菜单说明（已本地化）</summary>
-    public string Description { get; } = description;
+    /// <summary>抽屉展开态的菜单说明（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string Description { get; set; }
 
     /// <summary>菜单对应的页面 ViewModel（经 ViewLocator 路由到 View）</summary>
-    public ViewModelBase Page { get; } = page;
+    public ViewModelBase Page { get; }
 
     /// <summary>是否为 PLC 客户端页（导航图标切换用）</summary>
     public bool IsClientPage => Page is PlcClientViewModel;
@@ -25,7 +29,7 @@ public sealed class NavItemViewModel(string header, string description, ViewMode
     public bool IsConfigPage => Page is ConfigViewModel;
 
     /// <summary>菜单在分组内的序号（用于依次展开动画）</summary>
-    public int MenuIndex { get; } = menuIndex;
+    public int MenuIndex { get; }
 
     /// <summary>是否为分组内第 1 个菜单（用于依次展开动画）</summary>
     public bool IsEnterStage0 => MenuIndex == 0;
@@ -35,4 +39,12 @@ public sealed class NavItemViewModel(string header, string description, ViewMode
 
     /// <summary>是否为分组内第 3 个菜单（用于依次展开动画）</summary>
     public bool IsEnterStage2 => MenuIndex == 2;
+
+    public NavItemViewModel(string header, string description, ViewModelBase page, int menuIndex = 0)
+    {
+        Header = header;
+        Description = description;
+        Page = page;
+        MenuIndex = menuIndex;
+    }
 }
