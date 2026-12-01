@@ -1,4 +1,6 @@
+using System.Globalization;
 using DevicePoller.Core.Configuration;
+using RentADeveloper.ResXLocalization;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using Serilog.Core;
@@ -23,6 +25,26 @@ public sealed class ConfigViewModelTests
         Assert.Equal(LogEventLevel.Warning, levelSwitch.MinimumLevel);
     }
 
+    [Fact]
+    public void 配置页切换语言_立即应用并通知保存()
+    {
+        var originalCulture = Localizer.Current.CurrentCulture;
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), new PollerProject());
+        var changed = false;
+        config.LanguageChanged += (_, _) => changed = true;
+
+        try
+        {
+            config.SelectedLanguage = ConfigViewModel.LanguageOptions.Single(option => option.Code == "en");
+
+            Assert.Equal(CultureInfo.GetCultureInfo("en"), Localizer.Current.CurrentCulture);
+            Assert.True(changed);
+        }
+        finally
+        {
+            Localizer.Current.CurrentCulture = originalCulture;
+        }
+    }
     [Fact]
     public void 配置页切换日志等级_立即应用并通知保存()
     {

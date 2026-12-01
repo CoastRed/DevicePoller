@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Services;
 using DevicePoller.Localization;
+using RentADeveloper.ResXLocalization;
+using System.Globalization;
 
 namespace DevicePoller.ViewModels;
 
@@ -15,11 +17,15 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
     /// <summary>日志等级变化后触发，由外壳负责持久化工程</summary>
     public event EventHandler? LogLevelChanged;
 
+    /// <summary>界面语言变化后触发，由外壳负责持久化工程</summary>
+    public event EventHandler? LanguageChanged;
+
     public ConfigViewModel(LoggingController loggingController, PollerProject project)
     {
         _loggingController = loggingController;
         LogLevel = project.Log.MinimumLevel;
         _loggingController.Apply(LogLevel);
+        SelectedLanguage = LanguageOptions.FirstOrDefault(option => option.Code == project.Language) ?? LanguageOptions[0];
     }
 
     #endregion
@@ -33,6 +39,33 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
     {
         _loggingController.Apply(value);
         LogLevelChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>界面语言选项</summary>
+    public sealed record LanguageOption(string Code, string DisplayName);
+
+    /// <summary>ComboBox 选项：界面语言</summary>
+    public static LanguageOption[] LanguageOptions { get; } =
+    [
+        new(string.Empty, "中文"),
+        new("en", "English"),
+    ];
+
+    /// <summary>当前界面语言</summary>
+    [ObservableProperty]
+    public partial LanguageOption SelectedLanguage { get; set; }
+
+    partial void OnSelectedLanguageChanged(LanguageOption value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Localizer.Current.CurrentCulture = value.Code.Length == 0
+            ? CultureInfo.InvariantCulture
+            : CultureInfo.GetCultureInfo(value.Code);
+        LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>ComboBox 选项：日志等级</summary>

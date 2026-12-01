@@ -32,6 +32,21 @@
 
             <Border Classes="configCard">
                 <StackPanel Margin="18,16" Spacing="12">
+                    <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_Language}}" />
+                    <ComboBox ItemsSource="{x:Static vm:ConfigViewModel.LanguageOptions}"
+                              SelectedItem="{Binding SelectedLanguage}"
+                              MinWidth="220" HorizontalAlignment="Left">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ConfigViewModel+LanguageOption">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="configCard">
+                <StackPanel Margin="18,16" Spacing="12">
                     <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_LogLevel}}" />
                     <ComboBox ItemsSource="{x:Static vm:ConfigViewModel.LogLevelOptions}"
                               SelectedItem="{Binding LogLevel}"

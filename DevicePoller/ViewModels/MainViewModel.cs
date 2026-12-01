@@ -45,6 +45,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         Monitor = monitor;
         Config = config;
         Config.LogLevelChanged += (_, _) => SaveProject();
+        Config.LanguageChanged += (_, _) => SaveProject();
 
         var plcNavItems = new NavItemViewModel[]
         {

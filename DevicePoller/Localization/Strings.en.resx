@@ -354,4 +354,5 @@
   <data name="Mon_StepWrite" xml:space="preserve"><value>Write</value></data>
   <data name="Mon_PointMissing" xml:space="preserve"><value>Point missing</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>Unnamed</value></data>
-  <data name="Mon_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data></root>
+  <data name="Mon_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>Interface language</value></data>
+</root>

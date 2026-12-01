@@ -354,4 +354,5 @@
   <data name="Mon_StepWrite" xml:space="preserve"><value>写入</value></data>
   <data name="Mon_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>未命名</value></data>
-  <data name="Mon_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data></root>
+  <data name="Mon_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>界面语言</value></data>
+</root>
