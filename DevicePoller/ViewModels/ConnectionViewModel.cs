@@ -7,6 +7,7 @@ using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
+using RentADeveloper.ResXLocalization;
 using System.Collections.ObjectModel;
 
 namespace DevicePoller.ViewModels;
@@ -26,11 +27,13 @@ public sealed partial class PollPointRow : ViewModelBase
     /// <summary>解码数据类型</summary>
     public RegisterDataType DataType { get; }
 
-    /// <summary>区类型显示名（构造时固定）</summary>
-    public string AreaDisplay { get; }
+    /// <summary>区类型显示名（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string AreaDisplay { get; set; } = string.Empty;
 
-    /// <summary>数据类型显示名（构造时固定）</summary>
-    public string TypeDisplay { get; }
+    /// <summary>数据类型显示名（随语言热切换刷新）</summary>
+    [ObservableProperty]
+    public partial string TypeDisplay { get; set; } = string.Empty;
 
     /// <summary>轮询值</summary>
     [ObservableProperty]
@@ -61,10 +64,7 @@ public sealed partial class PollPointRow : ViewModelBase
         DataType = functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
             ? RegisterDataType.Bool
             : dataType == RegisterDataType.Bool ? RegisterDataType.Int16 : dataType;
-        AreaDisplay = GetAreaDisplay(functionCode);
-        TypeDisplay = functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
-            ? Strings.Get("DT_Bool")
-            : Strings.Get("DT_" + DataType);
+        RefreshLocalization();
     }
 
     /// <summary>应用成功读取结果（UI 线程调用）</summary>
@@ -80,22 +80,35 @@ public sealed partial class PollPointRow : ViewModelBase
     /// <summary>标记读取失败（UI 线程调用）</summary>
     public void MarkError(string message)
     {
-        Value = Strings.Get("Mon_ReadFailed");
+        Value = Localizer.Current.Get(StringsKeys.Mon_ReadFailed);
         IsValueFailed = true;
         Error = message;
     }
 
+    /// <summary>语言热切换后重算行内持久展示文案</summary>
+    public void RefreshLocalization()
+    {
+        AreaDisplay = GetAreaDisplay(FunctionCode);
+        TypeDisplay = FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+            ? Localizer.Current.Get(StringsKeys.DT_Bool)
+            : Localizer.Current.Get(new ResourceKey("DT_" + DataType, StringsKeys.ResourceManager));
+        if (IsValueFailed)
+        {
+            Value = Localizer.Current.Get(StringsKeys.Mon_ReadFailed);
+        }
+    }
+
     public static string GetAreaDisplay(ModbusFunctionCode code) => code switch
     {
-        ModbusFunctionCode.ReadCoils => Strings.Get("Poll_TabCoils"),
-        ModbusFunctionCode.ReadDiscreteInputs => Strings.Get("Poll_TabDiscrete"),
-        ModbusFunctionCode.ReadInputRegisters => Strings.Get("Poll_TabInput"),
-        _ => Strings.Get("Poll_TabHolding"),
+        ModbusFunctionCode.ReadCoils => Localizer.Current.Get(StringsKeys.Poll_TabCoils),
+        ModbusFunctionCode.ReadDiscreteInputs => Localizer.Current.Get(StringsKeys.Poll_TabDiscrete),
+        ModbusFunctionCode.ReadInputRegisters => Localizer.Current.Get(StringsKeys.Poll_TabInput),
+        _ => Localizer.Current.Get(StringsKeys.Poll_TabHolding),
     };
 }
 
 /// <summary>单个连接会话：参数编辑、连接控制、读取/写入面板、点位轮询监视（调度在 UI 层实现）</summary>
-public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
+public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
@@ -140,7 +153,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
     public partial string Group { get; set; } = string.Empty;
     /// <summary>分组显示名（空白分组显示为未分组）</summary>
     public string GroupDisplay
-        => string.IsNullOrWhiteSpace(Group) ? Strings.Get("Group_Ungrouped") : Group.Trim();
+        => string.IsNullOrWhiteSpace(Group) ? Localizer.Current.Get(StringsKeys.Group_Ungrouped) : Group.Trim();
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTcp))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
@@ -374,7 +387,7 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
             var count = WriteValues
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Length;
-            return Strings.Format("RW_WriteCount", count);
+            return Localizer.Current.Get(StringsKeys.RW_WriteCount, MessageArguments.FromValues(count));
         }
     }
 
@@ -1022,10 +1035,21 @@ public sealed partial class ConnectionViewModel : ViewModelBase, IDisposable
 
     #region 生命周期
 
-    public void Dispose()
+    protected override void OnCultureChangedCore()
+    {
+        OnPropertyChanged(nameof(GroupDisplay));
+        OnPropertyChanged(nameof(WriteCountText));
+        foreach (var point in PollPoints)
+        {
+            point.RefreshLocalization();
+        }
+    }
+
+    public override void Dispose()
     {
         StopPollingCore();
         DisconnectCore();
+        base.Dispose();
     }
 
     #endregion

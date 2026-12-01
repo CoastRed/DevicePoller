@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using System.Globalization;
+using RentADeveloper.ResXLocalization;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Tests.TestDoubles;
+using DevicePoller.Localization;
 using DevicePoller.ViewModels;
 using Xunit;
 
@@ -484,6 +487,41 @@ public sealed class ConnectionViewModelTests
         Assert.Equal(0, factory.Client.TotalOperations);
     }
 
+    [Fact]
+    public void 语言热切换_刷新分组与轮询行持久展示()
+    {
+        var connection = CreateConnection();
+        connection.NewPointFunctionCode = ModbusFunctionCode.ReadHoldingRegisters;
+        connection.NewPointDataType = RegisterDataType.Int16;
+        connection.NewPointSlaveId = "1";
+        connection.NewPointAddress = "0";
+        connection.NewPointCount = "1";
+        connection.AddPollPointCommand.Execute(null);
+        var row = Assert.Single(connection.PollPoints);
+        var originalCulture = Localizer.Current.CurrentCulture;
+        var changedProperties = new List<string>();
+        connection.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName ?? string.Empty);
+
+        try
+        {
+            Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
+            var chineseGroup = connection.GroupDisplay;
+            var chineseArea = row.AreaDisplay;
+
+            Localizer.Current.CurrentCulture = CultureInfo.GetCultureInfo("en");
+
+            Assert.Contains(nameof(ConnectionViewModel.GroupDisplay), changedProperties);
+            Assert.Contains(nameof(ConnectionViewModel.WriteCountText), changedProperties);
+            Assert.NotEqual(chineseGroup, connection.GroupDisplay);
+            Assert.Equal(Localizer.Current.Get(StringsKeys.Group_Ungrouped), connection.GroupDisplay);
+            Assert.NotEqual(chineseArea, row.AreaDisplay);
+            Assert.Equal(Localizer.Current.Get(StringsKeys.Poll_TabHolding), row.AreaDisplay);
+        }
+        finally
+        {
+            Localizer.Current.CurrentCulture = originalCulture;
+        }
+    }
     private static ConnectionViewModel CreateConnection()
         => new(new SingleStubProtocolClientFactory(), "PLC-A", new ModbusConnectionSettings(), string.Empty);
 }

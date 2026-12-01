@@ -12,6 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using System.Globalization;
+using DevicePoller.Localization;
+using RentADeveloper.ResXLocalization;
 using Microsoft.Extensions.Logging;
 
 namespace DevicePoller;
@@ -22,6 +25,9 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        Localizer.Current.RegisterResourceManager(StringsKeys.ResourceManager);
+        // 中性 Strings.resx 为中文，运行时默认显示中文
+        Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
         AvaloniaXamlLoader.Load(this);
 #if DEBUG
         this.AttachDeveloperTools();
