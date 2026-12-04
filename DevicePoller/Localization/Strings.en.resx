@@ -322,4 +322,41 @@
   <data name="Mon_PointMissing" xml:space="preserve"><value>Point missing</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>Unnamed</value></data>
   <data name="Mon_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="Main_SocketGroup" xml:space="preserve"><value>Network</value></data>
+  <data name="Main_TabSocket" xml:space="preserve"><value>Network Debug</value></data>
+  <data name="Socket_Description" xml:space="preserve"><value>TCP/UDP debugging with data tracing</value></data>
+  <data name="Socket_Sessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="Socket_AddSession" xml:space="preserve"><value>New Session</value></data>
+  <data name="Socket_RemoveSession" xml:space="preserve"><value>Delete</value></data>
+  <data name="Socket_DefaultSessionName" xml:space="preserve"><value>Session {0}</value></data>
+  <data name="Socket_SessionCount" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="Socket_Kind" xml:space="preserve"><value>Type</value></data>
+  <data name="Socket_KindTcpServer" xml:space="preserve"><value>TCP Server</value></data>
+  <data name="Socket_KindTcpClient" xml:space="preserve"><value>TCP Client</value></data>
+  <data name="Socket_KindUdp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Socket_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="Socket_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Socket_LocalPort" xml:space="preserve"><value>Local Port</value></data>
+  <data name="Socket_RemoteHost" xml:space="preserve"><value>Target Host</value></data>
+  <data name="Socket_RemotePort" xml:space="preserve"><value>Target Port</value></data>
+  <data name="Socket_UseHex" xml:space="preserve"><value>HEX Mode</value></data>
+  <data name="Socket_Interval" xml:space="preserve"><value>Interval (ms, 0 = off)</value></data>
+  <data name="Socket_InputPlaceholder" xml:space="preserve"><value>Enter content to send…</value></data>
+  <data name="Socket_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Socket_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
+  <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Socket_FormatListening" xml:space="preserve"><value>Listening on {0}</value></data>
+  <data name="Socket_FormatConnected" xml:space="preserve"><value>Connected to {0}</value></data>
+  <data name="Socket_FormatBound" xml:space="preserve"><value>Bound to {0}</value></data>
+  <data name="Socket_LogConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Socket_LogDisconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Socket_LogHexInvalid" xml:space="preserve"><value>Invalid HEX format</value></data>
+  <data name="Socket_LogNotStarted" xml:space="preserve"><value>Session not started</value></data>
+  <data name="Socket_Clients" xml:space="preserve"><value>Target Client</value></data>
+  <data name="Socket_AllClients" xml:space="preserve"><value>All Clients</value></data>
+  <data name="Socket_UdpTarget" xml:space="preserve"><value>Send Target</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>Receive Log</value></data>
+  <data name="Socket_PleaseSelect" xml:space="preserve"><value>Select or create a session</value></data>
 </root>

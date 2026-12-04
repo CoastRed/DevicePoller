@@ -19,7 +19,7 @@ public sealed class MainViewModelTests
     {
         var main = CreateMain();
 
-        Assert.Equal(2, main.NavigationGroups.Count);
+        Assert.Equal(3, main.NavigationGroups.Count);
 
         var plcGroup = Assert.Single(main.NavigationGroups, item => item.Header == "PLC");
         Assert.False(plcGroup.IsExpanded);
@@ -30,8 +30,10 @@ public sealed class MainViewModelTests
 
         var settingsItem = Assert.Single(settingsGroup.Children);
         Assert.Same(main.Config, settingsItem.Page);
-        Assert.Equal(4, main.NavItems.Count);
-        Assert.Same(settingsItem, main.NavItems[3]);
+        Assert.Equal(5, main.NavItems.Count);
+        var socketItem = main.NavItems[3];
+        Assert.Same(main.SocketDebug, socketItem.Page);
+        Assert.Same(settingsItem, main.NavItems[4]);
 
         Assert.Same(main.NavItems[0].Page, main.SelectedNavItem?.Page);
     }
@@ -97,7 +99,7 @@ public sealed class MainViewModelTests
     public void 选中设置菜单_切换到配置页()
     {
         var main = CreateMain();
-        var settingsItem = main.NavItems[3];
+        var settingsItem = main.NavItems[4];
 
         main.SelectedNavItem = settingsItem;
 
@@ -121,7 +123,7 @@ public sealed class MainViewModelTests
             Assert.NotEqual(chineseClientTitle, main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_TabClient"), main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_ClientDescription"), main.NavItems[0].Description);
-            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[3].Header);
+            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[4].Header);
         }
         finally
         {

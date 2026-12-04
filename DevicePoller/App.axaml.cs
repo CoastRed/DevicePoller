@@ -5,6 +5,8 @@ using Avalonia.Markup.Xaml;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Socket;
+using DevicePoller.Core.Socket.TouchSocket;
 using DevicePoller.Navigation;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
@@ -54,6 +56,7 @@ public partial class App : Application
             builder.ClearProviders();
             builder.AddSerilog(dispose: true);
         });
+        serviceCollection.AddSingleton<ISocketSessionFactory>(new TouchSocketSessionFactory());
         serviceCollection.AddSingleton<IProtocolClientFactory>(serviceProvider =>
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
@@ -66,6 +69,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
         serviceCollection.AddSingleton<ConfigViewModel>();
+        serviceCollection.AddSingleton<SocketDebugViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
 

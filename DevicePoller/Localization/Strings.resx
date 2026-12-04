@@ -322,4 +322,41 @@
   <data name="Mon_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>未命名</value></data>
   <data name="Mon_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="Main_SocketGroup" xml:space="preserve"><value>网络调试</value></data>
+  <data name="Main_TabSocket" xml:space="preserve"><value>网络调试</value></data>
+  <data name="Socket_Description" xml:space="preserve"><value>TCP/UDP 连接调试与数据收发</value></data>
+  <data name="Socket_Sessions" xml:space="preserve"><value>会话</value></data>
+  <data name="Socket_AddSession" xml:space="preserve"><value>新建会话</value></data>
+  <data name="Socket_RemoveSession" xml:space="preserve"><value>删除</value></data>
+  <data name="Socket_DefaultSessionName" xml:space="preserve"><value>会话 {0}</value></data>
+  <data name="Socket_SessionCount" xml:space="preserve"><value>{0} 个会话</value></data>
+  <data name="Socket_Kind" xml:space="preserve"><value>类型</value></data>
+  <data name="Socket_KindTcpServer" xml:space="preserve"><value>TCP 服务端</value></data>
+  <data name="Socket_KindTcpClient" xml:space="preserve"><value>TCP 客户端</value></data>
+  <data name="Socket_KindUdp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Socket_Host" xml:space="preserve"><value>主机地址</value></data>
+  <data name="Socket_Port" xml:space="preserve"><value>端口</value></data>
+  <data name="Socket_LocalPort" xml:space="preserve"><value>本地端口</value></data>
+  <data name="Socket_RemoteHost" xml:space="preserve"><value>目标地址</value></data>
+  <data name="Socket_RemotePort" xml:space="preserve"><value>目标端口</value></data>
+  <data name="Socket_UseHex" xml:space="preserve"><value>十六进制模式</value></data>
+  <data name="Socket_Interval" xml:space="preserve"><value>定时周期（毫秒，0 不启用）</value></data>
+  <data name="Socket_InputPlaceholder" xml:space="preserve"><value>输入发送内容…</value></data>
+  <data name="Socket_Start" xml:space="preserve"><value>启动</value></data>
+  <data name="Socket_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Socket_Send" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_ClearLog" xml:space="preserve"><value>清空</value></data>
+  <data name="Socket_StatusStopped" xml:space="preserve"><value>未运行</value></data>
+  <data name="Socket_FormatListening" xml:space="preserve"><value>监听 {0}</value></data>
+  <data name="Socket_FormatConnected" xml:space="preserve"><value>已连接 {0}</value></data>
+  <data name="Socket_FormatBound" xml:space="preserve"><value>已绑定 {0}</value></data>
+  <data name="Socket_LogConnected" xml:space="preserve"><value>连接建立</value></data>
+  <data name="Socket_LogDisconnected" xml:space="preserve"><value>连接断开</value></data>
+  <data name="Socket_LogHexInvalid" xml:space="preserve"><value>十六进制格式错误</value></data>
+  <data name="Socket_LogNotStarted" xml:space="preserve"><value>会话未启动</value></data>
+  <data name="Socket_Clients" xml:space="preserve"><value>目标客户端</value></data>
+  <data name="Socket_AllClients" xml:space="preserve"><value>全部客户端</value></data>
+  <data name="Socket_UdpTarget" xml:space="preserve"><value>发送目标</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>接收区</value></data>
+  <data name="Socket_PleaseSelect" xml:space="preserve"><value>请选择或新建一个会话</value></data>
 </root>

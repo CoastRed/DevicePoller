@@ -40,6 +40,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     public static readonly TimeSpan PageTransitionDuration = TimeSpan.FromMilliseconds(200);
 
     private readonly IShellNavigationService? _navigationService;
+    private readonly NavGroupViewModel? _socketGroup;
 
     public MainViewModel(
         PlcClientViewModel client,
@@ -47,12 +48,15 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         PlcMonitorViewModel monitor,
         ConfigViewModel config,
         PollerProject project,
+        SocketDebugViewModel? socketDebug = null,
         IShellNavigationService? navigationService = null)
     {
         Client = client;
         Simulator = simulator;
         Monitor = monitor;
         Config = config;
+        SocketDebug = socketDebug ?? new SocketDebugViewModel(
+            new Core.Socket.TouchSocket.TouchSocketSessionFactory(), project);
         _navigationService = navigationService;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
@@ -65,12 +69,27 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             new(LangStrings.Get("Main_TabSimulator"), LangStrings.Get("Main_SimulatorDescription"), Simulator, 2),
         };
         var settingsNavItem = new NavItemViewModel(LangStrings.Get("Main_Settings"), LangStrings.Get("Config_Description"), Config);
-        NavigationGroups =
-        [
-            new NavGroupViewModel(LangStrings.Get("Main_PlcGroup"), plcNavItems),
-            new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true),
-        ];
-        NavItems = new(plcNavItems) { settingsNavItem };
+        var groups = new List<NavGroupViewModel>
+        {
+            new(LangStrings.Get("Main_PlcGroup"), plcNavItems),
+        };
+        NavItems = new(plcNavItems);
+
+        // 浏览器端无原生 TCP/UDP 能力，隐藏网络调试入口
+        if (!OperatingSystem.IsBrowser())
+        {
+            var socketNavItems = new NavItemViewModel[]
+            {
+                new(LangStrings.Get("Main_TabSocket"), LangStrings.Get("Socket_Description"), SocketDebug, 0),
+            };
+            _socketGroup = new NavGroupViewModel(LangStrings.Get("Main_SocketGroup"), socketNavItems);
+            groups.Add(_socketGroup);
+            NavItems.Add(socketNavItems[0]);
+        }
+
+        groups.Add(new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true));
+        NavItems.Add(settingsNavItem);
+        NavigationGroups = groups;
         foreach (var item in NavItems)
         {
             (item.PageHost, item.Navigator) = CreatePageHost(item.Page);
@@ -80,6 +99,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
         Simulator.ProjectChanged += (s, e) => SaveProject();
+        SocketDebug.ProjectChanged += (s, e) => SaveProject();
     }
 
     #endregion
@@ -94,6 +114,12 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
 
     /// <summary>PLC点位监控页</summary>
     public PlcMonitorViewModel Monitor { get; }
+
+    /// <summary>网络调试页</summary>
+    public SocketDebugViewModel SocketDebug { get; }
+
+    /// <summary>网络调试导航项（浏览器端不加入导航时为 null）</summary>
+    public NavItemViewModel? SocketDebugNavItem => _socketGroup?.Children[0];
 
     /// <summary>应用配置页</summary>
     public ConfigViewModel Config { get; }
@@ -201,6 +227,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             MonitorGroups = Monitor.ExportMonitorGroups(),
             MonitorWriteScripts = Monitor.ExportMonitorWriteScripts(),
             Simulator = Simulator.ExportSimulatorConfig(),
+            SocketSessions = SocketDebug.ExportSocketSessions(),
         };
         PollerProjectStore.Save(project, ProjectPath);
     }
@@ -213,7 +240,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     protected override void OnCultureChangedCore()
     {
         var plcGroup = NavigationGroups[0];
-        var settingsGroup = NavigationGroups[1];
+        var settingsGroup = NavigationGroups[^1];
         plcGroup.Header = LangStrings.Get("Main_PlcGroup");
         settingsGroup.Header = LangStrings.Get("Main_Settings");
 
@@ -224,6 +251,13 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         plcItems[1].Description = LangStrings.Get("Main_MonitorDescription");
         plcItems[2].Header = LangStrings.Get("Main_TabSimulator");
         plcItems[2].Description = LangStrings.Get("Main_SimulatorDescription");
+
+        if (_socketGroup is { } socketGroup)
+        {
+            socketGroup.Header = LangStrings.Get("Main_SocketGroup");
+            socketGroup.Children[0].Header = LangStrings.Get("Main_TabSocket");
+            socketGroup.Children[0].Description = LangStrings.Get("Socket_Description");
+        }
 
         var settingsItem = settingsGroup.Children[0];
         settingsItem.Header = LangStrings.Get("Main_Settings");

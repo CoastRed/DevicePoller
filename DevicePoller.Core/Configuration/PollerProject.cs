@@ -1,4 +1,5 @@
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Socket;
 
 
 namespace DevicePoller.Core.Configuration;
@@ -118,4 +119,36 @@ public sealed class PollerProject
 
     /// <summary>主题配置</summary>
     public ThemeSettings Theme { get; set; } = new();
+
+    /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
+    public List<SocketSessionConfig> SocketSessions { get; set; } = [];
+}
+
+/// <summary>网络调试会话配置（含预设发送消息）</summary>
+public sealed class SocketSessionConfig
+{
+    /// <summary>会话显示名</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>所属分组名（空表示未分组）</summary>
+    public string Group { get; set; } = string.Empty;
+
+    /// <summary>会话参数</summary>
+    public SocketSessionSettings Settings { get; set; } = new();
+
+    /// <summary>预设发送消息列表</summary>
+    public List<SocketPresetMessageConfig> PresetMessages { get; set; } = [];
+}
+
+/// <summary>网络调试预设发送消息</summary>
+public sealed class SocketPresetMessageConfig
+{
+    /// <summary>消息显示名</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>消息内容（按 UseHex 决定编码解析方式）</summary>
+    public string Content { get; set; } = string.Empty;
+
+    /// <summary>内容按十六进制解析</summary>
+    public bool UseHex { get; set; }
 }

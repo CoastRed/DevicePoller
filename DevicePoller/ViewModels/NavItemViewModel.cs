@@ -36,6 +36,9 @@ public sealed partial class NavItemViewModel : ViewModelBase
     /// <summary>是否为设置页（导航图标切换用）</summary>
     public bool IsConfigPage => Page is ConfigViewModel;
 
+    /// <summary>是否为网络调试页（导航图标切换用）</summary>
+    public bool IsSocketPage => Page is SocketDebugViewModel;
+
     /// <summary>菜单在分组内的序号（用于依次展开动画）</summary>
     public int MenuIndex { get; }
 
