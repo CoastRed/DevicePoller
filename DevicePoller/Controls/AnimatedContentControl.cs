@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Styling;
 
 namespace DevicePoller.Controls;
@@ -17,6 +18,12 @@ public class AnimatedContentControl : ContentControl
     private static readonly Animation PageInAnimation = CreatePageInAnimation();
 
     private CancellationTokenSource? _cancellationTokenSource;
+
+    /// <summary>默认透明背景，避免控件主题底色遮挡页面卡片分层（使用处仍可显式覆盖）</summary>
+    public AnimatedContentControl()
+    {
+        Background = Brushes.Transparent;
+    }
 
     #endregion
 
