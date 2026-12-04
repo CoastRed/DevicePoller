@@ -17,7 +17,7 @@
             <Border Classes="configCard">
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,16">
                     <Border Grid.Column="0" Classes="configBadge">
-                        <Path Classes="configIcon" Data="{StaticResource ConfigIcon}" />
+                        <Path Classes="configIcon" Data="{StaticResource ConfigIcon}" Stretch="Uniform" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="3">
                         <TextBlock Classes="configTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_Config}}" />
