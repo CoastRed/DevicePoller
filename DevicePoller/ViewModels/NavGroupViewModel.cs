@@ -16,6 +16,12 @@ public sealed partial class NavGroupViewModel : ViewModelBase
     /// <summary>是否为无下级菜单的一级直连菜单（点击标题直接进入页面）</summary>
     public bool IsDirectLink { get; }
 
+    /// <summary>是否为网络调试分组（一级徽章显示图标用）</summary>
+    public bool IsSocketGroup => Children.Count > 0 && Children[0].Page is SocketDebugViewModel;
+
+    /// <summary>是否为 PLC 分组（一级徽章显示文字用）</summary>
+    public bool IsPlcGroup => !IsDirectLink && !IsSocketGroup;
+
     /// <summary>分组子菜单展开状态</summary>
     [ObservableProperty]
     public partial bool IsExpanded { get; set; } = true;
