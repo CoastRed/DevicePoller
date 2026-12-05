@@ -132,18 +132,58 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
-        <Style Selector="Border.logEntry">
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="CornerRadius" Value="8" />
+        <Style Selector="Border.emptyIcon">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
-        <Style Selector="TextBlock.logTime">
+        <Style Selector="Border.emptyIcon Path">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="Fill" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.emptyTitle">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.logEntry">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+        </Style>
+        <Style Selector="Border.logEntry.in">
+            <Setter Property="Background" Value="{DynamicResource StatusGreenSoftBrush}" />
+        </Style>
+        <Style Selector="Border.logEntry.out">
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        </Style>
+        <Style Selector="TextBlock.logMeta">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontFamily" Value="Consolas, monospace" />
         </Style>
+        <Style Selector="TextBlock.logTag">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.logEntry.in TextBlock.logTag">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.logEntry.out TextBlock.logTag">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
         <Style Selector="TextBlock.logContent">
             <Setter Property="FontFamily" Value="Consolas, monospace" />
             <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Styles>
@@ -241,14 +281,19 @@
                              ItemsSource="{Binding LogEntries}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:SocketLogEntry">
-                                <Border Classes="logEntry">
-                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
-                                        <TextBlock Grid.Column="0" Classes="logTime" Text="{Binding TimeText}" VerticalAlignment="Top" />
-                                        <TextBlock Grid.Column="1" Text="{Binding DirectionText}" VerticalAlignment="Top"
-                                                   Foreground="{Binding IsIncoming, Converter={x:Static views:SocketDirectionToBrushConverter.Instance}}" />
-                                        <TextBlock Grid.Column="2" Classes="logTime" Text="{Binding Remote}" VerticalAlignment="Top" MaxWidth="160" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="3" Classes="logContent" Text="{Binding Content}" />
-                                    </Grid>
+                                <Border Classes="logEntry"
+                                        Classes.in="{Binding IsIncoming}"
+                                        Classes.out="{Binding !IsIncoming}"
+                                        Classes.sys="{Binding IsSystem}">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Classes="logMeta" Text="{Binding TimeText}" />
+                                            <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" />
+                                            <TextBlock Classes="logMeta" Text="{Binding Remote}"
+                                                       IsVisible="{Binding HasRemote}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock Classes="logContent" Text="{Binding Content}" />
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -285,10 +330,17 @@
                 </StackPanel>
             </Border>
 
-            <!-- 空状态 -->
-            <TextBlock Grid.Row="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_PleaseSelect}}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       IsVisible="{Binding !HasSelectedSession}" Classes="pageSubtitle" />
+            <!-- 空状态：大图标 + 标题 + 引导提示 -->
+            <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding !HasSelectedSession}" Spacing="10">
+                <Border Classes="emptyIcon">
+                    <Path Data="M5,10 H19 V16 H5 Z M8,16 V20 M12,16 V20 M16,16 V20 M12,10 V4" />
+                </Border>
+                <TextBlock Classes="emptyTitle" HorizontalAlignment="Center"
+                           Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyTitle}}" />
+                <TextBlock Classes="pageSubtitle" HorizontalAlignment="Center"
+                           Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyHint}}" />
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

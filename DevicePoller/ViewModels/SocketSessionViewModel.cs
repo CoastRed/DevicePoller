@@ -12,13 +12,14 @@ namespace DevicePoller.ViewModels;
 /// <summary>网络调试日志条目（不可变展示数据）</summary>
 public sealed class SocketLogEntry
 {
-    /// <summary>创建日志条目</summary>
-    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content)
+    /// <summary>创建日志条目（isSystem 表示非收发的提示信息）</summary>
+    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false)
     {
         Time = time;
         IsIncoming = isIncoming;
         Remote = remote;
         Content = content;
+        IsSystem = isSystem;
     }
 
     /// <summary>记录时间</summary>
@@ -30,6 +31,14 @@ public sealed class SocketLogEntry
     /// <summary>是否接收方向（false 为发送）</summary>
     public bool IsIncoming { get; }
 
+    /// <summary>是否为系统提示条目（连接失败、格式错误等）</summary>
+    public bool IsSystem { get; }
+
+    /// <summary>方向标签文字（随创建时语言，历史条目不刷新）</summary>
+    public string DirectionLabel => IsSystem
+        ? string.Empty
+        : LangStrings.Get(IsIncoming ? "Socket_TagIncoming" : "Socket_TagOutgoing");
+
     /// <summary>方向符号（接收显示 ←，发送显示 →）</summary>
     public string DirectionText => IsIncoming ? "←" : "→";
 
@@ -38,6 +47,9 @@ public sealed class SocketLogEntry
 
     /// <summary>内容文本（按会话编码显示）</summary>
     public string Content { get; }
+
+    /// <summary>是否有对端地址（系统提示条目为 false）</summary>
+    public bool HasRemote => !string.IsNullOrEmpty(Remote);
 }
 
 /// <summary>TCP 服务端已连接客户端条目</summary>
@@ -438,10 +450,17 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         AppendLogFile(entry);
     }
 
-    /// <summary>追加一条系统提示日志（无方向符号）</summary>
+    /// <summary>追加一条系统提示日志（无收发方向，样式中性）</summary>
     private void AddSystemLog(string message)
     {
-        AddLog(false, string.Empty, message);
+        var entry = new SocketLogEntry(DateTimeOffset.Now, true, string.Empty, message, isSystem: true);
+        LogEntries.Add(entry);
+        while (LogEntries.Count > MaxLogCount)
+        {
+            LogEntries.RemoveAt(0);
+        }
+
+        AppendLogFile(entry);
     }
 
     /// <summary>把日志行追加到磁盘文件（失败静默，不影响界面）</summary>

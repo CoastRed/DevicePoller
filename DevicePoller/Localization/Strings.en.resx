@@ -355,7 +355,6 @@
   <data name="Socket_AllClients" xml:space="preserve"><value>All Clients</value></data>
   <data name="Socket_UdpTarget" xml:space="preserve"><value>Send Target</value></data>
   <data name="Socket_LogTitle" xml:space="preserve"><value>Receive Log</value></data>
-  <data name="Socket_PleaseSelect" xml:space="preserve"><value>Select or create a session</value></data>
   <data name="Socket_DialogName" xml:space="preserve"><value>Session Name (optional)</value></data>
   <data name="Socket_DialogHost" xml:space="preserve"><value>Host (optional)</value></data>
   <data name="Socket_DialogPort" xml:space="preserve"><value>Port (optional)</value></data>
@@ -369,4 +368,8 @@
   <data name="Socket_StatusConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="Socket_StatusBound" xml:space="preserve"><value>Bound</value></data>
   <data name="Socket_LogConnectFailed" xml:space="preserve"><value>Connect failed</value></data>
+  <data name="Socket_TagIncoming" xml:space="preserve"><value>RX</value></data>
+  <data name="Socket_TagOutgoing" xml:space="preserve"><value>TX</value></data>
+  <data name="Socket_EmptyTitle" xml:space="preserve"><value>No Session Selected</value></data>
+  <data name="Socket_EmptyHint" xml:space="preserve"><value>Create or select a session to start debugging</value></data>
 </root>
