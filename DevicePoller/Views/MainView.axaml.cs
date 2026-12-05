@@ -94,6 +94,16 @@ public partial class MainView : UserControl
         }
     }
 
+    /// <summary>悬浮菜单关闭后清空列表选中值：避免残留选中导致下次点击同一项不触发导航</summary>
+    private void OnGroupFlyoutClosed(object? sender, EventArgs e)
+    {
+        if (sender is Popup popup)
+        {
+            var list = FindDescendants<ListBox>(popup).FirstOrDefault(item => item.Classes.Contains("flyoutList"));
+            list?.SelectedItem = null;
+        }
+    }
+
     private void OnFlyoutListSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (e.AddedItems.Count == 0 || e.AddedItems[0] is not NavItemViewModel item || DataContext is not MainViewModel viewModel)
