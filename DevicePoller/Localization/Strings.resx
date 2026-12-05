@@ -347,9 +347,6 @@
   <data name="Socket_Send" xml:space="preserve"><value>发送</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>清空</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>未运行</value></data>
-  <data name="Socket_FormatListening" xml:space="preserve"><value>监听 {0}</value></data>
-  <data name="Socket_FormatConnected" xml:space="preserve"><value>已连接 {0}</value></data>
-  <data name="Socket_FormatBound" xml:space="preserve"><value>已绑定 {0}</value></data>
   <data name="Socket_LogConnected" xml:space="preserve"><value>连接建立</value></data>
   <data name="Socket_LogDisconnected" xml:space="preserve"><value>连接断开</value></data>
   <data name="Socket_LogHexInvalid" xml:space="preserve"><value>十六进制格式错误</value></data>
@@ -368,4 +365,8 @@
   <data name="Socket_DialogInterval" xml:space="preserve"><value>定时周期毫秒（可留空）</value></data>
   <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>端口或周期必须是数字</value></data>
   <data name="Socket_ParametersLocked" xml:space="preserve"><value>连接参数创建时已确定，不可更改</value></data>
+  <data name="Socket_StatusListening" xml:space="preserve"><value>监听中</value></data>
+  <data name="Socket_StatusConnected" xml:space="preserve"><value>已连接</value></data>
+  <data name="Socket_StatusBound" xml:space="preserve"><value>已绑定</value></data>
+  <data name="Socket_LogConnectFailed" xml:space="preserve"><value>连接失败</value></data>
 </root>

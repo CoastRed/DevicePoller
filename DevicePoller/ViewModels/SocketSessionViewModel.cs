@@ -76,7 +76,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private ISocketSession? _session;
     private CancellationTokenSource? _sendLoopCts;
     private Task? _sendLoopTask;
-    private string _stateMessage = string.Empty;
 
     /// <summary>从工程配置恢复会话</summary>
     public SocketSessionViewModel(ISocketSessionFactory factory, SocketSessionConfig config)
@@ -212,14 +211,18 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             session.DataReceived -= OnSessionDataReceived;
             session.StateChanged -= OnSessionStateChanged;
             await session.DisposeAsync();
-            _stateMessage = ex.Message;
+            IsRunning = false;
             RefreshStatus();
+            AddSystemLog(string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                "{0}: {1}",
+                LangStrings.Get("Socket_LogConnectFailed"),
+                ex.Message));
             return;
         }
 
         _session = session;
         IsRunning = true;
-        _stateMessage = BuildTargetText();
         RefreshStatus();
         StartSendLoop();
     }
@@ -302,14 +305,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StatusText = LangStrings.Format(
-            Kind switch
-            {
-                SocketSessionKind.TcpServer => "Socket_FormatListening",
-                SocketSessionKind.TcpClient => "Socket_FormatConnected",
-                _ => "Socket_FormatBound",
-            },
-            _stateMessage.Length > 0 ? _stateMessage : BuildTargetText());
+        StatusText = LangStrings.Get(Kind switch
+        {
+            SocketSessionKind.TcpServer => "Socket_StatusListening",
+            SocketSessionKind.TcpClient => "Socket_StatusConnected",
+            _ => "Socket_StatusBound",
+        });
     }
 
     /// <summary>发送当前发送区内容（手动与定时共用）</summary>
@@ -419,12 +420,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
                 Clients.Remove(client);
             }
-        }
-
-        if (e.IsConnected && !IsServerKind)
-        {
-            _stateMessage = e.Message;
-            RefreshStatus();
         }
 
         AddLog(false, e.Message, LangStrings.Get(e.IsConnected ? "Socket_LogConnected" : "Socket_LogDisconnected"));

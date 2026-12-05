@@ -347,9 +347,6 @@
   <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>
-  <data name="Socket_FormatListening" xml:space="preserve"><value>Listening on {0}</value></data>
-  <data name="Socket_FormatConnected" xml:space="preserve"><value>Connected to {0}</value></data>
-  <data name="Socket_FormatBound" xml:space="preserve"><value>Bound to {0}</value></data>
   <data name="Socket_LogConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="Socket_LogDisconnected" xml:space="preserve"><value>Disconnected</value></data>
   <data name="Socket_LogHexInvalid" xml:space="preserve"><value>Invalid HEX format</value></data>
@@ -368,4 +365,8 @@
   <data name="Socket_DialogInterval" xml:space="preserve"><value>Interval ms (optional)</value></data>
   <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>Port and interval must be numbers</value></data>
   <data name="Socket_ParametersLocked" xml:space="preserve"><value>Connection parameters are locked after creation</value></data>
+  <data name="Socket_StatusListening" xml:space="preserve"><value>Listening</value></data>
+  <data name="Socket_StatusConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Socket_StatusBound" xml:space="preserve"><value>Bound</value></data>
+  <data name="Socket_LogConnectFailed" xml:space="preserve"><value>Connect failed</value></data>
 </root>

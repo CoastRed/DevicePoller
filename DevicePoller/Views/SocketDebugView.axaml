@@ -137,13 +137,13 @@
             <Setter Property="CornerRadius" Value="8" />
         </Style>
         <Style Selector="TextBlock.logTime">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontFamily" Value="Consolas, monospace" />
         </Style>
         <Style Selector="TextBlock.logContent">
             <Setter Property="FontFamily" Value="Consolas, monospace" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Styles>
