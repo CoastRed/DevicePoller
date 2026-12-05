@@ -17,6 +17,16 @@ public sealed class DialogService : IDialogService
         return viewModel.Result;
     }
 
+    public async Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
+    {
+        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
+                    ?? throw new InvalidOperationException("主窗口未就绪，无法显示对话框");
+
+        var dialog = new Views.SocketSessionDialogWindow { DataContext = viewModel };
+        await dialog.ShowDialog(owner);
+        return viewModel.Result;
+    }
+
     public Task<bool> ShowConfirmAsync(string title, string message)
     {
         var owner = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;

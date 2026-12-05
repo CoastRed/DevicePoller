@@ -179,55 +179,29 @@
                 </StackPanel>
             </Border>
 
-            <!-- 连接控制卡片 -->
+                        <!-- 连接控制卡片：连接参数创建时锁定，仅发送行为参数可调 -->
             <Border Grid.Row="1" Classes="workspace" Padding="20,16" IsVisible="{Binding HasSelectedSession}">
                 <StackPanel Spacing="10" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
-                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding KindDisplay}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TargetDisplay}" Classes="pageSubtitle" VerticalAlignment="Center" />
                     </StackPanel>
+                    <TextBlock Classes="pageSubtitle" Text="{l:Localize {x:Static loc:StringsKeys.Socket_ParametersLocked}}" />
                     <StackPanel Orientation="Horizontal" Spacing="14">
-                        <StackPanel Spacing="2">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Kind}}" />
-                            <ComboBox MinWidth="140" ItemsSource="{x:Static vm:SocketSessionViewModel.KindOptions}"
-                                      SelectedItem="{Binding Kind}" IsEnabled="{Binding !IsRunning}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Converter={x:Static views:SocketKindDisplayConverter.Instance}}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                        <!-- TCP 参数 -->
-                        <StackPanel Spacing="2" IsVisible="{Binding Kind, Converter={x:Static views:SocketKindToTcpVisibilityConverter.Instance}}">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Host}}" />
-                            <TextBox MinWidth="150" Text="{Binding Host}" IsEnabled="{Binding !IsRunning}" PlaceholderText="127.0.0.1" />
-                        </StackPanel>
-                        <StackPanel Spacing="2" IsVisible="{Binding Kind, Converter={x:Static views:SocketKindToTcpVisibilityConverter.Instance}}">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Port}}" />
-                            <TextBox MinWidth="90" Text="{Binding Port}" IsEnabled="{Binding !IsRunning}" PlaceholderText="8080" />
-                        </StackPanel>
-                        <!-- UDP 参数 -->
-                        <StackPanel Spacing="2" IsVisible="{Binding Kind, Converter={x:Static views:SocketKindToUdpVisibilityConverter.Instance}}">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_LocalPort}}" />
-                            <TextBox MinWidth="90" Text="{Binding LocalPort}" IsEnabled="{Binding !IsRunning}" PlaceholderText="8080" />
-                        </StackPanel>
-                        <StackPanel Spacing="2" IsVisible="{Binding Kind, Converter={x:Static views:SocketKindToUdpVisibilityConverter.Instance}}">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_RemoteHost}}" />
-                            <TextBox MinWidth="150" Text="{Binding RemoteHost}" IsEnabled="{Binding !IsRunning}" PlaceholderText="127.0.0.1" />
-                        </StackPanel>
-                        <StackPanel Spacing="2" IsVisible="{Binding Kind, Converter={x:Static views:SocketKindToUdpVisibilityConverter.Instance}}">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_RemotePort}}" />
-                            <TextBox MinWidth="90" Text="{Binding RemotePort}" IsEnabled="{Binding !IsRunning}" PlaceholderText="8080" />
-                        </StackPanel>
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}"
-                                  IsChecked="{Binding UseHex}" IsEnabled="{Binding !IsRunning}"
-                                  VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                                  IsChecked="{Binding UseHex}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                         <StackPanel Spacing="2">
                             <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Interval}}" />
-                            <TextBox MinWidth="120" Text="{Binding SendIntervalMilliseconds}" IsEnabled="{Binding !IsRunning}" PlaceholderText="0" />
+                            <TextBox MinWidth="120" Text="{Binding SendIntervalMilliseconds}" PlaceholderText="0" />
                         </StackPanel>
+                        <Button Classes="softAction" Padding="14,6" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}"
+                                Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
+                        <Button Classes="softAction" Padding="14,6" VerticalAlignment="Bottom" Margin="0,0,0,3"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}"
+                                Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -286,14 +260,7 @@
                         <Button Grid.Column="1" Classes="primaryAction" VerticalAlignment="Stretch" MinWidth="90"
                                 Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button Classes="softAction" Padding="14,6"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}"
-                                Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
-                        <Button Classes="softAction" Padding="14,6"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}"
-                                Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
-                    </StackPanel>
+
                 </StackPanel>
             </Border>
 

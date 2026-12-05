@@ -359,4 +359,13 @@
   <data name="Socket_UdpTarget" xml:space="preserve"><value>发送目标</value></data>
   <data name="Socket_LogTitle" xml:space="preserve"><value>接收区</value></data>
   <data name="Socket_PleaseSelect" xml:space="preserve"><value>请选择或新建一个会话</value></data>
+  <data name="Socket_DialogName" xml:space="preserve"><value>会话名称（可留空）</value></data>
+  <data name="Socket_DialogHost" xml:space="preserve"><value>主机地址（可留空）</value></data>
+  <data name="Socket_DialogPort" xml:space="preserve"><value>端口（可留空）</value></data>
+  <data name="Socket_DialogLocalPort" xml:space="preserve"><value>本地端口（可留空）</value></data>
+  <data name="Socket_DialogRemoteHost" xml:space="preserve"><value>目标地址（可留空）</value></data>
+  <data name="Socket_DialogRemotePort" xml:space="preserve"><value>目标端口（可留空）</value></data>
+  <data name="Socket_DialogInterval" xml:space="preserve"><value>定时周期毫秒（可留空）</value></data>
+  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>端口或周期必须是数字</value></data>
+  <data name="Socket_ParametersLocked" xml:space="preserve"><value>连接参数创建时已确定，不可更改</value></data>
 </root>

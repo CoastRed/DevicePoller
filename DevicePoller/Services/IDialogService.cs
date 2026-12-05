@@ -12,4 +12,7 @@ public interface IDialogService
     /// <summary>显示删除确认对话框；返回 true 表示确认执行</summary>
     Task<bool> ShowConfirmAsync(string title, string message);
 
+    /// <summary>显示新建网络调试会话对话框；返回 null 表示用户取消</summary>
+    Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel);
+
 }

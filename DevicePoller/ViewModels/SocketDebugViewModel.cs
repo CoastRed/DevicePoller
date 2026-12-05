@@ -4,37 +4,29 @@ using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
+using DevicePoller.Services;
 
 namespace DevicePoller.ViewModels;
 
-/// <summary>网络调试页：会话列表与选中会话工作区</summary>
+/// <summary>网络调试页：会话列表与选中会话工作区（会话经新建对话框创建，参数锁定）</summary>
 public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
     private readonly ISocketSessionFactory _factory;
+    private readonly IDialogService _dialogService;
 
     /// <summary>会话列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public SocketDebugViewModel(ISocketSessionFactory factory, PollerProject project)
+    public SocketDebugViewModel(ISocketSessionFactory factory, PollerProject project, IDialogService? dialogService = null)
     {
         _factory = factory;
+        _dialogService = dialogService ?? NonInteractiveDialogService.Instance;
         foreach (var config in project.SocketSessions)
         {
             Sessions.Add(new SocketSessionViewModel(factory, config));
         }
-
-        if (Sessions.Count == 0)
-        {
-            // 默认会话为 TCP 客户端，指向本机 8080 端口
-            Sessions.Add(new SocketSessionViewModel(
-                factory,
-                LangStrings.Format("Socket_DefaultSessionName", 1),
-                SocketSessionKind.TcpClient));
-        }
-
-        SelectedSession = Sessions[0];
     }
 
     #endregion
@@ -59,14 +51,25 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
 
     #region 命令
 
-    /// <summary>新建 TCP 客户端会话</summary>
+    /// <summary>弹出新建对话框创建会话（取消则不新增）</summary>
     [RelayCommand]
-    private void AddSession()
+    private async Task AddSessionAsync()
     {
-        var session = new SocketSessionViewModel(
-            _factory,
-            LangStrings.Format("Socket_DefaultSessionName", Sessions.Count + 1),
-            SocketSessionKind.TcpClient);
+        var dialogViewModel = new SocketSessionDialogViewModel();
+        var result = await _dialogService.ShowSocketSessionDialogAsync(dialogViewModel);
+        if (result is null)
+        {
+            return;
+        }
+
+        var name = string.IsNullOrWhiteSpace(result.Name)
+            ? LangStrings.Format("Socket_DefaultSessionName", Sessions.Count + 1)
+            : result.Name;
+        var session = new SocketSessionViewModel(_factory, new SocketSessionConfig
+        {
+            Name = name,
+            Settings = result.Settings,
+        });
         Sessions.Add(session);
         SelectedSession = session;
         ProjectChanged?.Invoke(this, EventArgs.Empty);
@@ -128,4 +131,23 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
     }
 
     #endregion
+
+    /// <summary>无对话框服务的兜底实现（测试与无宿主场景）：新建直接取消</summary>
+    private sealed class NonInteractiveDialogService : IDialogService
+    {
+        /// <summary>全局唯一实例</summary>
+        public static readonly NonInteractiveDialogService Instance = new();
+
+        /// <summary>不支持连接对话框</summary>
+        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
+            => throw new NotSupportedException("此环境不支持连接对话框");
+
+        /// <summary>不支持确认对话框</summary>
+        public Task<bool> ShowConfirmAsync(string title, string message)
+            => Task.FromResult(false);
+
+        /// <summary>网络会话对话框按取消处理</summary>
+        public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
+            => Task.FromResult<SocketSessionDialogResult?>(null);
+    }
 }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
 using Avalonia.Media;
@@ -56,7 +57,10 @@ public sealed class SocketClientItem
     public string Display { get; }
 }
 
-/// <summary>单个网络调试会话：参数编辑、启停、收发与日志</summary>
+/// <summary>
+/// 单个网络调试会话：启停、收发与日志
+/// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制、定时周期）可调
+/// </summary>
 public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
@@ -64,7 +68,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>接收区最多保留的日志条数</summary>
     private const int MaxLogCount = 1000;
 
-    /// <summary>收发日志落盘目录（复用应用日志目录）</summary>
+    /// <summary>收发日志落盘文件（复用应用日志目录）</summary>
     private const string LogFilePath = "logs/SocketDebug.log";
 
     private readonly ISocketSessionFactory _factory;
@@ -74,17 +78,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private Task? _sendLoopTask;
     private string _stateMessage = string.Empty;
 
-    /// <summary>创建空白会话</summary>
-    public SocketSessionViewModel(ISocketSessionFactory factory, string name, SocketSessionKind kind)
-    {
-        _factory = factory;
-        Name = name;
-        Kind = kind;
-        RefreshStatus();
-    }
-
     /// <summary>从工程配置恢复会话</summary>
-    public SocketSessionViewModel(ISocketSessionFactory factory, Core.Configuration.SocketSessionConfig config)
+    public SocketSessionViewModel(ISocketSessionFactory factory, SocketSessionConfig config)
     {
         _factory = factory;
         Name = config.Name;
@@ -103,54 +98,62 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     #endregion
 
-    #region 可观察属性
+    #region 会话参数（创建后只读）
 
     /// <summary>会话显示名</summary>
-    [ObservableProperty]
-    public partial string Name { get; set; }
+    public string Name { get; }
 
     /// <summary>所属分组名（空表示未分组）</summary>
-    [ObservableProperty]
-    public partial string Group { get; set; }
+    public string Group { get; }
 
-    /// <summary>会话类型（运行中禁止切换）</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(KindDisplay))]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    [NotifyPropertyChangedFor(nameof(IsServerKind))]
-    [NotifyPropertyChangedFor(nameof(IsClientKind))]
-    public partial SocketSessionKind Kind { get; set; }
+    /// <summary>会话类型</summary>
+    public SocketSessionKind Kind { get; }
 
     /// <summary>TCP：主机地址（服务端为监听地址，客户端为远端地址）</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    public partial string Host { get; set; }
+    public string Host { get; }
 
     /// <summary>TCP：端口（服务端为监听端口，客户端为远端端口）</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    public partial int Port { get; set; }
+    public int Port { get; }
 
     /// <summary>UDP：本机绑定主机地址</summary>
-    [ObservableProperty]
-    public partial string LocalHost { get; set; }
+    public string LocalHost { get; }
 
     /// <summary>UDP：本机绑定端口</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    public partial int LocalPort { get; set; }
+    public int LocalPort { get; }
 
     /// <summary>UDP：发送目标主机地址</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    public partial string RemoteHost { get; set; }
+    public string RemoteHost { get; }
 
     /// <summary>UDP：发送目标端口</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TargetDisplay))]
-    public partial int RemotePort { get; set; }
+    public int RemotePort { get; }
 
-    /// <summary>收发内容按十六进制解析与显示</summary>
+    /// <summary>会话类型显示名（随语言热切换刷新）</summary>
+    public string KindDisplay => LangStrings.Get(Kind switch
+    {
+        SocketSessionKind.TcpServer => "Socket_KindTcpServer",
+        SocketSessionKind.TcpClient => "Socket_KindTcpClient",
+        _ => "Socket_KindUdp",
+    });
+
+    /// <summary>会话目标摘要（列表展示）</summary>
+    public string TargetDisplay => Kind switch
+    {
+        SocketSessionKind.TcpServer => $"{Host}:{Port}",
+        SocketSessionKind.TcpClient => $"{Host}:{Port}",
+        _ => $"{LocalPort} → {RemoteHost}:{RemotePort}",
+    };
+
+    /// <summary>是否为 TCP 服务端（显示客户端下拉）</summary>
+    public bool IsServerKind => Kind == SocketSessionKind.TcpServer;
+
+    /// <summary>是否为 TCP 客户端</summary>
+    public bool IsClientKind => Kind == SocketSessionKind.TcpClient;
+
+    #endregion
+
+    #region 可观察属性
+
+    /// <summary>收发内容按十六进制解析与显示（调试高频项，运行时可调）</summary>
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
@@ -178,34 +181,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial SocketClientItem? SelectedClient { get; set; }
 
-    /// <summary>会话类型选项（下拉框数据源）</summary>
-    public static IReadOnlyList<SocketSessionKind> KindOptions { get; } =
-        [SocketSessionKind.TcpServer, SocketSessionKind.TcpClient, SocketSessionKind.Udp];
-
     /// <summary>接收日志条目列表</summary>
     public ObservableCollection<SocketLogEntry> LogEntries { get; } = [];
-
-    /// <summary>会话类型显示名（随语言热切换刷新）</summary>
-    public string KindDisplay => LangStrings.Get(Kind switch
-    {
-        SocketSessionKind.TcpServer => "Socket_KindTcpServer",
-        SocketSessionKind.TcpClient => "Socket_KindTcpClient",
-        _ => "Socket_KindUdp",
-    });
-
-    /// <summary>会话目标摘要（列表展示）</summary>
-    public string TargetDisplay => Kind switch
-    {
-        SocketSessionKind.TcpServer => $"{Host}:{Port}",
-        SocketSessionKind.TcpClient => $"{Host}:{Port}",
-        _ => $"{LocalPort} → {RemoteHost}:{RemotePort}",
-    };
-
-    /// <summary>是否为 TCP 服务端（显示客户端下拉）</summary>
-    public bool IsServerKind => Kind == SocketSessionKind.TcpServer;
-
-    /// <summary>是否为 TCP 客户端（地址端口即远端）</summary>
-    public bool IsClientKind => Kind == SocketSessionKind.TcpClient;
 
     /// <summary>状态指示颜色（运行绿色，停止灰色）</summary>
     public IBrush StatusBrush => IsRunning ? Brushes.MediumSeaGreen : Brushes.Gray;
@@ -295,7 +272,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     #region 私有方法
 
-    /// <summary>按当前编辑内容组装会话参数</summary>
+    /// <summary>按会话参数组装启动配置</summary>
     private SocketSessionSettings BuildSettings() => new()
     {
         Kind = Kind,
