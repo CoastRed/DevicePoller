@@ -198,26 +198,29 @@
             <!-- 连接控制卡片：第一行锁定参数摘要，第二行运行时可调参数与启停 -->
             <Border Grid.Row="0" Classes="workspace" Padding="20,16" IsVisible="{Binding HasSelectedSession}">
                 <StackPanel Spacing="10" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
-                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding KindDisplay}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding TargetDisplay}" Classes="pageSubtitle" VerticalAlignment="Center" />
-                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Socket_ParametersLocked}}" Classes="pageSubtitle" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding KindDisplay}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TargetDisplay}" Classes="pageSubtitle" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="softAction" Padding="14,6"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Connect}}"
+                                    Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
+                            <Button Classes="softAction" Padding="14,6"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Disconnect}}"
+                                    Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
+                        </StackPanel>
+                    </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}"
-                                  IsChecked="{Binding UseHex}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
-                        <StackPanel Spacing="2">
-                            <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Interval}}" />
+                                  IsChecked="{Binding UseHex}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Socket_Interval}}" VerticalAlignment="Center" />
                             <TextBox MinWidth="120" Text="{Binding SendIntervalMilliseconds}" PlaceholderText="0" />
                         </StackPanel>
-                        <Button Classes="softAction" Padding="14,6" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}"
-                                Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
-                        <Button Classes="softAction" Padding="14,6" VerticalAlignment="Bottom" Margin="0,0,0,3"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}"
-                                Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -270,7 +273,7 @@
                                    IsVisible="{Binding SelectedClient, Converter={x:Static ObjectConverters.IsNull}}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <TextBox Grid.Column="0" MinHeight="64" TextWrapping="Wrap" AcceptsReturn="True"
+                        <TextBox Grid.Column="0" MinHeight="64" FontSize="15" TextWrapping="Wrap" AcceptsReturn="True"
                                  Text="{Binding InputText}"
                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
                         <Button Grid.Column="1" VerticalAlignment="Stretch" MinWidth="90"
