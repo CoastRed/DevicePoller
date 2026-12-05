@@ -69,57 +69,21 @@ public partial class MainView : UserControl
         group.IsFlyoutOpen = !group.IsFlyoutOpen;
     }
 
-    private void OnGroupFlyoutOpened(object? sender, EventArgs e)
-    {
-        if (sender is Popup popup && DataContext is MainViewModel viewModel)
-        {
-            var list = FindDescendants<ListBox>(popup).FirstOrDefault(item => item.Classes.Contains("flyoutList"));
-            if (list != null)
-            {
-                list.SelectedItem = viewModel.SelectedNavItem;
-            }
-        }
-    }
-
     /// <summary>
-    /// 悬浮菜单项点击直接导航：flyout 列表的选中值在关闭后仍保留，
-    /// 再次点击同一项不会触发 SelectionChanged，必须绕开选中状态
+    /// 悬浮菜单项按下即导航：悬浮菜单是纯点击菜单，与列表选中状态完全解耦，
+    /// 避免选中值残留或 SelectionChanged 不触发导致的切换失效
     /// </summary>
-    private void OnFlyoutItemTapped(object? sender, TappedEventArgs e)
+    private void OnFlyoutItemPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is Grid { DataContext: NavItemViewModel item } && DataContext is MainViewModel viewModel)
-        {
-            viewModel.SelectedNavItem = item;
-            CloseFlyouts(viewModel);
-        }
-    }
-
-    /// <summary>悬浮菜单关闭后清空列表选中值：避免残留选中导致下次点击同一项不触发导航</summary>
-    private void OnGroupFlyoutClosed(object? sender, EventArgs e)
-    {
-        if (sender is Popup popup)
-        {
-            var list = FindDescendants<ListBox>(popup).FirstOrDefault(item => item.Classes.Contains("flyoutList"));
-            list?.SelectedItem = null;
-        }
-    }
-
-    private void OnFlyoutListSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (e.AddedItems.Count == 0 || e.AddedItems[0] is not NavItemViewModel item || DataContext is not MainViewModel viewModel)
+        if (sender is not Grid { DataContext: NavItemViewModel item } || DataContext is not MainViewModel viewModel)
         {
             return;
         }
 
+        e.Handled = true;
+        Serilog.Log.Debug("悬浮菜单导航: {Item}", item.Header);
         viewModel.SelectedNavItem = item;
-        if (sender is ListBox { DataContext: NavGroupViewModel group })
-        {
-            group.IsFlyoutOpen = false;
-        }
-        else
-        {
-            CloseFlyouts(viewModel);
-        }
+        CloseFlyouts(viewModel);
     }
 
     private void OnResizeGripPressed(object? sender, PointerPressedEventArgs e)

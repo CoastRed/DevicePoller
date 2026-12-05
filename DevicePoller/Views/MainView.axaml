@@ -128,22 +128,22 @@
 
                                                         <Popup x:Name="GroupFlyout"
                                                                IsOpen="{Binding IsFlyoutOpen, Mode=TwoWay}"
-                                                               Closed="OnGroupFlyoutClosed"
+                                                               
                                                                Placement="Right"
                                                                PlacementTarget="{Binding #GroupHeader}"
                                                                IsLightDismissEnabled="True"
                                                                WindowManagerAddShadowHint="False"
                                                                HorizontalOffset="28"
                                                                VerticalOffset="48"
-                                                               Opened="OnGroupFlyoutOpened">
+                                                               >
                                                             <Border Classes="flyoutPanel">
                                                                 <ListBox Classes="flyoutList"
                                                                          ItemsSource="{Binding Children}"
-                                                                         SelectionChanged="OnFlyoutListSelectionChanged">
+                                                                        >
                                                                     <ListBox.ItemTemplate>
                                                                         <DataTemplate x:DataType="vm:NavItemViewModel">
                                                                             <Grid ColumnDefinitions="40,*,Auto"
-                                                                                  Classes="flyoutItem" Tapped="OnFlyoutItemTapped">
+                                                                                  Classes="flyoutItem" PointerPressed="OnFlyoutItemPointerPressed">
                                                                                 <Border Grid.Column="0"
                                                                                         Classes="navIconBox"
                                                                                         Width="34"
