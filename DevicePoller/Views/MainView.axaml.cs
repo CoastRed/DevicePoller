@@ -81,6 +81,19 @@ public partial class MainView : UserControl
         }
     }
 
+    /// <summary>
+    /// 悬浮菜单项点击直接导航：flyout 列表的选中值在关闭后仍保留，
+    /// 再次点击同一项不会触发 SelectionChanged，必须绕开选中状态
+    /// </summary>
+    private void OnFlyoutItemTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Grid { DataContext: NavItemViewModel item } && DataContext is MainViewModel viewModel)
+        {
+            viewModel.SelectedNavItem = item;
+            CloseFlyouts(viewModel);
+        }
+    }
+
     private void OnFlyoutListSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (e.AddedItems.Count == 0 || e.AddedItems[0] is not NavItemViewModel item || DataContext is not MainViewModel viewModel)
