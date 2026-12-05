@@ -45,6 +45,41 @@
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.connectionList > Border.connectionItem">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover Border.connectionItem">
+            <Setter Property="Background" Value="{DynamicResource HoverSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.connectionItem">
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #142563EB" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip">
+            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+        </Style>
+        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
         </Style>
         <Style Selector="Border.connectionItem TextBlock.connectionName">
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -80,24 +115,6 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
-        <Style Selector="Border.pageHeader">
-            <Setter Property="Height" Value="78" />
-            <Setter Property="Padding" Value="24,0" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
-        </Style>
-        <Style Selector="TextBlock.pageTitle">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.pageSubtitle">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
         <Style Selector="Border.workspace">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
@@ -110,6 +127,10 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="TextBlock.pageSubtitle">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="Border.logEntry">
             <Setter Property="Padding" Value="10,6" />
@@ -128,7 +149,7 @@
     </UserControl.Styles>
 
     <Grid ColumnDefinitions="300,*" ColumnSpacing="14">
-        <!-- 左侧：会话列表 -->
+        <!-- 左侧：会话列表（样式与 PLC 客户端列表一致） -->
         <Border Grid.Column="0" Classes="connectionSidebar">
             <Grid RowDefinitions="Auto,*,Auto" Margin="16,18,16,16">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
@@ -150,6 +171,8 @@
                                     <StackPanel Grid.Column="1" Margin="9,0,0,0" Spacing="2">
                                         <TextBlock Classes="connectionName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Classes="connectionStatus" Foreground="{Binding StatusBrush}" Text="{Binding StatusText}" />
+                                        <TextBlock Classes="connectionStatus" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <Border Grid.Column="2" Classes="groupChip">
                                         <TextBlock Text="{Binding KindDisplay}" />
@@ -171,24 +194,17 @@
         </Border>
 
         <!-- 右侧：会话工作区 -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
-            <Border Grid.Row="0" Classes="pageHeader" IsVisible="{Binding HasSelectedSession}">
-                <StackPanel Spacing="3" VerticalAlignment="Center">
-                    <TextBlock Classes="pageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabSocket}}" />
-                    <TextBlock Classes="pageSubtitle" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Description}}" />
-                </StackPanel>
-            </Border>
-
-                        <!-- 连接控制卡片：连接参数创建时锁定，仅发送行为参数可调 -->
-            <Border Grid.Row="1" Classes="workspace" Padding="20,16" IsVisible="{Binding HasSelectedSession}">
+        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+            <!-- 连接控制卡片：第一行锁定参数摘要，第二行运行时可调参数与启停 -->
+            <Border Grid.Row="0" Classes="workspace" Padding="20,16" IsVisible="{Binding HasSelectedSession}">
                 <StackPanel Spacing="10" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding KindDisplay}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TargetDisplay}" Classes="pageSubtitle" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Socket_ParametersLocked}}" Classes="pageSubtitle" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Classes="pageSubtitle" Text="{l:Localize {x:Static loc:StringsKeys.Socket_ParametersLocked}}" />
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}"
                                   IsChecked="{Binding UseHex}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
@@ -207,7 +223,7 @@
             </Border>
 
             <!-- 接收区 -->
-            <Border Grid.Row="2" Classes="workspace" Padding="20,14" IsVisible="{Binding HasSelectedSession}">
+            <Border Grid.Row="1" Classes="workspace" Padding="20,14" IsVisible="{Binding HasSelectedSession}">
                 <Grid RowDefinitions="Auto,*" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
                         <TextBlock Grid.Column="0" FontWeight="SemiBold"
@@ -235,7 +251,7 @@
             </Border>
 
             <!-- 发送区 -->
-            <Border Grid.Row="3" Classes="workspace" Padding="20,14" IsVisible="{Binding HasSelectedSession}">
+            <Border Grid.Row="2" Classes="workspace" Padding="20,14" IsVisible="{Binding HasSelectedSession}">
                 <StackPanel Spacing="8" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
                     <!-- TCP 服务端定向发送（其他类型隐藏） -->
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"
@@ -257,15 +273,14 @@
                         <TextBox Grid.Column="0" MinHeight="64" TextWrapping="Wrap" AcceptsReturn="True"
                                  Text="{Binding InputText}"
                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
-                        <Button Grid.Column="1" Classes="primaryAction" VerticalAlignment="Stretch" MinWidth="90"
+                        <Button Grid.Column="1" VerticalAlignment="Stretch" MinWidth="90"
                                 Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
                     </Grid>
-
                 </StackPanel>
             </Border>
 
             <!-- 空状态 -->
-            <TextBlock Grid.Row="1" Text="{l:Localize {x:Static loc:StringsKeys.Socket_PleaseSelect}}"
+            <TextBlock Grid.Row="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_PleaseSelect}}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        IsVisible="{Binding !HasSelectedSession}" Classes="pageSubtitle" />
         </Grid>
