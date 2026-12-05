@@ -148,9 +148,13 @@
             <Setter Property="Fill" Value="Transparent" />
         </Style>
         <Style Selector="TextBlock.emptyTitle">
-            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.emptyHint">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="Border.logEntry">
             <Setter Property="Padding" Value="12,8" />
@@ -331,14 +335,14 @@
             </Border>
 
             <!-- 空状态：大图标 + 标题 + 引导提示 -->
-            <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                         IsVisible="{Binding !HasSelectedSession}" Spacing="10">
                 <Border Classes="emptyIcon">
-                    <Path Data="M5,10 H19 V16 H5 Z M8,16 V20 M12,16 V20 M16,16 V20 M12,10 V4" />
+                    <Path Data="M3,8 H8 V16 H3 Z M16,8 H21 V16 H16 Z M8,12 H10 M14,12 H16 M10,9 L8,12 L10,15 M14,9 L16,12 L14,15" />
                 </Border>
                 <TextBlock Classes="emptyTitle" HorizontalAlignment="Center"
                            Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyTitle}}" />
-                <TextBlock Classes="pageSubtitle" HorizontalAlignment="Center"
+                <TextBlock Classes="emptyHint" HorizontalAlignment="Center"
                            Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyHint}}" />
             </StackPanel>
         </Grid>
