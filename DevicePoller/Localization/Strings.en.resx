@@ -345,6 +345,19 @@
   <data name="Socket_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
   <data name="Socket_ClearAfterSend" xml:space="preserve"><value>Clear After Send</value></data>
+  <data name="Socket_CustomSuffixPlaceholder" xml:space="preserve"><value>Custom suffix</value></data>
+  <data name="Socket_LogCustomSuffixInvalid" xml:space="preserve"><value>Invalid custom suffix</value></data>
+  <data name="SendChecksum_None" xml:space="preserve"><value>None</value></data>
+  <data name="SendChecksum_Crc16Modbus" xml:space="preserve"><value>CRC16 Modbus</value></data>
+  <data name="SendChecksum_Crc16Ccitt" xml:space="preserve"><value>CRC16 CCITT</value></data>
+  <data name="SendChecksum_Crc16X25" xml:space="preserve"><value>CRC16 X25</value></data>
+  <data name="SendChecksum_Sum8" xml:space="preserve"><value>SUM8</value></data>
+  <data name="SendChecksum_XorBcc" xml:space="preserve"><value>XOR</value></data>
+  <data name="SendChecksum_Lrc" xml:space="preserve"><value>LRC</value></data>
+  <data name="SendTerminator_None" xml:space="preserve"><value>None</value></data>
+  <data name="SendTerminator_Cr" xml:space="preserve"><value>\r</value></data>
+  <data name="SendTerminator_Lf" xml:space="preserve"><value>\n</value></data>
+  <data name="SendTerminator_Crlf" xml:space="preserve"><value>\r\n</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
   <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>

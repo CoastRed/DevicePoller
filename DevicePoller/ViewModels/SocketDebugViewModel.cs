@@ -124,6 +124,9 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
                 RemoteHost = session.RemoteHost,
                 RemotePort = session.RemotePort,
                 UseHex = session.UseHex,
+                ChecksumMode = session.ChecksumMode,
+                TerminatorMode = session.TerminatorMode,
+                CustomSuffix = session.CustomSuffix,
             },
         }).ToList();
 

@@ -345,6 +345,19 @@
   <data name="Socket_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="Socket_Send" xml:space="preserve"><value>发送</value></data>
   <data name="Socket_ClearAfterSend" xml:space="preserve"><value>发送后清除输入</value></data>
+  <data name="Socket_CustomSuffixPlaceholder" xml:space="preserve"><value>自定义尾串</value></data>
+  <data name="Socket_LogCustomSuffixInvalid" xml:space="preserve"><value>自定义尾串格式错误</value></data>
+  <data name="SendChecksum_None" xml:space="preserve"><value>无校验</value></data>
+  <data name="SendChecksum_Crc16Modbus" xml:space="preserve"><value>CRC16 Modbus</value></data>
+  <data name="SendChecksum_Crc16Ccitt" xml:space="preserve"><value>CRC16 CCITT</value></data>
+  <data name="SendChecksum_Crc16X25" xml:space="preserve"><value>CRC16 X25</value></data>
+  <data name="SendChecksum_Sum8" xml:space="preserve"><value>累加和</value></data>
+  <data name="SendChecksum_XorBcc" xml:space="preserve"><value>异或校验</value></data>
+  <data name="SendChecksum_Lrc" xml:space="preserve"><value>LRC</value></data>
+  <data name="SendTerminator_None" xml:space="preserve"><value>无结束符</value></data>
+  <data name="SendTerminator_Cr" xml:space="preserve"><value>\r</value></data>
+  <data name="SendTerminator_Lf" xml:space="preserve"><value>\n</value></data>
+  <data name="SendTerminator_Crlf" xml:space="preserve"><value>\r\n</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>清空</value></data>
   <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>搜索内容</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>未运行</value></data>

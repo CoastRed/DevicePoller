@@ -128,6 +128,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         RemoteHost = config.Settings.RemoteHost;
         RemotePort = config.Settings.RemotePort;
         UseHex = config.Settings.UseHex;
+        ChecksumMode = config.Settings.ChecksumMode;
+        TerminatorMode = config.Settings.TerminatorMode;
+        CustomSuffix = config.Settings.CustomSuffix;
         RefreshStatus();
     }
 
@@ -178,6 +181,27 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         _ => $"{LocalPort} → {RemoteHost}:{RemotePort}",
     };
 
+    /// <summary>发送附加校验模式选项</summary>
+    public static IReadOnlyList<SendChecksumMode> ChecksumOptions { get; } =
+    [
+        SendChecksumMode.None,
+        SendChecksumMode.Crc16Modbus,
+        SendChecksumMode.Crc16Ccitt,
+        SendChecksumMode.Crc16X25,
+        SendChecksumMode.Sum8,
+        SendChecksumMode.XorBcc,
+        SendChecksumMode.Lrc,
+    ];
+
+    /// <summary>发送附加结束符模式选项</summary>
+    public static IReadOnlyList<SendTerminatorMode> TerminatorOptions { get; } =
+    [
+        SendTerminatorMode.None,
+        SendTerminatorMode.Cr,
+        SendTerminatorMode.Lf,
+        SendTerminatorMode.Crlf,
+    ];
+
     /// <summary>是否为 TCP 服务端（显示客户端下拉）</summary>
     public bool IsServerKind => Kind == SocketSessionKind.TcpServer;
 
@@ -201,6 +225,21 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
+
+    /// <summary>发送附加校验模式（随工程保存）</summary>
+    [ObservableProperty]
+    public partial SendChecksumMode ChecksumMode { get; set; }
+
+    /// <summary>发送附加结束符模式（随工程保存）</summary>
+    [ObservableProperty]
+    public partial SendTerminatorMode TerminatorMode { get; set; }
+
+    /// <summary>发送自定义尾串（按当前编码模式解析，随工程保存）</summary>
+    [ObservableProperty]
+    public partial string CustomSuffix { get; set; } = string.Empty;
+
+    /// <summary>是否有自定义尾串（控制清除按钮显示）</summary>
+    public bool HasCustomSuffix => !string.IsNullOrEmpty(CustomSuffix);
 
 
     /// <summary>发送区内容文本</summary>
@@ -337,6 +376,13 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         SearchText = string.Empty;
     }
 
+    /// <summary>清空自定义尾串</summary>
+    [RelayCommand]
+    private void ClearCustomSuffix()
+    {
+        CustomSuffix = string.Empty;
+    }
+
     /// <summary>复制指定日志条目的消息内容到剪贴板</summary>
     [RelayCommand]
     private void CopyLogEntry(SocketLogEntry? entry)
@@ -365,6 +411,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         RemoteHost = RemoteHost,
         RemotePort = RemotePort,
         UseHex = UseHex,
+        ChecksumMode = ChecksumMode,
+        TerminatorMode = TerminatorMode,
+        CustomSuffix = CustomSuffix,
     };
 
     /// <summary>运行中的目标地址摘要（状态栏显示）</summary>
@@ -412,11 +461,17 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        if (!SendSuffixBuilder.TryBuild(data, ChecksumMode, TerminatorMode, CustomSuffix, UseHex, out var sendData, out var suffixErrorKey))
+        {
+            _toastService.ShowError(LangStrings.Get(suffixErrorKey));
+            return;
+        }
+
         try
         {
             // 全部客户端选项映射为 null 广播
             var targetId = SelectedClient is { IsAllClients: false } client ? client.Id : null;
-            await session.SendAsync(data, targetId);
+            await session.SendAsync(sendData, targetId);
         }
         catch (Exception ex)
         {
@@ -424,7 +479,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), SocketDataEncoder.ToDisplayText(data, UseHex));
+        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), SocketDataEncoder.ToDisplayText(sendData, UseHex));
         if (ClearInputAfterSend)
         {
             InputText = string.Empty;
@@ -567,6 +622,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     /// <summary>客户端过滤变化后刷新过滤视图</summary>
     partial void OnFilterClientChanged(SocketClientItem? value) => RefreshFilteredLogEntries();
+
+    /// <summary>自定义尾串变化后同步清除按钮状态</summary>
+    partial void OnCustomSuffixChanged(string value) => OnPropertyChanged(nameof(HasCustomSuffix));
     /// <summary>把日志行追加到磁盘文件（失败静默，不影响界面）</summary>
     private void AppendLogFile(SocketLogEntry entry)
     {

@@ -26,4 +26,13 @@ public sealed record SocketSessionSettings
 
     /// <summary>收发内容按十六进制解析与显示</summary>
     public bool UseHex { get; init; }
+
+    /// <summary>发送附加校验模式</summary>
+    public SendChecksumMode ChecksumMode { get; init; }
+
+    /// <summary>发送附加结束符模式</summary>
+    public SendTerminatorMode TerminatorMode { get; init; }
+
+    /// <summary>发送自定义尾串（按编码模式解析，附加在最后且不参与校验）</summary>
+    public string CustomSuffix { get; init; } = string.Empty;
 }
