@@ -26,6 +26,10 @@ public sealed partial class NavGroupViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsExpanded { get; set; } = true;
 
+    /// <summary>展开状态变化诊断日志（排查重复切换导致的动画闪烁）</summary>
+    partial void OnIsExpandedChanged(bool value)
+        => Serilog.Log.Information("分组展开状态: {Group} -> {Expanded}", Header, value);
+
     /// <summary>收起态悬浮二级菜单显示状态</summary>
     [ObservableProperty]
     public partial bool IsFlyoutOpen { get; set; }

@@ -340,29 +340,36 @@
   <data name="Socket_RemoteHost" xml:space="preserve"><value>Target Host</value></data>
   <data name="Socket_RemotePort" xml:space="preserve"><value>Target Port</value></data>
   <data name="Socket_UseHex" xml:space="preserve"><value>HEX Mode</value></data>
-  <data name="Socket_Interval" xml:space="preserve"><value>Interval (ms, 0 = off)</value></data>
   <data name="Socket_InputPlaceholder" xml:space="preserve"><value>Enter content to send…</value></data>
   <data name="Socket_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Socket_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Socket_ClearAfterSend" xml:space="preserve"><value>Clear After Send</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
+  <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="Socket_LogConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="Socket_LogDisconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Socket_ServerStop" xml:space="preserve"><value>Close</value></data>
+  <data name="Socket_LogServerStarted" xml:space="preserve"><value>Listening started</value></data>
+  <data name="Socket_LogServerStopped" xml:space="preserve"><value>Listening closed</value></data>
+  <data name="Socket_LogClientConnected" xml:space="preserve"><value>Client {0} connected</value></data>
+  <data name="Socket_LogClientDisconnected" xml:space="preserve"><value>Client {0} disconnected</value></data>
+  <data name="Socket_CopyEntry" xml:space="preserve"><value>Copy entry</value></data>
+  <data name="Socket_Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="Socket_LogHexInvalid" xml:space="preserve"><value>Invalid HEX format</value></data>
   <data name="Socket_LogNotStarted" xml:space="preserve"><value>Session not started</value></data>
   <data name="Socket_Clients" xml:space="preserve"><value>Target Client</value></data>
   <data name="Socket_AllClients" xml:space="preserve"><value>All Clients</value></data>
   <data name="Socket_UdpTarget" xml:space="preserve"><value>Send Target</value></data>
-  <data name="Socket_LogTitle" xml:space="preserve"><value>Receive Log</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>Communication Log</value></data>
   <data name="Socket_DialogName" xml:space="preserve"><value>Session Name (optional)</value></data>
   <data name="Socket_DialogHost" xml:space="preserve"><value>Host (optional)</value></data>
   <data name="Socket_DialogPort" xml:space="preserve"><value>Port (optional)</value></data>
   <data name="Socket_DialogLocalPort" xml:space="preserve"><value>Local Port (optional)</value></data>
   <data name="Socket_DialogRemoteHost" xml:space="preserve"><value>Target Host (optional)</value></data>
   <data name="Socket_DialogRemotePort" xml:space="preserve"><value>Target Port (optional)</value></data>
-  <data name="Socket_DialogInterval" xml:space="preserve"><value>Interval ms (optional)</value></data>
-  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>Port and interval must be numbers</value></data>
+  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>Port must be a number</value></data>
   <data name="Socket_ParametersLocked" xml:space="preserve"><value>Connection parameters are locked after creation</value></data>
   <data name="Socket_StatusListening" xml:space="preserve"><value>Listening</value></data>
   <data name="Socket_StatusConnected" xml:space="preserve"><value>Connected</value></data>
@@ -370,6 +377,8 @@
   <data name="Socket_LogConnectFailed" xml:space="preserve"><value>Connect failed</value></data>
   <data name="Socket_TagIncoming" xml:space="preserve"><value>RX</value></data>
   <data name="Socket_TagOutgoing" xml:space="preserve"><value>TX</value></data>
+  <data name="Socket_TagHex" xml:space="preserve"><value>HEX</value></data>
+  <data name="Socket_TagText" xml:space="preserve"><value>TXT</value></data>
   <data name="Socket_EmptyTitle" xml:space="preserve"><value>No Session Selected</value></data>
   <data name="Socket_EmptyHint" xml:space="preserve"><value>Create or select a session to start debugging</value></data>
 </root>

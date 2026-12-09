@@ -18,8 +18,6 @@ public sealed class SocketSessionDialogViewModelTests
         Assert.Equal(SocketSessionKind.TcpClient, result!.Settings.Kind);
         Assert.Equal("127.0.0.1", result.Settings.Host);
         Assert.Equal(8080, result.Settings.Port);
-        Assert.False(result.Settings.UseHex);
-        Assert.Equal(0, result.Settings.SendIntervalMilliseconds);
     }
 
     [Fact]
@@ -58,8 +56,6 @@ public sealed class SocketSessionDialogViewModelTests
             Name = "自定义会话",
             Host = " 192.168.1.10 ",
             Port = " 9000 ",
-            UseHex = true,
-            SendIntervalMilliseconds = "500",
         };
 
         viewModel.ConfirmCommand.Execute(null);
@@ -69,8 +65,6 @@ public sealed class SocketSessionDialogViewModelTests
         Assert.Equal("自定义会话", result!.Name);
         Assert.Equal("192.168.1.10", result.Settings.Host);
         Assert.Equal(9000, result.Settings.Port);
-        Assert.True(result.Settings.UseHex);
-        Assert.Equal(500, result.Settings.SendIntervalMilliseconds);
     }
 
     [Fact]
@@ -84,14 +78,4 @@ public sealed class SocketSessionDialogViewModelTests
         Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
     }
 
-    [Fact]
-    public void Confirm_周期非数字时提示错误且不产生结果()
-    {
-        var viewModel = new SocketSessionDialogViewModel { Kind = SocketSessionKind.Udp, SendIntervalMilliseconds = "1.5" };
-
-        viewModel.ConfirmCommand.Execute(null);
-
-        Assert.Null(viewModel.Result);
-        Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
-    }
 }

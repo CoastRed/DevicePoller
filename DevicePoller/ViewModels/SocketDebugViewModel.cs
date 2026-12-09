@@ -15,17 +15,26 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
 
     private readonly ISocketSessionFactory _factory;
     private readonly IDialogService _dialogService;
+    private readonly IToastService _toastService;
+    private readonly IClipboardService _clipboardService;
 
     /// <summary>会话列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public SocketDebugViewModel(ISocketSessionFactory factory, PollerProject project, IDialogService? dialogService = null)
+    public SocketDebugViewModel(
+        ISocketSessionFactory factory,
+        PollerProject project,
+        IDialogService? dialogService = null,
+        IToastService? toastService = null,
+        IClipboardService? clipboardService = null)
     {
         _factory = factory;
         _dialogService = dialogService ?? NonInteractiveDialogService.Instance;
+        _toastService = toastService ?? NullToastService.Instance;
+        _clipboardService = clipboardService ?? NullClipboardService.Instance;
         foreach (var config in project.SocketSessions)
         {
-            Sessions.Add(new SocketSessionViewModel(factory, config));
+            Sessions.Add(new SocketSessionViewModel(factory, config, _toastService, _clipboardService));
         }
     }
 
@@ -69,7 +78,7 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         {
             Name = name,
             Settings = result.Settings,
-        });
+        }, _toastService, _clipboardService);
         Sessions.Add(session);
         SelectedSession = session;
         ProjectChanged?.Invoke(this, EventArgs.Empty);
@@ -115,7 +124,6 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
                 RemoteHost = session.RemoteHost,
                 RemotePort = session.RemotePort,
                 UseHex = session.UseHex,
-                SendIntervalMilliseconds = session.SendIntervalMilliseconds,
             },
         }).ToList();
 

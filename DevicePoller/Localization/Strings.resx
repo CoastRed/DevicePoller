@@ -340,29 +340,36 @@
   <data name="Socket_RemoteHost" xml:space="preserve"><value>目标地址</value></data>
   <data name="Socket_RemotePort" xml:space="preserve"><value>目标端口</value></data>
   <data name="Socket_UseHex" xml:space="preserve"><value>十六进制模式</value></data>
-  <data name="Socket_Interval" xml:space="preserve"><value>定时周期（毫秒，0 不启用）</value></data>
   <data name="Socket_InputPlaceholder" xml:space="preserve"><value>输入发送内容…</value></data>
   <data name="Socket_Start" xml:space="preserve"><value>启动</value></data>
   <data name="Socket_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="Socket_Send" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_ClearAfterSend" xml:space="preserve"><value>发送后清除输入</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>清空</value></data>
+  <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>搜索内容</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>未运行</value></data>
   <data name="Socket_LogConnected" xml:space="preserve"><value>连接建立</value></data>
   <data name="Socket_LogDisconnected" xml:space="preserve"><value>连接断开</value></data>
+  <data name="Socket_ServerStop" xml:space="preserve"><value>关闭</value></data>
+  <data name="Socket_LogServerStarted" xml:space="preserve"><value>监听已启动</value></data>
+  <data name="Socket_LogServerStopped" xml:space="preserve"><value>监听已关闭</value></data>
+  <data name="Socket_LogClientConnected" xml:space="preserve"><value>客户端 {0} 连接成功</value></data>
+  <data name="Socket_LogClientDisconnected" xml:space="preserve"><value>客户端 {0} 断开连接</value></data>
+  <data name="Socket_CopyEntry" xml:space="preserve"><value>复制本条消息</value></data>
+  <data name="Socket_Copied" xml:space="preserve"><value>已复制</value></data>
   <data name="Socket_LogHexInvalid" xml:space="preserve"><value>十六进制格式错误</value></data>
   <data name="Socket_LogNotStarted" xml:space="preserve"><value>会话未启动</value></data>
   <data name="Socket_Clients" xml:space="preserve"><value>目标客户端</value></data>
   <data name="Socket_AllClients" xml:space="preserve"><value>全部客户端</value></data>
   <data name="Socket_UdpTarget" xml:space="preserve"><value>发送目标</value></data>
-  <data name="Socket_LogTitle" xml:space="preserve"><value>接收区</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>通讯内容区</value></data>
   <data name="Socket_DialogName" xml:space="preserve"><value>会话名称（可留空）</value></data>
   <data name="Socket_DialogHost" xml:space="preserve"><value>主机地址（可留空）</value></data>
   <data name="Socket_DialogPort" xml:space="preserve"><value>端口（可留空）</value></data>
   <data name="Socket_DialogLocalPort" xml:space="preserve"><value>本地端口（可留空）</value></data>
   <data name="Socket_DialogRemoteHost" xml:space="preserve"><value>目标地址（可留空）</value></data>
   <data name="Socket_DialogRemotePort" xml:space="preserve"><value>目标端口（可留空）</value></data>
-  <data name="Socket_DialogInterval" xml:space="preserve"><value>定时周期毫秒（可留空）</value></data>
-  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>端口或周期必须是数字</value></data>
+  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>端口必须是数字</value></data>
   <data name="Socket_ParametersLocked" xml:space="preserve"><value>连接参数创建时已确定，不可更改</value></data>
   <data name="Socket_StatusListening" xml:space="preserve"><value>监听中</value></data>
   <data name="Socket_StatusConnected" xml:space="preserve"><value>已连接</value></data>
@@ -370,6 +377,8 @@
   <data name="Socket_LogConnectFailed" xml:space="preserve"><value>连接失败</value></data>
   <data name="Socket_TagIncoming" xml:space="preserve"><value>接收</value></data>
   <data name="Socket_TagOutgoing" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_TagHex" xml:space="preserve"><value>十六进制</value></data>
+  <data name="Socket_TagText" xml:space="preserve"><value>文本</value></data>
   <data name="Socket_EmptyTitle" xml:space="preserve"><value>尚未选择会话</value></data>
   <data name="Socket_EmptyHint" xml:space="preserve"><value>新建或从左侧选择一个会话开始调试</value></data>
 </root>

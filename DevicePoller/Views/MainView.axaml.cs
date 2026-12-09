@@ -43,6 +43,7 @@ public partial class MainView : UserControl
         }
 
         e.Handled = true;
+        Serilog.Log.Information("组头点击: {Group} 展开态={Expanded} 侧栏展开={PaneOpen}", group.Header, group.IsExpanded, viewModel.IsPaneOpen);
         foreach (var other in viewModel.NavigationGroups.Where(item => !ReferenceEquals(item, group)))
         {
             other.IsFlyoutOpen = false;
@@ -75,7 +76,7 @@ public partial class MainView : UserControl
     /// </summary>
     private void OnFlyoutItemPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Grid { DataContext: NavItemViewModel item } || DataContext is not MainViewModel viewModel)
+        if (sender is not Border { DataContext: NavItemViewModel item } || DataContext is not MainViewModel viewModel)
         {
             return;
         }

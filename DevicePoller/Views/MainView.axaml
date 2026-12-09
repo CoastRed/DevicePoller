@@ -137,33 +137,34 @@
                                                                VerticalOffset="48"
                                                                >
                                                             <Border Classes="flyoutPanel">
-                                                                <ListBox Classes="flyoutList"
+                                                                <ItemsControl Classes="flyoutList"
                                                                          ItemsSource="{Binding Children}"
                                                                         >
-                                                                    <ListBox.ItemTemplate>
+                                                                    <ItemsControl.ItemTemplate>
                                                                         <DataTemplate x:DataType="vm:NavItemViewModel">
-                                                                            <Grid ColumnDefinitions="40,*,Auto"
-                                                                                  Classes="flyoutItem" PointerPressed="OnFlyoutItemPointerPressed">
-                                                                                <Border Grid.Column="0"
-                                                                                        Classes="navIconBox"
-                                                                                        Width="34"
-                                                                                        Height="34">
-                                                                                    <Panel>
-                                                                                        <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
-                                                                                        <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
-                                                                                        <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
-                                                                                        <Path Classes="navIcon" Data="{StaticResource SocketIcon}" IsVisible="{Binding IsSocketPage}" />
-                                                                                        <Path Classes="navIcon" Data="{StaticResource SettingsIcon}" IsVisible="{Binding IsConfigPage}" />
-                                                                                    </Panel>
-                                                                                </Border>
-                                                                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
-                                                                                    <TextBlock Classes="navTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
-                                                                                    <TextBlock Classes="navDescription" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
-                                                                                </StackPanel>
-                                                                            </Grid>
+                                                                            <Border Classes="flyoutItem" PointerPressed="OnFlyoutItemPointerPressed">
+                                                                                <Grid ColumnDefinitions="40,*,Auto">
+                                                                                    <Border Grid.Column="0"
+                                                                                            Classes="navIconBox"
+                                                                                            Width="34"
+                                                                                            Height="34">
+                                                                                        <Panel>
+                                                                                            <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
+                                                                                            <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
+                                                                                            <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
+                                                                                            <Path Classes="navIcon" Data="{StaticResource SocketIcon}" IsVisible="{Binding IsSocketPage}" />
+                                                                                            <Path Classes="navIcon" Data="{StaticResource SettingsIcon}" IsVisible="{Binding IsConfigPage}" />
+                                                                                        </Panel>
+                                                                                    </Border>
+                                                                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                                                                        <TextBlock Classes="navTitle" Text="{Binding Header}" TextTrimming="CharacterEllipsis" />
+                                                                                        <TextBlock Classes="navDescription" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
+                                                                            </Border>
                                                                         </DataTemplate>
-                                                                    </ListBox.ItemTemplate>
-                                                                </ListBox>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
                                                             </Border>
                                                         </Popup>
                                                     </Panel>
@@ -178,17 +179,14 @@
                                                     <ListBox.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:NavItemViewModel">
                                                             <Grid ColumnDefinitions="72,*,Auto"
-                                                                  Classes="navItem"
-                                                                  Classes.enter0="{Binding IsEnterStage0}"
-                                                                  Classes.enter1="{Binding IsEnterStage1}"
-                                                                  Classes.enter2="{Binding IsEnterStage2}">
+                                                                  Classes="navItem">
                                                                 <Border Grid.Column="0"
                                                                         Classes="navIconBox"
                                                                         Width="44"
                                                                         Height="44"
                                                                         Margin="14,0,0,0"
                                                                         HorizontalAlignment="Left">
-                                                                    <Panel>
+                                                                        <Panel>
                                                                         <Path Classes="navIcon" Data="{StaticResource ClientIcon}" IsVisible="{Binding IsClientPage}" />
                                                                         <Path Classes="navIcon" Data="{StaticResource SimulatorIcon}" IsVisible="{Binding IsSimulatorPage}" />
                                                                         <Path Classes="navIcon" Data="{StaticResource MonitorIcon}" IsVisible="{Binding IsMonitorPage}" />
@@ -450,16 +448,24 @@
             <Setter Property="RenderTransform" Value="translateY(-10px)" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="MaxHeight" Duration="0:0:0.32" Easing="CubicEaseOut" />
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" />
+                    <!-- 折叠用短过渡：快速完成收起，避免未完成的收缩中途重播入场动画造成闪烁 -->
+                    <DoubleTransition Property="MaxHeight" Duration="0:0:0.12" Easing="CubicEaseIn" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="ListBox.navGroupList.open">
-            <Setter Property="MaxHeight" Value="216" />
+            <Setter Property="MaxHeight" Value="400" />
             <Setter Property="Opacity" Value="1" />
             <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <!-- 展开用慢过渡；列表整体不做透明度过渡，避免与内容淡入叠乘 -->
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
         </Style>
 
         <Style Selector="ListBox.navGroupList > ListBoxItem">
@@ -482,42 +488,6 @@
         <Style Selector="Grid.navItem">
             <Setter Property="Height" Value="58" />
             <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="ListBox.navGroupList.open Grid.enter0">
-            <Style.Animations>
-                <Animation Duration="0:0:0.26" Easing="CubicEaseOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="ListBox.navGroupList.open Grid.enter1">
-            <Style.Animations>
-                <Animation Duration="0:0:0.26" Delay="0:0:0.08" Easing="CubicEaseOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="ListBox.navGroupList.open Grid.enter2">
-            <Style.Animations>
-                <Animation Duration="0:0:0.26" Delay="0:0:0.16" Easing="CubicEaseOut">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
         </Style>
 
 
@@ -583,28 +553,22 @@
             <Setter Property="BoxShadow" Value="0 16 40 0 #66152338" />
             <Setter Property="MinWidth" Value="248" />
         </Style>
-        <Style Selector="ListBox.flyoutList">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="ListBox.flyoutList > ListBoxItem">
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="ListBox.flyoutList > ListBoxItem /template/ ContentPresenter">
+        <Style Selector="ItemsControl.flyoutList">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="ListBox.flyoutList > ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
-        </Style>
-        <Style Selector="ListBox.flyoutList > ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-        </Style>
-        <Style Selector="Grid.flyoutItem">
+        <Style Selector="Border.flyoutItem">
             <Setter Property="Height" Value="54" />
-            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="Margin" Value="6,2" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.flyoutItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
         </Style>
 
 

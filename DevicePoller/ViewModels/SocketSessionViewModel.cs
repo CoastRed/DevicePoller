@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
+using DevicePoller.Services;
 using Avalonia.Media;
 
 namespace DevicePoller.ViewModels;
@@ -13,26 +15,30 @@ namespace DevicePoller.ViewModels;
 public sealed class SocketLogEntry
 {
     /// <summary>创建日志条目（isSystem 表示非收发的提示信息）</summary>
-    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false)
+    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false)
     {
         Time = time;
         IsIncoming = isIncoming;
         Remote = remote;
         Content = content;
         IsSystem = isSystem;
+        UseHex = useHex;
     }
 
     /// <summary>记录时间</summary>
     public DateTimeOffset Time { get; }
 
-    /// <summary>时间文本（时分秒毫秒）</summary>
-    public string TimeText => Time.ToString("HH:mm:ss.fff");
+    /// <summary>时间文本（年月日时分秒毫秒）</summary>
+    public string TimeText => Time.ToString("yyyy-MM-dd HH:mm:ss.fff");
 
     /// <summary>是否接收方向（false 为发送）</summary>
     public bool IsIncoming { get; }
 
     /// <summary>是否为系统提示条目（连接失败、格式错误等）</summary>
     public bool IsSystem { get; }
+
+    /// <summary>内容是否按十六进制展示（系统消息无模式）</summary>
+    public bool UseHex { get; }
 
     /// <summary>方向标签文字（随创建时语言，历史条目不刷新）</summary>
     public string DirectionLabel => IsSystem
@@ -41,6 +47,14 @@ public sealed class SocketLogEntry
 
     /// <summary>方向符号（接收显示 ←，发送显示 →）</summary>
     public string DirectionText => IsIncoming ? "←" : "→";
+
+    /// <summary>内容模式标签（十六进制/文本，系统消息为空）</summary>
+    public string ModeLabel => IsSystem
+        ? string.Empty
+        : LangStrings.Get(UseHex ? "Socket_TagHex" : "Socket_TagText");
+
+    /// <summary>是否显示内容模式标签（系统消息无模式）</summary>
+    public bool HasMode => !IsSystem;
 
     /// <summary>对端地址</summary>
     public string Remote { get; }
@@ -55,15 +69,19 @@ public sealed class SocketLogEntry
 /// <summary>TCP 服务端已连接客户端条目</summary>
 public sealed class SocketClientItem
 {
-    /// <summary>创建客户端条目</summary>
-    public SocketClientItem(string id, string display)
+    /// <summary>创建客户端条目（isAllClients 表示全部客户端选项）</summary>
+    public SocketClientItem(string id, string display, bool isAllClients = false)
     {
         Id = id;
         Display = display;
+        IsAllClients = isAllClients;
     }
 
-    /// <summary>客户端标识（定向发送用）</summary>
+    /// <summary>客户端标识（全部客户端为空，广播发送）</summary>
     public string Id { get; }
+
+    /// <summary>是否为全部客户端选项</summary>
+    public bool IsAllClients { get; }
 
     /// <summary>显示文本（远端地址）</summary>
     public string Display { get; }
@@ -71,7 +89,7 @@ public sealed class SocketClientItem
 
 /// <summary>
 /// 单个网络调试会话：启停、收发与日志
-/// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制、定时周期）可调
+/// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制）可调
 /// </summary>
 public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 {
@@ -84,15 +102,22 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private const string LogFilePath = "logs/SocketDebug.log";
 
     private readonly ISocketSessionFactory _factory;
+    private readonly IToastService _toastService;
+    private readonly IClipboardService _clipboardService;
     private readonly object _fileLock = new();
     private ISocketSession? _session;
-    private CancellationTokenSource? _sendLoopCts;
-    private Task? _sendLoopTask;
 
     /// <summary>从工程配置恢复会话</summary>
-    public SocketSessionViewModel(ISocketSessionFactory factory, SocketSessionConfig config)
+    public SocketSessionViewModel(
+        ISocketSessionFactory factory,
+        SocketSessionConfig config,
+        IToastService? toastService = null,
+        IClipboardService? clipboardService = null)
     {
         _factory = factory;
+        _toastService = toastService ?? NullToastService.Instance;
+        _clipboardService = clipboardService ?? NullClipboardService.Instance;
+        LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
         Name = config.Name;
         Group = config.Group;
         Kind = config.Settings.Kind;
@@ -103,7 +128,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         RemoteHost = config.Settings.RemoteHost;
         RemotePort = config.Settings.RemotePort;
         UseHex = config.Settings.UseHex;
-        SendIntervalMilliseconds = config.Settings.SendIntervalMilliseconds;
         RefreshStatus();
     }
 
@@ -157,6 +181,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>是否为 TCP 服务端（显示客户端下拉）</summary>
     public bool IsServerKind => Kind == SocketSessionKind.TcpServer;
 
+    /// <summary>启动按钮文本（服务端为启动，其余为连接）</summary>
+    public string StartButtonText => LangStrings.Get(IsServerKind ? "Socket_Start" : "Conn_Connect");
+
+    /// <summary>关闭按钮文本（服务端为关闭，其余为断开）</summary>
+    public string StopButtonText => LangStrings.Get(IsServerKind ? "Socket_ServerStop" : "Conn_Disconnect");
+
     /// <summary>是否为 TCP 客户端</summary>
     public bool IsClientKind => Kind == SocketSessionKind.TcpClient;
 
@@ -164,13 +194,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     #region 可观察属性
 
-    /// <summary>收发内容按十六进制解析与显示（调试高频项，运行时可调）</summary>
+    /// <summary>收发内容按十六进制解析与显示（随工程保存，运行时可调）</summary>
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
-    /// <summary>定时发送周期（毫秒），0 表示不启用</summary>
+    /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
-    public partial int SendIntervalMilliseconds { get; set; }
+    public partial bool ClearInputAfterSend { get; set; }
+
 
     /// <summary>发送区内容文本</summary>
     [ObservableProperty]
@@ -194,6 +225,20 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     /// <summary>接收日志条目列表</summary>
     public ObservableCollection<SocketLogEntry> LogEntries { get; } = [];
+
+    /// <summary>过滤后的日志视图（内容搜索与客户端过滤共用）</summary>
+    public ObservableCollection<SocketLogEntry> FilteredLogEntries { get; } = [];
+
+    /// <summary>内容搜索关键字（空表示不过滤）</summary>
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>客户端过滤选项（null 表示全部）</summary>
+    [ObservableProperty]
+    public partial SocketClientItem? FilterClient { get; set; }
+
+    /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
+    public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 
     /// <summary>状态指示颜色（运行绿色，停止灰色）</summary>
     public IBrush StatusBrush => IsRunning ? Brushes.MediumSeaGreen : Brushes.Gray;
@@ -236,7 +281,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         _session = session;
         IsRunning = true;
         RefreshStatus();
-        StartSendLoop();
+        Clients.Insert(0, new SocketClientItem(string.Empty, LangStrings.Get("Socket_AllClients"), isAllClients: true));
+        SelectedClient = Clients[0];
+        FilterClient = Clients[0];
     }
 
     /// <summary>停止会话</summary>
@@ -249,11 +296,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StopSendLoop();
         _session = null;
         IsRunning = false;
         Clients.Clear();
         SelectedClient = null;
+        FilterClient = null;
         try
         {
             await session.StopAsync();
@@ -283,6 +330,26 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         LogEntries.Clear();
     }
 
+    /// <summary>清空搜索关键字</summary>
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchText = string.Empty;
+    }
+
+    /// <summary>复制指定日志条目的消息内容到剪贴板</summary>
+    [RelayCommand]
+    private void CopyLogEntry(SocketLogEntry? entry)
+    {
+        if (entry is null)
+        {
+            return;
+        }
+
+        _clipboardService.SetText(entry.Content);
+        _toastService.ShowSuccess(LangStrings.Get("Socket_Copied"));
+    }
+
     #endregion
 
     #region 私有方法
@@ -298,7 +365,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         RemoteHost = RemoteHost,
         RemotePort = RemotePort,
         UseHex = UseHex,
-        SendIntervalMilliseconds = SendIntervalMilliseconds,
     };
 
     /// <summary>运行中的目标地址摘要（状态栏显示）</summary>
@@ -331,13 +397,13 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         var session = _session;
         if (session is null)
         {
-            AddSystemLog(LangStrings.Get("Socket_LogNotStarted"));
+            _toastService.ShowError(LangStrings.Get("Socket_LogNotStarted"));
             return;
         }
 
         if (!SocketDataEncoder.TryParse(InputText, UseHex, out var data))
         {
-            AddSystemLog(LangStrings.Get("Socket_LogHexInvalid"));
+            _toastService.ShowError(LangStrings.Get("Socket_LogHexInvalid"));
             return;
         }
 
@@ -348,56 +414,21 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         try
         {
-            await session.SendAsync(data, SelectedClient?.Id);
+            // 全部客户端选项映射为 null 广播
+            var targetId = SelectedClient is { IsAllClients: false } client ? client.Id : null;
+            await session.SendAsync(data, targetId);
         }
         catch (Exception ex)
         {
-            AddSystemLog(ex.Message);
+            _toastService.ShowError(ex.Message);
             return;
         }
 
         AddLog(true, SelectedClient?.Display ?? BuildTargetText(), SocketDataEncoder.ToDisplayText(data, UseHex));
-    }
-
-    /// <summary>启动定时发送循环（周期大于 0 时）</summary>
-    private void StartSendLoop()
-    {
-        if (SendIntervalMilliseconds <= 0)
+        if (ClearInputAfterSend)
         {
-            return;
+            InputText = string.Empty;
         }
-
-        _sendLoopCts = new CancellationTokenSource();
-        var token = _sendLoopCts.Token;
-        _sendLoopTask = Task.Run(async () =>
-        {
-            try
-            {
-                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(SendIntervalMilliseconds));
-                while (await timer.WaitForNextTickAsync(token))
-                {
-                    await SendCurrentAsync();
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // 定时发送被停止，属正常流程
-            }
-        });
-    }
-
-    /// <summary>停止定时发送循环</summary>
-    private void StopSendLoop()
-    {
-        if (_sendLoopCts is null)
-        {
-            return;
-        }
-
-        _sendLoopCts.Cancel();
-        _sendLoopCts.Dispose();
-        _sendLoopCts = null;
-        _sendLoopTask = null;
     }
 
     /// <summary>底层接收数据回调（IO 线程，调度回 UI 线程展示）</summary>
@@ -430,17 +461,31 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
                     SelectedClient = null;
                 }
 
+                if (FilterClient == client)
+                {
+                    FilterClient = null;
+                }
+
                 Clients.Remove(client);
             }
         }
 
-        AddLog(false, e.Message, LangStrings.Get(e.IsConnected ? "Socket_LogConnected" : "Socket_LogDisconnected"));
+        var logKey = IsServerKind
+            ? (e.ClientId is not null
+                ? (e.IsConnected ? "Socket_LogClientConnected" : "Socket_LogClientDisconnected")
+                : (e.IsConnected ? "Socket_LogServerStarted" : "Socket_LogServerStopped"))
+            : (e.IsConnected ? "Socket_LogConnected" : "Socket_LogDisconnected");
+        // 客户端上下线为整句内容（地址并入句子），其余仍拆分显示地址
+        var content = IsServerKind && e.ClientId is not null
+            ? LangStrings.Format(logKey, e.Message)
+            : LangStrings.Get(logKey);
+        AddSystemLog(content);
     }
 
     /// <summary>追加一条收发日志（含落盘）</summary>
     private void AddLog(bool isOutgoing, string remote, string content)
     {
-        var entry = new SocketLogEntry(DateTimeOffset.Now, !isOutgoing, remote, content);
+        var entry = new SocketLogEntry(DateTimeOffset.Now, !isOutgoing, remote, content, useHex: UseHex);
         LogEntries.Add(entry);
         while (LogEntries.Count > MaxLogCount)
         {
@@ -451,9 +496,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     }
 
     /// <summary>追加一条系统提示日志（无收发方向，样式中性）</summary>
-    private void AddSystemLog(string message)
+    private void AddSystemLog(string message, string remote = "")
     {
-        var entry = new SocketLogEntry(DateTimeOffset.Now, true, string.Empty, message, isSystem: true);
+        var entry = new SocketLogEntry(DateTimeOffset.Now, true, remote, message, isSystem: true);
         LogEntries.Add(entry);
         while (LogEntries.Count > MaxLogCount)
         {
@@ -463,6 +508,65 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         AppendLogFile(entry);
     }
 
+    /// <summary>判断日志条目是否满足当前搜索与客户端过滤</summary>
+    private bool MatchesFilter(SocketLogEntry entry)
+    {
+        var filterAddress = FilterClient is { IsAllClients: false } client ? client.Display : null;
+        if (filterAddress is not null && !string.Equals(entry.Remote, filterAddress, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var search = SearchText?.Trim();
+        if (!string.IsNullOrEmpty(search) && !entry.Content.Contains(search, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>按当前条件重建过滤视图</summary>
+    private void RefreshFilteredLogEntries()
+    {
+        FilteredLogEntries.Clear();
+        foreach (var entry in LogEntries)
+        {
+            if (MatchesFilter(entry))
+            {
+                FilteredLogEntries.Add(entry);
+            }
+        }
+    }
+
+    /// <summary>日志集合变更时增量同步过滤视图</summary>
+    private void OnLogEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case NotifyCollectionChangedAction.Add when e.NewItems is [SocketLogEntry entry]:
+                if (MatchesFilter(entry))
+                {
+                    FilteredLogEntries.Add(entry);
+                }
+
+                break;
+            default:
+                // 移除、清空等场景直接全量重建
+                RefreshFilteredLogEntries();
+                break;
+        }
+    }
+
+    /// <summary>内容搜索关键字变化后刷新过滤视图并同步清除按钮状态</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        RefreshFilteredLogEntries();
+        OnPropertyChanged(nameof(HasSearchText));
+    }
+
+    /// <summary>客户端过滤变化后刷新过滤视图</summary>
+    partial void OnFilterClientChanged(SocketClientItem? value) => RefreshFilteredLogEntries();
     /// <summary>把日志行追加到磁盘文件（失败静默，不影响界面）</summary>
     private void AppendLogFile(SocketLogEntry entry)
     {
@@ -492,18 +596,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     {
         OnPropertyChanged(nameof(KindDisplay));
         OnPropertyChanged(nameof(TargetDisplay));
+        OnPropertyChanged(nameof(StartButtonText));
+        OnPropertyChanged(nameof(StopButtonText));
         RefreshStatus();
     }
 
     #endregion
 
-    #region 生命周期
-
-    /// <summary>释放资源（停止定时循环）</summary>
-    protected override void DisposeCore()
-    {
-        StopSendLoop();
-    }
-
-    #endregion
 }

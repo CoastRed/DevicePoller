@@ -168,14 +168,20 @@
         <Style Selector="Border.logEntry.out">
             <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         </Style>
+        <Style Selector="Border.logEntry.sys">
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+        </Style>
         <Style Selector="TextBlock.logMeta">
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineHeight" Value="16" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontFamily" Value="Consolas, monospace" />
         </Style>
         <Style Selector="TextBlock.logTag">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="FontFamily" Value="Consolas, monospace" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="Border.logEntry.in TextBlock.logTag">
@@ -186,9 +192,36 @@
         </Style>
         <Style Selector="TextBlock.logContent">
             <Setter Property="FontFamily" Value="Consolas, monospace" />
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontSize" Value="16" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Button.copyLogButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Opacity" Value="0.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.copyLogButton:pointerover">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.copyLogButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.clearSearchButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.clearSearchButton:pointerover">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.clearSearchButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
     </UserControl.Styles>
 
@@ -252,11 +285,11 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button Classes="softAction" Padding="14,6"
-                                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Connect}}"
+                                    Content="{Binding StartButtonText}"
                                     Command="{Binding StartSessionCommand}"
                                     IsEnabled="{Binding !IsRunning}" />
                             <Button Classes="softAction" Padding="14,6"
-                                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Disconnect}}"
+                                    Content="{Binding StopButtonText}"
                                     Command="{Binding StopSessionCommand}"
                                     IsEnabled="{Binding IsRunning}" />
                         </StackPanel>
@@ -264,10 +297,6 @@
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}"
                                   IsChecked="{Binding UseHex}" VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Socket_Interval}}" VerticalAlignment="Center" />
-                            <TextBox MinWidth="120" Text="{Binding SendIntervalMilliseconds}" PlaceholderText="0" />
-                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -275,14 +304,35 @@
             <!-- 接收区 -->
             <Border Grid.Row="1" Classes="workspace" Padding="20,14" IsVisible="{Binding HasSelectedSession}">
                 <Grid RowDefinitions="Auto,*" DataContext="{Binding SelectedSession}" x:DataType="vm:SocketSessionViewModel">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
                         <TextBlock Grid.Column="0" FontWeight="SemiBold"
                                    Text="{l:Localize {x:Static loc:StringsKeys.Socket_LogTitle}}" />
-                        <Button Grid.Column="1" Classes="softAction" Padding="10,4"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <TextBox Width="160" Text="{Binding SearchText}"
+                                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_SearchPlaceholder}}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="clearSearchButton" Command="{Binding ClearSearchCommand}"
+                                            IsVisible="{Binding HasSearchText}">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
+                                              Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <ComboBox Width="150" IsVisible="{Binding IsServerKind}"
+                                      ItemsSource="{Binding Clients}" SelectedItem="{Binding FilterClient}"
+                                      PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_AllClients}}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SocketClientItem">
+                                        <TextBlock Text="{Binding Display}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Classes="softAction" Padding="10,4"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
+                        </StackPanel>
                     </Grid>
                     <ListBox Grid.Row="1" x:Name="LogList" Classes="connectionList"
-                             ItemsSource="{Binding LogEntries}">
+                             ItemsSource="{Binding FilteredLogEntries}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:SocketLogEntry">
                                 <Border Classes="logEntry"
@@ -290,13 +340,23 @@
                                         Classes.out="{Binding !IsIncoming}"
                                         Classes.sys="{Binding IsSystem}">
                                     <StackPanel Spacing="4">
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Classes="logMeta" Text="{Binding TimeText}" />
-                                            <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" />
-                                            <TextBlock Classes="logMeta" Text="{Binding Remote}"
-                                                       IsVisible="{Binding HasRemote}" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock Classes="logContent" Text="{Binding Content}" />
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                                            <TextBlock Grid.Column="0" Classes="logMeta" Text="{Binding TimeText}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="logTag" Text="{Binding ModeLabel}"
+                                                           IsVisible="{Binding HasMode}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Classes="logMeta" Text="{Binding Remote}"
+                                                       IsVisible="{Binding HasRemote}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <Button Grid.Column="3" Classes="copyLogButton" VerticalAlignment="Center"
+                                                    Command="{Binding $parent[ListBox].DataContext.CopyLogEntryCommand}" CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Socket_CopyEntry}}">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
+                                                      Data="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+                                            </Button>
+                                        </Grid>
+                                        <SelectableTextBlock Classes="logContent" Text="{Binding Content}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -324,8 +384,13 @@
                                    Text="{l:Localize {x:Static loc:StringsKeys.Socket_AllClients}}"
                                    IsVisible="{Binding SelectedClient, Converter={x:Static ObjectConverters.IsNull}}" />
                     </StackPanel>
+                    <!-- 发送临时配置（不随工程保存） -->
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearAfterSend}}"
+                                  IsChecked="{Binding ClearInputAfterSend}" VerticalAlignment="Center" />
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <TextBox Grid.Column="0" MinHeight="64" FontSize="15" TextWrapping="Wrap" AcceptsReturn="True"
+                        <TextBox Grid.Column="0" MinHeight="64" FontSize="17" TextWrapping="Wrap" AcceptsReturn="True"
                                  Text="{Binding InputText}"
                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
                         <Button Grid.Column="1" VerticalAlignment="Stretch" MinWidth="90"

@@ -52,6 +52,7 @@ internal sealed class TouchSocketTcpServerSession : ISocketSession
             .SetListenIPHosts($"{_settings.Host}:{_settings.Port}")).ConfigureAwait(false);
         await _service.StartAsync(cancellationToken).ConfigureAwait(false);
         _running = true;
+        StateChanged?.Invoke(this, new SocketStateChangedEventArgs { IsConnected = true, Message = $"{_settings.Host}:{_settings.Port}" });
     }
 
     /// <summary>停止监听并断开全部客户端</summary>

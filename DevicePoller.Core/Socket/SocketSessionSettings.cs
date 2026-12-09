@@ -26,7 +26,4 @@ public sealed record SocketSessionSettings
 
     /// <summary>收发内容按十六进制解析与显示</summary>
     public bool UseHex { get; init; }
-
-    /// <summary>定时发送周期（毫秒），0 表示不启用</summary>
-    public int SendIntervalMilliseconds { get; init; }
 }

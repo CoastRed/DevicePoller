@@ -327,7 +327,6 @@ public sealed class PollerProjectStoreTests : IDisposable
                         Host = "0.0.0.0",
                         Port = 9000,
                         UseHex = true,
-                        SendIntervalMilliseconds = 1000,
                     },
                     PresetMessages = [new SocketPresetMessageConfig { Name = "心跳", Content = "01 02", UseHex = true }],
                 },
@@ -357,7 +356,6 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal("0.0.0.0", first.Settings.Host);
         Assert.Equal(9000, first.Settings.Port);
         Assert.True(first.Settings.UseHex);
-        Assert.Equal(1000, first.Settings.SendIntervalMilliseconds);
         var message = Assert.Single(first.PresetMessages);
         Assert.Equal("心跳", message.Name);
         Assert.Equal("01 02", message.Content);

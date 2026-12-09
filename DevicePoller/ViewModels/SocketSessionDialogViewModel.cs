@@ -11,7 +11,7 @@ public sealed record SocketSessionDialogResult(string Name, SocketSessionSetting
 
 /// <summary>
 /// 新建网络调试会话对话框：类型默认 TCP 客户端、地址与端口均可留空
-/// 留空提交时自动使用默认值（客户端 127.0.0.1、服务端 0.0.0.0、端口 8080、周期 0）
+/// 留空提交时自动使用默认值（客户端 127.0.0.1、服务端 0.0.0.0、端口 8080）
 /// </summary>
 public sealed partial class SocketSessionDialogViewModel : ViewModelBase
 {
@@ -56,13 +56,6 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     [ObservableProperty]
     public partial string RemotePort { get; set; }
 
-    /// <summary>十六进制模式</summary>
-    [ObservableProperty]
-    public partial bool UseHex { get; set; }
-
-    /// <summary>定时发送周期毫秒（可留空，默认 0 不启用）</summary>
-    [ObservableProperty]
-    public partial string SendIntervalMilliseconds { get; set; }
 
     /// <summary>校验错误信息</summary>
     [ObservableProperty]
@@ -77,7 +70,6 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
         LocalPort = string.Empty;
         RemoteHost = string.Empty;
         RemotePort = string.Empty;
-        SendIntervalMilliseconds = string.Empty;
         ErrorMessage = string.Empty;
     }
 
@@ -105,13 +97,6 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     {
         ErrorMessage = string.Empty;
 
-        var interval = ParseOrDefault(SendIntervalMilliseconds, 0);
-        if (interval is null)
-        {
-            ErrorMessage = LangStrings.Get("Socket_DialogInvalidNumber");
-            return;
-        }
-
         var settings = Kind switch
         {
             SocketSessionKind.TcpServer or SocketSessionKind.TcpClient => BuildTcpSettings(),
@@ -122,7 +107,6 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
             return;
         }
 
-        settings = settings with { UseHex = UseHex, SendIntervalMilliseconds = interval.Value };
         Result = new SocketSessionDialogResult(Name.Trim(), settings);
         ConfirmRequested?.Invoke(this, EventArgs.Empty);
     }
