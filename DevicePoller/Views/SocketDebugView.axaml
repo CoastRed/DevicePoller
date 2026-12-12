@@ -39,6 +39,9 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
         </Style>
+        <Style Selector="StackPanel.scriptForm TextBlock.fieldLabel">
+            <Setter Property="FontSize" Value="17" />
+        </Style>
         <Style Selector="Border.connectionItem">
             <Setter Property="MinHeight" Value="58" />
             <Setter Property="Padding" Value="12,10" />
@@ -748,7 +751,7 @@
                                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                                             <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" IsVisible="{Binding IsAutomated}" VerticalAlignment="Center" />
                                                             <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                            <Button Grid.Column="2" Classes="softAction" Padding="8,2" FontSize="11"
+                                                            <Button Grid.Column="2" Classes="softAction" FontSize="14"
                                                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_SendScript}}"
                                                                     Command="{Binding $parent[ItemsControl].DataContext.SendScriptCommand}"
                                                                     CommandParameter="{Binding}" />
@@ -759,11 +762,11 @@
                                                         </StackPanel>
                                                         <TextBlock Classes="logMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" Opacity="0.7" />
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <Button Classes="softAction" Padding="8,2" FontSize="11"
+                                                            <Button Classes="softAction" FontSize="14"
                                                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_EditScript}}"
                                                                     Command="{Binding $parent[ItemsControl].DataContext.OpenEditScriptFormCommand}"
                                                                     CommandParameter="{Binding}" />
-                                                            <Button Classes="ghostAction" Padding="8,2" FontSize="11"
+                                                            <Button Classes="ghostAction" FontSize="14"
                                                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_DeleteScript}}"
                                                                     Command="{Binding $parent[ItemsControl].DataContext.DeleteScriptCommand}"
                                                                     CommandParameter="{Binding}" />
@@ -779,12 +782,18 @@
                         <!-- 右：新建/编辑表单 -->
                         <ScrollViewer Grid.Column="1">
                             <Border Classes="operationCard">
-                                <StackPanel DataContext="{Binding ScriptForm}" x:DataType="vm:SocketScriptFormViewModel" Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+                                <StackPanel DataContext="{Binding ScriptForm}" x:DataType="vm:SocketScriptFormViewModel" Classes="scriptForm" Spacing="10">
                                     <TextBlock FontSize="15" FontWeight="SemiBold"
                                                Text="{l:Localize {x:Static loc:StringsKeys.Script_DialogTitle}}" />
 
+                                    <!-- 名称 -->
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldName}}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Height="34" Text="{Binding Name}" />
+                                    </Grid>
+
                                     <!-- 模式选择 -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Kind}}" VerticalAlignment="Center" />
                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode}">
                                             <ComboBox.ItemTemplate>
@@ -796,7 +805,7 @@
                                     </Grid>
 
                                     <!-- 内容类型 -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldType}}" VerticalAlignment="Center" />
                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SocketScriptFormViewModel.ScriptTypeOptions}"
                                                   SelectedItem="{Binding ScriptType}">
@@ -808,24 +817,20 @@
                                         </ComboBox>
                                     </Grid>
 
-                                    <!-- 名称 -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
-                                        <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldName}}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Column="1" Text="{Binding Name}" />
-                                    </Grid>
-
                                     <!-- 启用（手动脚本隐藏） -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10" IsVisible="{Binding ShowEnabled}">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding ShowEnabled}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldEnabled}}" VerticalAlignment="Center" />
-                                        <CheckBox Grid.Column="1" IsChecked="{Binding Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                     </Grid>
 
                                     <!-- 内容 -->
-                                    <TextBlock Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldContent}}" />
-                                    <TextBox Height="100" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Content}" />
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldContent}}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Height="34" Text="{Binding Content}" />
+                                    </Grid>
 
-                                    <!-- 发送附加项（脚本级：校验/结束符/自定义尾串） -->
-                                    <Grid ColumnDefinitions="Auto,150,Auto,110,Auto,*" ColumnSpacing="8">
+                                    <!-- 发送附加项（脚本级：校验/结束符） -->
+                                    <Grid Margin="110,0,0,0" ColumnDefinitions="Auto,110" ColumnSpacing="8">
                                         <ComboBox Grid.Column="0" Height="34" Width="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
                                                   SelectedItem="{Binding ChecksumMode}">
                                             <ComboBox.ItemTemplate>
@@ -842,18 +847,16 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
-                                        <TextBox Grid.Column="2" Height="34" Text="{Binding CustomSuffix}"
-                                                 PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_CustomSuffixPlaceholder}}" />
                                     </Grid>
 
                                     <!-- 间隔（定时脚本） -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10" IsVisible="{Binding IsTimed}">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding IsTimed}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldInterval}}" VerticalAlignment="Center" />
                                         <TextBox Grid.Column="1" Text="{Binding IntervalText}" PlaceholderText="1000" />
                                     </Grid>
 
                                     <!-- 匹配规则（自动回复脚本） -->
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10" IsVisible="{Binding IsAutoReply}">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding IsAutoReply}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMatchType}}" VerticalAlignment="Center" />
                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SocketScriptFormViewModel.MatchTypeOptions}"
                                                   SelectedItem="{Binding MatchType}">
@@ -864,7 +867,7 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                     </Grid>
-                                    <Grid ColumnDefinitions="64,*" ColumnSpacing="10" IsVisible="{Binding IsAutoReply}">
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding IsAutoReply}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMatchPattern}}" VerticalAlignment="Center" />
                                         <TextBox Grid.Column="1" Text="{Binding MatchPattern}" />
                                     </Grid>

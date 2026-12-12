@@ -12,9 +12,9 @@ public sealed record SocketScriptModeOption(bool UseHex, string Label);
 /// <summary>脚本抽屉表单（新建与编辑共用；校验通过后由宿主保存）</summary>
 public sealed partial class SocketScriptFormViewModel : ViewModelBase
 {
-    /// <summary>脚本类型选项</summary>
+    /// <summary>脚本类型选项（手动脚本仅由快捷指令创建）</summary>
     public static IReadOnlyList<SocketScriptType> ScriptTypeOptions { get; } =
-        [SocketScriptType.Manual, SocketScriptType.Timed, SocketScriptType.AutoReply];
+        [SocketScriptType.Timed, SocketScriptType.AutoReply];
 
     /// <summary>匹配规则类型选项</summary>
     public static IReadOnlyList<SocketMatchType> MatchTypeOptions { get; } =
@@ -41,9 +41,9 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Name { get; set; }
 
-    /// <summary>脚本类型</summary>
+    /// <summary>脚本类型（新建默认定时）</summary>
     [ObservableProperty]
-    public partial SocketScriptType ScriptType { get; set; }
+    public partial SocketScriptType ScriptType { get; set; } = SocketScriptType.Timed;
 
     /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
     [ObservableProperty]
@@ -89,7 +89,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>是否显示启用开关（手动脚本隐藏）</summary>
     public bool ShowEnabled => IsTimed || IsAutoReply;
 
-    /// <summary>创建空白表单（默认手动类型 + 文本模式）</summary>
+    /// <summary>创建空白表单（默认定时类型 + 文本模式）</summary>
     public SocketScriptFormViewModel()
     {
         ModeOptions =
@@ -118,7 +118,14 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     {
         if (IsTimed)
         {
-            if (!int.TryParse(IntervalText.Trim(), out var interval) || interval < 100)
+            // 未输入间隔时使用占位提示的默认值
+            var intervalInput = IntervalText.Trim();
+            if (intervalInput.Length == 0)
+            {
+                intervalInput = "1000";
+            }
+
+            if (!int.TryParse(intervalInput, out var interval) || interval < 100)
             {
                 return "Script_ErrorInterval";
             }
@@ -149,7 +156,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     public void ResetToNew()
     {
         Name = string.Empty;
-        ScriptType = SocketScriptType.Manual;
+        ScriptType = SocketScriptType.Timed;
         SelectedMode = ModeOptions[0];
         Enabled = false;
         Content = string.Empty;
