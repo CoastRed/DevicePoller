@@ -62,4 +62,99 @@ public sealed class SocketScriptMatcherTests
         Assert.False(SocketScriptMatcher.Matches(data, useHex: true, SocketMatchType.Prefix, "  "));
         Assert.False(SocketScriptMatcher.Matches(data, useHex: false, SocketMatchType.Contains, string.Empty));
     }
+
+
+    [Fact]
+
+    public void 分组规则解析_合法与非法()
+
+    {
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("1=01, 3=03", out var rules));
+
+        Assert.Equal(2, rules.Count);
+
+        Assert.Equal(1, rules[0].Index);
+
+        Assert.Equal((byte)0x01, rules[0].Value);
+
+        Assert.Equal((byte)0x03, rules[1].Value);
+
+
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("  ", out var empty));
+
+        Assert.Empty(empty);
+
+
+
+        Assert.False(SocketScriptMatcher.TryParseGroupRules("a=01", out _));
+
+        Assert.False(SocketScriptMatcher.TryParseGroupRules("1=GG", out _));
+
+        Assert.False(SocketScriptMatcher.TryParseGroupRules("1=0102", out _));
+
+        Assert.False(SocketScriptMatcher.TryParseGroupRules("0=01", out _));
+
+        Assert.False(SocketScriptMatcher.TryParseGroupRules("1", out _));
+
+    }
+
+
+
+    [Fact]
+
+    public void 分组匹配_命中与越界()
+
+    {
+
+        var data = new byte[] { 0x01, 0x02, 0x03, 0x04 };
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("1=01, 3=03", out var hit));
+
+        Assert.True(SocketScriptMatcher.MatchesGroups(data, hit));
+
+
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("1=02", out var missValue));
+
+        Assert.False(SocketScriptMatcher.MatchesGroups(data, missValue));
+
+
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("5=01", out var outOfRange));
+
+        Assert.False(SocketScriptMatcher.MatchesGroups(data, outOfRange));
+
+    }
+
+
+
+    [Fact]
+
+    public void 分组与长度_组合全部命中()
+
+    {
+
+        var data = new byte[] { 0x01, 0x02, 0x03, 0x04 };
+
+        Assert.True(SocketScriptMatcher.MatchesLength(data, 4));
+
+        Assert.False(SocketScriptMatcher.MatchesLength(data, 3));
+
+        Assert.False(SocketScriptMatcher.MatchesLength(data, 0));
+
+
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("2=02", out var groups));
+
+        Assert.True(SocketScriptMatcher.MatchesGroups(data, groups) && SocketScriptMatcher.MatchesLength(data, 4));
+
+
+
+        Assert.True(SocketScriptMatcher.TryParseGroupRules("4=99", out var groupsMiss));
+
+        Assert.False(SocketScriptMatcher.MatchesGroups(data, groupsMiss) && SocketScriptMatcher.MatchesLength(data, 4));
+
+    }
 }

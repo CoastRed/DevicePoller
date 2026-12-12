@@ -427,4 +427,41 @@
   <data name="Socket_TagText" xml:space="preserve"><value>文本</value></data>
   <data name="Socket_EmptyTitle" xml:space="preserve"><value>尚未选择会话</value></data>
   <data name="Socket_EmptyHint" xml:space="preserve"><value>新建或从左侧选择一个会话开始调试</value></data>
+  <data name="Script_FieldGroupRules" xml:space="preserve"><value>分组匹配</value></data>
+  <data name="Script_FieldMatchLength" xml:space="preserve"><value>匹配长度</value></data>
+  <data name="Script_ErrorMatchRules" xml:space="preserve"><value>至少配置一种匹配规则</value></data>
+  <data name="Script_ErrorGroupRules" xml:space="preserve"><value>分组匹配规则格式错误（示例 1=01, 3=03）</value></data>
+  <data name="Script_ErrorMatchLength" xml:space="preserve"><value>匹配长度必须为正整数</value></data>
+  <data name="Socket_LogReplyTemplateInvalid" xml:space="preserve"><value>回复模板渲染失败，本次未回复</value></data>
+  <data name="Script_FieldByteRules" xml:space="preserve"><value>指定字节</value></data>
+  <data name="Script_ByteRulesHint" xml:space="preserve"><value>组 = 收到数据中的第几个字节（第 1 组即首字节）</value></data>
+  <data name="Script_AddByteRule" xml:space="preserve"><value>+ 添加字节条件</value></data>
+  <data name="Script_GroupFormat" xml:space="preserve"><value>第 {0} 组</value></data>
+  <data name="Script_GroupPrefix" xml:space="preserve"><value>第 </value></data>
+  <data name="Script_GroupSuffix" xml:space="preserve"><value> 组</value></data>
+  <data name="Script_SegmentReference" xml:space="preserve"><value>引用收到的</value></data>
+  <data name="Script_SegmentLiteral" xml:space="preserve"><value>固定内容</value></data>
+  <data name="Script_AddReferenceSegment" xml:space="preserve"><value>+ 引用收到的组</value></data>
+  <data name="Script_AddLiteralSegment" xml:space="preserve"><value>+ 固定内容</value></data>
+  <data name="Script_TrialTitle" xml:space="preserve"><value>试算预览</value></data>
+  <data name="Script_TrialHint" xml:space="preserve"><value>粘贴一条示例数据，实时查看匹配与回复</value></data>
+  <data name="Script_SampleData" xml:space="preserve"><value>示例数据</value></data>
+  <data name="Script_MatchSuccess" xml:space="preserve"><value>匹配成功</value></data>
+  <data name="Script_MatchFailed" xml:space="preserve"><value>未匹配</value></data>
+  <data name="Script_SampleHint" xml:space="preserve"><value>输入示例数据后显示匹配与回复预览</value></data>
+  <data name="Script_SampleInvalid" xml:space="preserve"><value>示例数据不是有效的十六进制</value></data>
+  <data name="Script_ContentMatchLine" xml:space="preserve"><value>内容匹配</value></data>
+  <data name="Script_LengthMatchLine" xml:space="preserve"><value>长度 = {0} 字节</value></data>
+  <data name="Script_ConditionIncomplete" xml:space="preserve"><value>第 {0} 组条件未填完整</value></data>
+  <data name="Script_ReplyPreviewTitle" xml:space="preserve"><value>回复预览</value></data>
+  <data name="Script_ReplyPreviewHint" xml:space="preserve"><value>添加片段后显示回复预览</value></data>
+  <data name="Script_SegmentIncomplete" xml:space="preserve"><value>片段配置不完整，无法生成回复</value></data>
+  <data name="Script_SegmentOutOfRange" xml:space="preserve"><value>引用的组超出示例数据范围</value></data>
+  <data name="Script_SegmentExampleFormat" xml:space="preserve"><value>示例：{0}</value></data>
+  <data name="Script_ReplySuffixNote" xml:space="preserve"><value>发送时自动附加校验码与结束符</value></data>
+  <data name="Script_ErrorByteRule" xml:space="preserve"><value>字节条件配置不完整（序号需为正整数，值需为两位十六进制）</value></data>
+  <data name="Script_ErrorSegment" xml:space="preserve"><value>回复片段配置不完整（检查引用序号与固定内容）</value></data>
+  <data name="Script_SendExtras" xml:space="preserve"><value>发送附加</value></data>
+  <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>已含附加：校验码 {0} · 结束符 {1}</value></data>
+  <data name="Script_DragSortHint" xml:space="preserve"><value>按住行首 ≡ 上下拖动调整顺序</value></data>
 </root>

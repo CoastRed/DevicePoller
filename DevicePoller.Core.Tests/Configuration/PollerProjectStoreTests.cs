@@ -404,4 +404,145 @@ public sealed class PollerProjectStoreTests : IDisposable
 
         Assert.Empty(loaded.SocketSessions);
     }
+
+
+    [Fact]
+
+    public void Save与Load_往返保留自动回复匹配增强字段()
+
+    {
+
+        var project = new PollerProject
+
+        {
+
+            SocketSessions =
+
+            [
+
+                new SocketSessionConfig
+
+                {
+
+                    Name = "设备A",
+
+                    PresetMessages = [new SocketPresetMessageConfig
+
+                    {
+
+                        Name = "应答",
+
+                        Content = "{1} {2} 05 06",
+
+                        UseHex = true,
+
+                        ScriptType = SocketScriptType.AutoReply,
+
+                        Enabled = true,
+
+                        MatchType = SocketMatchType.Prefix,
+
+                        MatchPattern = "01",
+
+                        GroupMatchRules = "1=01, 3=03",
+
+                        MatchLengthEnabled = true,
+
+                        MatchLength = 4,
+
+                    }],
+
+                },
+
+            ],
+
+        };
+
+
+
+        PollerProjectStore.Save(project, _path);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+
+
+        var message = Assert.Single(loaded.SocketSessions[0].PresetMessages);
+
+        Assert.Equal(SocketScriptType.AutoReply, message.ScriptType);
+
+        Assert.Equal("1=01, 3=03", message.GroupMatchRules);
+
+        Assert.True(message.MatchLengthEnabled);
+
+        Assert.Equal(4, message.MatchLength);
+
+    }
+
+
+
+    [Fact]
+
+    public void Load_旧版脚本缺匹配增强字段时使用默认值()
+
+    {
+
+        const string legacyJson = """
+
+            {
+
+              "SchemaVersion": 5,
+
+              "Connections": [],
+
+              "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false },
+
+              "SocketSessions": [
+
+                {
+
+                  "Name": "设备A",
+
+                  "PresetMessages": [
+
+                    {
+
+                      "Name": "应答",
+
+                      "Content": "01",
+
+                      "UseHex": true,
+
+                      "ScriptType": "AutoReply",
+
+                      "Enabled": true
+
+                    }
+
+                  ]
+
+                }
+
+              ]
+
+            }
+
+            """;
+
+        File.WriteAllText(_path, legacyJson);
+
+
+
+        var loaded = PollerProjectStore.Load(_path);
+
+
+
+        var message = Assert.Single(loaded.SocketSessions[0].PresetMessages);
+
+        Assert.Equal(string.Empty, message.GroupMatchRules);
+
+        Assert.False(message.MatchLengthEnabled);
+
+        Assert.Equal(0, message.MatchLength);
+
+    }
 }

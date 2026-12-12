@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
@@ -52,8 +53,46 @@ public partial class SocketScriptItemViewModel : ObservableObject
     public partial SendTerminatorMode TerminatorMode { get; set; }
 
     /// <summary>发送自定义尾串（脚本级，按模式解析且不参与校验）</summary>
+
     [ObservableProperty]
+
     public partial string CustomSuffix { get; set; } = string.Empty;
+
+
+
+    /// <summary>自动回复分组匹配规则（十六进制脚本专用，如 "1=01, 3=03"）</summary>
+
+    [ObservableProperty]
+
+    public partial string GroupMatchRules { get; set; }
+
+
+
+    /// <summary>是否启用自动回复数据长度匹配（十六进制脚本专用）</summary>
+
+    [ObservableProperty]
+
+    public partial bool MatchLengthEnabled { get; set; }
+
+
+
+    /// <summary>自动回复数据长度匹配输入（正整数字节数）</summary>
+
+    [ObservableProperty]
+
+    public partial string MatchLengthText { get; set; }
+
+
+
+    /// <summary>解析后的长度匹配值（未填或非法为 0）</summary>
+
+    public int MatchLengthValue
+
+        => int.TryParse(MatchLengthText?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var length) && length > 0
+
+            ? length
+
+            : 0;
 
     /// <summary>创建脚本条目</summary>
     public SocketScriptItemViewModel()
@@ -61,6 +100,8 @@ public partial class SocketScriptItemViewModel : ObservableObject
         Name = string.Empty;
         Content = string.Empty;
         MatchPattern = string.Empty;
+        GroupMatchRules = string.Empty;
+        MatchLengthText = string.Empty;
     }
 
     /// <summary>是否为自动化脚本（定时或自动回复，手动脚本无启用开关）</summary>
@@ -89,6 +130,9 @@ public partial class SocketScriptItemViewModel : ObservableObject
             IntervalMilliseconds = config.IntervalMilliseconds,
             MatchType = config.MatchType,
             MatchPattern = config.MatchPattern,
+            GroupMatchRules = config.GroupMatchRules,
+            MatchLengthEnabled = config.MatchLengthEnabled,
+            MatchLengthText = config.MatchLength > 0 ? config.MatchLength.ToString(CultureInfo.InvariantCulture) : string.Empty,
             ChecksumMode = config.ChecksumMode,
             TerminatorMode = config.TerminatorMode,
             CustomSuffix = config.CustomSuffix,
@@ -105,6 +149,9 @@ public partial class SocketScriptItemViewModel : ObservableObject
         IntervalMilliseconds = IntervalMilliseconds,
         MatchType = MatchType,
         MatchPattern = MatchPattern,
+        GroupMatchRules = GroupMatchRules,
+        MatchLengthEnabled = MatchLengthEnabled,
+        MatchLength = MatchLengthValue,
         ChecksumMode = ChecksumMode,
         TerminatorMode = TerminatorMode,
         CustomSuffix = CustomSuffix,
@@ -121,6 +168,9 @@ public partial class SocketScriptItemViewModel : ObservableObject
         IntervalMilliseconds = source.IntervalMilliseconds;
         MatchType = source.MatchType;
         MatchPattern = source.MatchPattern;
+        GroupMatchRules = source.GroupMatchRules;
+        MatchLengthEnabled = source.MatchLengthEnabled;
+        MatchLengthText = source.MatchLengthText;
         ChecksumMode = source.ChecksumMode;
         TerminatorMode = source.TerminatorMode;
         CustomSuffix = source.CustomSuffix;

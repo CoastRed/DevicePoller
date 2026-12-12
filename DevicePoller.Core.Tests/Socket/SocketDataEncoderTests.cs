@@ -46,4 +46,27 @@ public sealed class SocketDataEncoderTests
     {
         Assert.Equal("AB", SocketDataEncoder.ToDisplayText([0x41, 0x42], false));
     }
+
+
+    [Fact]
+
+    public void FormatHexText_清洗分隔符并每两位加空格()
+
+    {
+
+        Assert.Equal("01 02 03", SocketDataEncoder.FormatHexText("010203"));
+
+        Assert.Equal("01 02 03", SocketDataEncoder.FormatHexText("01,02;03"));
+
+        Assert.Equal("01 02 03", SocketDataEncoder.FormatHexText("0x010x020x03"));
+
+        Assert.Equal("AB CD", SocketDataEncoder.FormatHexText("abcd"));
+
+        Assert.Equal("01 0", SocketDataEncoder.FormatHexText("010"));
+
+        Assert.Equal(string.Empty, SocketDataEncoder.FormatHexText("  "));
+
+        Assert.Equal(string.Empty, SocketDataEncoder.FormatHexText(null));
+
+    }
 }

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels"
              xmlns:views="using:DevicePoller.Views"
+             xmlns:ctrl="using:DevicePoller.Controls"
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -823,30 +824,33 @@
                                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                     </Grid>
 
-                                    <!-- 内容 -->
-                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                    <!-- 内容（十六进制自动回复改用下方片段列表，此处隐藏） -->
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding ShowPlainContent}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldContent}}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Column="1" Height="34" Text="{Binding Content}" />
+                                        <TextBox Grid.Column="1" Height="34" Text="{Binding Content}" ctrl:HexInputBehavior.IsEnabled="{Binding UseHex}" />
                                     </Grid>
 
                                     <!-- 发送附加项（脚本级：校验/结束符） -->
-                                    <Grid Margin="110,0,0,0" ColumnDefinitions="Auto,110" ColumnSpacing="8">
-                                        <ComboBox Grid.Column="0" Height="34" Width="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
-                                                  SelectedItem="{Binding ChecksumMode}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Converter={x:Static views:SendChecksumDisplayConverter.Instance}}" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                        <ComboBox Grid.Column="1" Height="34" Width="110" ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
-                                                  SelectedItem="{Binding TerminatorMode}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Converter={x:Static views:SendTerminatorDisplayConverter.Instance}}" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_SendExtras}}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                            <ComboBox Height="34" Width="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
+                                                      SelectedItem="{Binding ChecksumMode}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={x:Static views:SendChecksumDisplayConverter.Instance}}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ComboBox Height="34" Width="110" ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
+                                                      SelectedItem="{Binding TerminatorMode}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={x:Static views:SendTerminatorDisplayConverter.Instance}}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
                                     </Grid>
 
                                     <!-- 间隔（定时脚本） -->
@@ -869,8 +873,144 @@
                                     </Grid>
                                     <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding IsAutoReply}">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMatchPattern}}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Column="1" Text="{Binding MatchPattern}" />
+                                        <TextBox Grid.Column="1" Text="{Binding MatchPattern}" ctrl:HexInputBehavior.IsEnabled="{Binding UseHex}" />
                                     </Grid>
+
+                                    <!-- 指定字节（十六进制自动回复：第 N 组 = 期望值） -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding ShowHexMatchExtras}">
+                                        <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                            <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldByteRules}}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{l:Localize {x:Static loc:StringsKeys.Script_ByteRulesHint}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
+                                        <StackPanel Margin="110,0,0,0" Spacing="8">
+                                            <ItemsControl ItemsSource="{Binding ByteRules}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:MatchByteRuleViewModel">
+                                                        <Grid ColumnDefinitions="Auto,56,Auto,Auto,72,Auto" ColumnSpacing="6" Margin="0,0,0,4">
+                                                            <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Script_GroupPrefix}}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Height="34" Text="{Binding GroupIndexText}" TextAlignment="Center" />
+                                                            <TextBlock Grid.Column="2" Text="{l:Localize {x:Static loc:StringsKeys.Script_GroupSuffix}}" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="3" Text="=" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="4" Height="34" Text="{Binding ValueText}" TextAlignment="Center" ctrl:HexInputBehavior.IsEnabled="True" />
+                                                            <Button Grid.Column="5" Classes="ghostAction" Width="32" Height="34" Padding="0" FontSize="15" Content="×"
+                                                                    Command="{Binding $parent[ItemsControl].DataContext.RemoveByteRuleCommand}" CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Classes="softAction" HorizontalAlignment="Left" Height="34"
+                                                    Content="{l:Localize {x:Static loc:StringsKeys.Script_AddByteRule}}"
+                                                    Command="{Binding AddByteRuleCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- 匹配长度（十六进制自动回复） -->
+                                    <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding ShowHexMatchExtras}">
+                                        <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMatchLength}}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                            <ToggleSwitch IsChecked="{Binding MatchLengthEnabled}" VerticalAlignment="Center" />
+                                            <TextBox Width="120" Text="{Binding MatchLengthText}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- 试算预览（十六进制自动回复：按示例数据实时验证） -->
+                                    <Border IsVisible="{Binding ShowHexMatchExtras}" Background="{DynamicResource NeutralPanelBrush}" CornerRadius="12" Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                <TextBlock Grid.Column="0" Classes="fieldLabel" FontSize="14" Text="{l:Localize {x:Static loc:StringsKeys.Script_TrialTitle}}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{l:Localize {x:Static loc:StringsKeys.Script_TrialHint}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                                <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Script_SampleData}}" VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="1" Height="34" Text="{Binding SampleDataText}" ctrl:HexInputBehavior.IsEnabled="True" />
+                                                <Border Grid.Column="2" CornerRadius="999" Padding="12,4" BorderThickness="1" BorderBrush="{DynamicResource SuccessTextBrush}" IsVisible="{Binding IsSampleMatched}">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_MatchSuccess}}" FontWeight="SemiBold" Foreground="{DynamicResource SuccessTextBrush}" />
+                                                </Border>
+                                                <Border Grid.Column="3" CornerRadius="999" Padding="12,4" BorderThickness="1" BorderBrush="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsSampleNotMatched}">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_MatchFailed}}" FontWeight="SemiBold" Foreground="{DynamicResource StatusRedBrush}" />
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding MatchDetailText}" FontFamily="Consolas, monospace" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- 回复内容（十六进制自动回复：分段拼装，发送时自动附加校验码与结束符） -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding ShowHexMatchExtras}">
+                                        <Grid ColumnDefinitions="100,*" ColumnSpacing="10">
+                                            <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldContent}}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{l:Localize {x:Static loc:StringsKeys.Script_ReplySuffixNote}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
+                                        <StackPanel Margin="110,0,0,0" Spacing="8">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_DragSortHint}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                            <Grid>
+                                                <ItemsControl x:Name="ReplySegmentList" ItemsSource="{Binding ReplySegments}"
+                                                              PointerMoved="OnSegmentListPointerMoved" PointerReleased="OnSegmentListPointerReleased" PointerCaptureLost="OnSegmentListPointerCaptureLost">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ReplySegmentViewModel">
+                                                            <Grid ColumnDefinitions="26,150,Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4"
+                                                                  Background="Transparent" Cursor="SizeAll"
+                                                                  PointerPressed="OnSegmentPointerPressed">
+                                                                <Border Grid.Column="0" Width="26" Height="34" Background="Transparent" Cursor="SizeAll">
+                                                                    <TextBlock Text="≡" FontSize="16" Foreground="{DynamicResource TextMutedBrush}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <ComboBox Grid.Column="1" Height="34" ItemsSource="{x:Static vm:SocketScriptFormViewModel.SegmentKindOptions}" SelectedItem="{Binding Kind}">
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <TextBlock Text="{Binding Converter={x:Static views:SocketReplySegmentKindDisplayConverter.Instance}}" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding IsReference}">
+                                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_GroupPrefix}}" VerticalAlignment="Center" />
+                                                                    <TextBox Width="56" Height="34" Text="{Binding GroupIndexText}" TextAlignment="Center" />
+                                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_GroupSuffix}}" VerticalAlignment="Center" />
+                                                                    <TextBlock Text="{Binding ExampleText}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                                <TextBox Grid.Column="3" Height="34" Text="{Binding LiteralText}" IsVisible="{Binding IsLiteral}" ctrl:HexInputBehavior.IsEnabled="True" />
+                                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                    <Button Classes="ghostAction" Width="30" Height="30" Padding="0" FontSize="15" Content="↑"
+                                                                            Command="{Binding $parent[ItemsControl].DataContext.MoveSegmentUpCommand}" CommandParameter="{Binding}" />
+                                                                    <Button Classes="ghostAction" Width="30" Height="30" Padding="0" FontSize="15" Content="↓"
+                                                                            Command="{Binding $parent[ItemsControl].DataContext.MoveSegmentDownCommand}" CommandParameter="{Binding}" />
+                                                                    <Button Classes="ghostAction" Width="30" Height="30" Padding="0" FontSize="15" Content="×"
+                                                                            Command="{Binding $parent[ItemsControl].DataContext.RemoveSegmentCommand}" CommandParameter="{Binding}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Canvas x:Name="SegmentDragOverlay" IsHitTestVisible="False">
+                                                    <Border x:Name="SegmentDropIndicator" Height="3" CornerRadius="1.5" Background="{DynamicResource PrimaryBrush}" IsVisible="False" />
+                                                    <Border x:Name="SegmentDragGhost" IsVisible="False" Padding="14,8" CornerRadius="10"
+                                                            Background="{DynamicResource CardBackgroundBrush}"
+                                                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+                                                            BoxShadow="0 8 24 0 #3300000F">
+                                                        <Border.Transitions>
+                                                            <Transitions>
+                                                                <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                                                            </Transitions>
+                                                        </Border.Transitions>
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="≡" FontSize="14" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                                            <TextBlock x:Name="SegmentDragGhostText" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Canvas>
+                                            </Grid>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="softAction" Height="34" Content="{l:Localize {x:Static loc:StringsKeys.Script_AddReferenceSegment}}" Command="{Binding AddReferenceSegmentCommand}" />
+                                                <Button Classes="softAction" Height="34" Content="{l:Localize {x:Static loc:StringsKeys.Script_AddLiteralSegment}}" Command="{Binding AddLiteralSegmentCommand}" />
+                                            </StackPanel>
+                                            <Border Background="{DynamicResource NeutralPanelBrush}" CornerRadius="12" Padding="14">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Classes="fieldLabel" FontSize="14" Text="{l:Localize {x:Static loc:StringsKeys.Script_ReplyPreviewTitle}}" />
+                                                    <TextBlock Text="{Binding ReplyPreviewText}" FontFamily="Consolas, monospace" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding ReplyExtrasText}" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
 
                                     <!-- 错误信息 -->
                                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource StatusRedBrush}" TextWrapping="Wrap"

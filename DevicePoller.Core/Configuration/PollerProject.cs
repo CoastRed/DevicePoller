@@ -164,8 +164,27 @@ public sealed class SocketPresetMessageConfig
     /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
     public SocketMatchType MatchType { get; set; } = SocketMatchType.Prefix;
 
-    /// <summary>自动回复匹配内容（自动回复脚本专用）</summary>
+    /// <summary>自动回复匹配内容（自动回复脚本专用，空为未配置）</summary>
+
     public string MatchPattern { get; set; } = string.Empty;
+
+
+
+    /// <summary>自动回复分组匹配规则（十六进制脚本专用，如 "1=01, 3=03"，空为未配置）</summary>
+
+    public string GroupMatchRules { get; set; } = string.Empty;
+
+
+
+    /// <summary>是否启用自动回复数据长度匹配（十六进制脚本专用）</summary>
+
+    public bool MatchLengthEnabled { get; set; }
+
+
+
+    /// <summary>自动回复数据长度匹配值（字节数精确相等）</summary>
+
+    public int MatchLength { get; set; }
 
     /// <summary>发送附加校验模式（脚本级）</summary>
     public SendChecksumMode ChecksumMode { get; set; }

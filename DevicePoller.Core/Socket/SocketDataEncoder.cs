@@ -21,6 +21,36 @@ public static class SocketDataEncoder
     public static string ToDisplayText(byte[] data, bool useHex)
         => useHex ? ToHexText(data) : Encoding.UTF8.GetString(data);
 
+    /// <summary>清洗并格式化十六进制输入：去分隔符与 0x 前缀、转大写、每两位插入空格</summary>
+    public static string FormatHexText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        var cleaned = text.Replace("0x", string.Empty, StringComparison.OrdinalIgnoreCase);
+        var builder = new StringBuilder(cleaned.Length + 8);
+        var count = 0;
+        foreach (var ch in cleaned)
+        {
+            if (!Uri.IsHexDigit(ch))
+            {
+                continue;
+            }
+
+            if (count > 0 && count % 2 == 0)
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append(char.ToUpperInvariant(ch));
+            count++;
+        }
+
+        return builder.ToString();
+    }
+
     /// <summary>字节数组转十六进制文本（大写、两位一组以空格分隔）</summary>
     public static string ToHexText(byte[] data)
     {
@@ -45,8 +75,14 @@ public static class SocketDataEncoder
     }
 
     /// <summary>十六进制文本转字节数组（支持空格、逗号、分号分隔与 0x 前缀）</summary>
-    public static bool TryParseHex(string text, out byte[] data)
+    public static bool TryParseHex(string? text, out byte[] data)
     {
+        if (string.IsNullOrEmpty(text))
+        {
+            data = [];
+            return true;
+        }
+
         var builder = new StringBuilder(text.Length);
         foreach (var ch in text)
         {

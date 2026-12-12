@@ -427,4 +427,41 @@
   <data name="Socket_TagText" xml:space="preserve"><value>TXT</value></data>
   <data name="Socket_EmptyTitle" xml:space="preserve"><value>No Session Selected</value></data>
   <data name="Socket_EmptyHint" xml:space="preserve"><value>Create or select a session to start debugging</value></data>
+  <data name="Script_FieldGroupRules" xml:space="preserve"><value>Group Rules</value></data>
+  <data name="Script_FieldMatchLength" xml:space="preserve"><value>Length Match</value></data>
+  <data name="Script_ErrorMatchRules" xml:space="preserve"><value>Configure at least one match rule</value></data>
+  <data name="Script_ErrorGroupRules" xml:space="preserve"><value>Invalid group match rules (e.g. 1=01, 3=03)</value></data>
+  <data name="Script_ErrorMatchLength" xml:space="preserve"><value>Match length must be a positive integer</value></data>
+  <data name="Socket_LogReplyTemplateInvalid" xml:space="preserve"><value>Reply template render failed, reply skipped</value></data>
+  <data name="Script_FieldByteRules" xml:space="preserve"><value>Byte Rules</value></data>
+  <data name="Script_ByteRulesHint" xml:space="preserve"><value>Group = byte position in received data (group 1 = first byte)</value></data>
+  <data name="Script_AddByteRule" xml:space="preserve"><value>+ Add byte rule</value></data>
+  <data name="Script_GroupFormat" xml:space="preserve"><value>Group {0}</value></data>
+  <data name="Script_GroupPrefix" xml:space="preserve"><value>Group </value></data>
+  <data name="Script_GroupSuffix" xml:space="preserve"><value></value></data>
+  <data name="Script_SegmentReference" xml:space="preserve"><value>From received</value></data>
+  <data name="Script_SegmentLiteral" xml:space="preserve"><value>Fixed bytes</value></data>
+  <data name="Script_AddReferenceSegment" xml:space="preserve"><value>+ Add received byte</value></data>
+  <data name="Script_AddLiteralSegment" xml:space="preserve"><value>+ Add fixed bytes</value></data>
+  <data name="Script_TrialTitle" xml:space="preserve"><value>Trial Preview</value></data>
+  <data name="Script_TrialHint" xml:space="preserve"><value>Paste sample data to preview matching and reply</value></data>
+  <data name="Script_SampleData" xml:space="preserve"><value>Sample data</value></data>
+  <data name="Script_MatchSuccess" xml:space="preserve"><value>Matched</value></data>
+  <data name="Script_MatchFailed" xml:space="preserve"><value>Not matched</value></data>
+  <data name="Script_SampleHint" xml:space="preserve"><value>Enter sample data to preview match and reply</value></data>
+  <data name="Script_SampleInvalid" xml:space="preserve"><value>Sample data is not valid hex</value></data>
+  <data name="Script_ContentMatchLine" xml:space="preserve"><value>Content match</value></data>
+  <data name="Script_LengthMatchLine" xml:space="preserve"><value>Length = {0} bytes</value></data>
+  <data name="Script_ConditionIncomplete" xml:space="preserve"><value>Group {0} rule incomplete</value></data>
+  <data name="Script_ReplyPreviewTitle" xml:space="preserve"><value>Reply Preview</value></data>
+  <data name="Script_ReplyPreviewHint" xml:space="preserve"><value>Add segments to preview the reply</value></data>
+  <data name="Script_SegmentIncomplete" xml:space="preserve"><value>Segments incomplete, cannot build reply</value></data>
+  <data name="Script_SegmentOutOfRange" xml:space="preserve"><value>Referenced group is out of sample range</value></data>
+  <data name="Script_SegmentExampleFormat" xml:space="preserve"><value>e.g. {0}</value></data>
+  <data name="Script_ReplySuffixNote" xml:space="preserve"><value>Checksum and terminator are appended when sending</value></data>
+  <data name="Script_ErrorByteRule" xml:space="preserve"><value>Byte rule incomplete (index must be a positive integer, value two hex digits)</value></data>
+  <data name="Script_ErrorSegment" xml:space="preserve"><value>Reply segments incomplete (check reference index and fixed bytes)</value></data>
+  <data name="Script_SendExtras" xml:space="preserve"><value>Send extras</value></data>
+  <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>Includes extras: checksum {0} · terminator {1}</value></data>
+  <data name="Script_DragSortHint" xml:space="preserve"><value>Hold the ≡ handle and drag to reorder</value></data>
 </root>

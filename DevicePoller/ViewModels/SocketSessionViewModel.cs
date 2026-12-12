@@ -863,7 +863,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         await SendScriptCoreAsync(run.Script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false);
     }
 
-    /// <summary>服务端模式检查启用中的自动回复脚本（首条命中回复来源客户端）</summary>
+    /// <summary>服务端模式检查启用中的自动回复脚本（首条命中回复来源客户端；配置的规则需全部命中）</summary>
     private void CheckAutoReply(SocketDataReceivedEventArgs e)
     {
         if (!IsServerKind)
@@ -878,18 +878,52 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
                 continue;
             }
 
-            if (!SocketScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
+            // 内容匹配规则：配置了才参与，空内容视为未配置
+            if (!string.IsNullOrWhiteSpace(script.MatchPattern)
+                && !SocketScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
             {
                 continue;
             }
 
-            _ = SendScriptCoreAsync(script, e.ClientId, e.RemoteEndPoint, isAutoReply: true);
+            // 分组匹配与长度匹配仅十六进制脚本支持
+            if (script.UseHex)
+            {
+                if (!string.IsNullOrWhiteSpace(script.GroupMatchRules)
+                    && (!SocketScriptMatcher.TryParseGroupRules(script.GroupMatchRules, out var groupRules)
+                        || !SocketScriptMatcher.MatchesGroups(e.Data, groupRules)))
+                {
+                    continue;
+                }
+
+                if (script.MatchLengthEnabled && !SocketScriptMatcher.MatchesLength(e.Data, script.MatchLengthValue))
+                {
+                    continue;
+                }
+            }
+
+            // 十六进制脚本按模板渲染回复内容（占位符取自接收数据），失败不回复并记录提示
+            byte[] replyData;
+            if (script.UseHex)
+            {
+                if (!SocketReplyTemplate.TryRender(script.Content, e.Data, out replyData))
+                {
+                    AddSystemLog(LangStrings.Get("Socket_LogReplyTemplateInvalid"));
+                    continue;
+                }
+            }
+            else if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out replyData)
+                || replyData.Length == 0)
+            {
+                continue;
+            }
+
+            _ = SendScriptCoreAsync(script, e.ClientId, e.RemoteEndPoint, isAutoReply: true, preparedData: replyData);
             break;
         }
     }
 
     /// <summary>发送脚本内容（手动/定时/自动回复共用；统一经过附加内容处理并记录日志）</summary>
-    private async Task SendScriptCoreAsync(SocketScriptItemViewModel script, string? targetId, string remote, bool isAutoReply, bool showError = false)
+    private async Task SendScriptCoreAsync(SocketScriptItemViewModel script, string? targetId, string remote, bool isAutoReply, bool showError = false, byte[]? preparedData = null)
     {
         var session = _session;
         if (session is null)
@@ -899,7 +933,13 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out var data))
+        byte[] data;
+        if (preparedData is not null)
+        {
+            // 自动回复模板已渲染为字节，直接使用
+            data = preparedData;
+        }
+        else if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out data))
         {
             // 内容无法按脚本自身模式解析（如十六进制模式下内容为普通文本）时明确提示
             if (showError)

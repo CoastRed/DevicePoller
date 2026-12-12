@@ -191,3 +191,21 @@ public sealed class EnumNotEqualsToBoolConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+/// <summary>回复片段类型 → 本地化显示名</summary>
+public sealed class SocketReplySegmentKindDisplayConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly SocketReplySegmentKindDisplayConverter Instance = new();
+
+    /// <summary>枚举值转本地化文本</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is SocketReplySegmentKind kind
+            ? LangStrings.Get(kind == SocketReplySegmentKind.Reference
+                ? "Script_SegmentReference"
+                : "Script_SegmentLiteral")
+            : BindingOperations.DoNothing;
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
