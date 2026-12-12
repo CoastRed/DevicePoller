@@ -47,10 +47,11 @@ public sealed class MainViewModelTests
         main.TogglePaneCommand.Execute(null);
 
         Assert.True(main.IsPaneOpen);
-        Assert.True(plcGroup.IsExpanded);
+        Assert.All(main.NavigationGroups, group => Assert.False(group.IsExpanded));
         Assert.Equal(MainViewModel.DefaultPaneWidth, main.PaneWidth);
         Assert.Equal(MainViewModel.DefaultPaneWidth, main.ExpandedPaneWidth);
 
+        plcGroup.IsExpanded = true;
         main.UpdatePaneWidth(350);
 
         Assert.Equal(350, main.PaneWidth);
@@ -64,6 +65,7 @@ public sealed class MainViewModelTests
         Assert.Equal(350, main.ExpandedPaneWidth);
 
         main.TogglePaneCommand.Execute(null);
+        Assert.All(main.NavigationGroups, group => Assert.False(group.IsExpanded));
         main.UpdatePaneWidth(500);
 
         Assert.Equal(MainViewModel.MaxPaneWidth, main.PaneWidth);
@@ -130,6 +132,34 @@ public sealed class MainViewModelTests
             Localizer.Current.CurrentCulture = originalCulture;
         }
     }
+
+    [Fact]
+    public void 二级菜单目标高度_按分组展开态与子项数精确计算()
+    {
+        var main = CreateMain();
+        var plcGroup = main.NavigationGroups.Single(item => item.IsPlcGroup);
+        var settingsGroup = main.NavigationGroups.Single(item => item.IsDirectLink);
+        var notified = new List<string?>();
+        plcGroup.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        var expectedHeight = plcGroup.Children.Count * NavGroupViewModel.SubMenuItemHeight
+            + NavGroupViewModel.SubMenuHeightPadding;
+        Assert.Equal(expectedHeight, plcGroup.SubMenuExpandedHeight);
+        Assert.Equal(0, plcGroup.SubMenuHeight);
+
+        plcGroup.IsExpanded = true;
+
+        Assert.Equal(expectedHeight, plcGroup.SubMenuHeight);
+        Assert.Contains(nameof(NavGroupViewModel.SubMenuHeight), notified);
+
+        plcGroup.IsExpanded = false;
+        Assert.Equal(0, plcGroup.SubMenuHeight);
+
+        settingsGroup.IsExpanded = true;
+        Assert.Equal(0, settingsGroup.SubMenuExpandedHeight);
+        Assert.Equal(0, settingsGroup.SubMenuHeight);
+    }
+
     private static MainViewModel CreateMain()
     {
         var project = new PollerProject();

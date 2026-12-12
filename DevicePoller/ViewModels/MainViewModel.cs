@@ -94,7 +94,6 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         {
             (item.PageHost, item.Navigator) = CreatePageHost(item.Page);
         }
-        SetGroupExpansion(false);
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
@@ -171,7 +170,6 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        SetGroupExpansion(true);
         IsPaneOpen = true;
         PaneWidth = ExpandedPaneWidth;
     }
@@ -199,17 +197,17 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>收起侧边栏并同步宽度</summary>
     private void ClosePane()
     {
-        SetGroupExpansion(false);
+        CollapseGroups();
         IsPaneOpen = false;
         PaneWidth = CollapsedPaneWidth;
     }
 
-    /// <summary>按侧边栏状态折叠或展开全部一级分组</summary>
-    private void SetGroupExpansion(bool isExpanded)
+    /// <summary>折叠全部一级分组</summary>
+    private void CollapseGroups()
     {
         foreach (var group in NavigationGroups)
         {
-            group.IsExpanded = isExpanded;
+            group.IsExpanded = false;
         }
     }
 

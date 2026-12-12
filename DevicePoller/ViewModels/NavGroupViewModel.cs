@@ -22,9 +22,24 @@ public sealed partial class NavGroupViewModel : ViewModelBase
     /// <summary>是否为 PLC 分组（一级徽章显示文字用）</summary>
     public bool IsPlcGroup => !IsDirectLink && !IsSocketGroup;
 
+    /// <summary>单个二级导航项行高（Grid 58 + ListBoxItem 上下外边距 4）</summary>
+    public const double SubMenuItemHeight = 62;
+
+    /// <summary>二级菜单展开高度安全余量（避免高 DPI 下裁切底部圆角）</summary>
+    public const double SubMenuHeightPadding = 4;
+
     /// <summary>分组子菜单展开状态</summary>
     [ObservableProperty]
-    public partial bool IsExpanded { get; set; } = true;
+    [NotifyPropertyChangedFor(nameof(SubMenuHeight))]
+    public partial bool IsExpanded { get; set; }
+
+    /// <summary>二级菜单展开后的自然高度（始终恒定，避免动画期间虚拟化或重排导致子项突现）</summary>
+    public double SubMenuExpandedHeight => IsDirectLink
+        ? 0
+        : Children.Count * SubMenuItemHeight + SubMenuHeightPadding;
+
+    /// <summary>二级菜单裁剪容器当前目标高度（在 0 与展开自然高度间过渡）</summary>
+    public double SubMenuHeight => IsExpanded ? SubMenuExpandedHeight : 0;
 
     /// <summary>展开状态变化诊断日志（排查重复切换导致的动画闪烁）</summary>
     partial void OnIsExpandedChanged(bool value)

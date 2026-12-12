@@ -26,11 +26,6 @@
                         Width="{Binding PaneWidth, Mode=OneWay}"
                         ClipToBounds="True">
                     <Panel>
-                        <Image Source="/Assets/SidebarBackground.jpg"
-                               Stretch="UniformToFill"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               IsHitTestVisible="False" />
                         <Border x:Name="SelectionIndicator"
                                 Classes="selectionIndicator"
                                 Opacity="0"
@@ -170,13 +165,25 @@
                                                     </Panel>
                                                 </Border>
 
-                                                <ListBox Classes="navGroupList"
-                                                         Classes.open="{Binding IsExpanded}"
-                                                         IsVisible="{Binding !IsDirectLink}"
-                                                         ItemsSource="{Binding Children}"
-                                                         SelectedItem="{Binding #NavGroupsHost.DataContext.SelectedNavItem, Mode=OneWay}"
-                                                         SelectionChanged="OnNavListSelectionChanged">
-                                                    <ListBox.ItemTemplate>
+                                                <Border Classes="navGroupListHost"
+                                                        Classes.open="{Binding IsExpanded}"
+                                                        IsVisible="{Binding !IsDirectLink}"
+                                                        Height="{Binding SubMenuHeight}">
+                                                    <ListBox Classes="navGroupList"
+                                                             Classes.open="{Binding IsExpanded}"
+                                                             Height="{Binding SubMenuExpandedHeight}"
+                                                             VerticalAlignment="Top"
+                                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                             ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                                             ItemsSource="{Binding Children}"
+                                                             SelectedItem="{Binding #NavGroupsHost.DataContext.SelectedNavItem, Mode=OneWay}"
+                                                             SelectionChanged="OnNavListSelectionChanged">
+                                                        <ListBox.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ListBox.ItemsPanel>
+                                                        <ListBox.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:NavItemViewModel">
                                                             <Grid ColumnDefinitions="72,*,Auto"
                                                                   Classes="navItem">
@@ -205,8 +212,9 @@
                                                                 </StackPanel>
                                                             </Grid>
                                                         </DataTemplate>
-                                                    </ListBox.ItemTemplate>
-                                                </ListBox>
+                                                        </ListBox.ItemTemplate>
+                                                    </ListBox>
+                                                </Border>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -436,36 +444,37 @@
             <Setter Property="RenderTransform" Value="rotate(90deg)" />
         </Style>
 
-        <Style Selector="ListBox.navGroupList">
+        <Style Selector="Border.navGroupListHost">
             <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <!-- 独立裁剪容器负责高度过渡，避免挤压内层列表或触发虚拟化延迟创建 -->
+                    <DoubleTransition Property="Height" Duration="0:0:0.26" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.navGroupListHost.open">
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+
+        <Style Selector="ListBox.navGroupList">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="MaxHeight" Value="0" />
             <Setter Property="Opacity" Value="0" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="ClipToBounds" Value="True" />
             <Setter Property="RenderTransform" Value="translateY(-10px)" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <!-- 折叠用短过渡：快速完成收起，避免未完成的收缩中途重播入场动画造成闪烁 -->
-                    <DoubleTransition Property="MaxHeight" Duration="0:0:0.12" Easing="CubicEaseIn" />
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="ListBox.navGroupList.open">
-            <Setter Property="MaxHeight" Value="400" />
             <Setter Property="Opacity" Value="1" />
-            <Setter Property="IsHitTestVisible" Value="True" />
             <Setter Property="RenderTransform" Value="translateY(0px)" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <!-- 展开用慢过渡；列表整体不做透明度过渡，避免与内容淡入叠乘 -->
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
         </Style>
 
         <Style Selector="ListBox.navGroupList > ListBoxItem">
