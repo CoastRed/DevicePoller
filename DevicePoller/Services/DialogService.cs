@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
+using DevicePoller.Localization;
 using DevicePoller.ViewModels;
 
 namespace DevicePoller.Services;
@@ -25,6 +27,23 @@ public sealed class DialogService : IDialogService
         var dialog = new Views.SocketSessionDialogWindow { DataContext = viewModel };
         await dialog.ShowDialog(owner);
         return viewModel.Result;
+    }
+
+    public async Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+    {
+        var owner = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        if (owner?.MainWindow is null)
+        {
+            return null;
+        }
+
+        var file = await owner.MainWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = "txt",
+            FileTypeChoices = [new FilePickerFileType(LangStrings.Get("Socket_TextFileType")) { Patterns = ["*.txt"] }],
+        });
+        return file?.TryGetLocalPath();
     }
 
     public Task<bool> ShowConfirmAsync(string title, string message)

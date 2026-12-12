@@ -464,4 +464,10 @@
   <data name="Script_SendExtras" xml:space="preserve"><value>发送附加</value></data>
   <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>已含附加：校验码 {0} · 结束符 {1}</value></data>
   <data name="Script_DragSortHint" xml:space="preserve"><value>按住行首 ≡ 上下拖动调整顺序</value></data>
+  <data name="Socket_LogExport" xml:space="preserve"><value>导出</value></data>
+  <data name="Socket_LogExportEmpty" xml:space="preserve"><value>当前没有可导出的通讯内容</value></data>
+  <data name="Socket_LogExported" xml:space="preserve"><value>通讯内容已导出</value></data>
+  <data name="Socket_LogExportFailed" xml:space="preserve"><value>导出通讯内容失败</value></data>
+  <data name="Socket_TextFileType" xml:space="preserve"><value>文本文件</value></data>
+  <data name="Socket_LogExportFileName" xml:space="preserve"><value>通讯记录_{0}_{1}.txt</value></data>
 </root>

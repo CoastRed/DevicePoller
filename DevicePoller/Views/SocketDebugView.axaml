@@ -491,6 +491,8 @@
                             </ComboBox>
                             <Button Classes="softAction" Padding="10,4"
                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
+                            <Button Classes="softAction" Padding="10,4"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Socket_LogExport}}" Command="{Binding ExportLogCommand}" />
                         </StackPanel>
                     </Grid>
                     <ListBox Grid.Row="1" x:Name="LogList" Classes="connectionList"

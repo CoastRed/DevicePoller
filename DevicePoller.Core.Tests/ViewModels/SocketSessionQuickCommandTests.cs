@@ -1,6 +1,7 @@
 using System.Text;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
+using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
 using DevicePoller.ViewModels;
 using Xunit;
@@ -109,5 +110,63 @@ public sealed class SocketSessionQuickCommandTests
         public StubSocketSession Session { get; } = new();
 
         public ISocketSession Create(SocketSessionKind kind, SocketSessionSettings settings) => Session;
+    }
+
+    [Fact]
+    public async Task 导出通讯内容_按当前显示视图写入文本文件()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"DevicePollerExport_{Guid.NewGuid():N}.txt");
+        var viewModel = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: new NullDialogService { SaveFilePath = path });
+        viewModel.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now, true, "127.0.0.1:8080", "01 02", useHex: true));
+        viewModel.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now, false, "127.0.0.1:8080", "AA", useHex: true));
+        viewModel.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now, true, string.Empty, "已连接", isSystem: true));
+
+        await viewModel.ExportLogCommand.ExecuteAsync(null);
+
+        Assert.True(File.Exists(path));
+        var lines = File.ReadAllLines(path);
+        Assert.Equal(3, lines.Length);
+        Assert.Contains("01 02", lines[0]);
+        Assert.Contains('\t', lines[0]);
+        Assert.Contains("AA", lines[1]);
+        Assert.Contains("已连接", lines[2]);
+        File.Delete(path);
+    }
+
+    [Fact]
+    public async Task 导出通讯内容_跟随当前搜索过滤()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"DevicePollerExport_{Guid.NewGuid():N}.txt");
+        var viewModel = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: new NullDialogService { SaveFilePath = path });
+        viewModel.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now, true, "A", "01 02", useHex: true));
+        viewModel.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now, true, "B", "AA BB", useHex: true));
+        viewModel.SearchText = "AA";
+
+        await viewModel.ExportLogCommand.ExecuteAsync(null);
+
+        var lines = File.ReadAllLines(path);
+        Assert.Single(lines);
+        Assert.Contains("AA BB", lines[0]);
+        File.Delete(path);
+    }
+
+    [Fact]
+    public async Task 导出通讯内容_无内容时不生成文件()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"DevicePollerExport_{Guid.NewGuid():N}.txt");
+        var viewModel = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: new NullDialogService { SaveFilePath = path });
+
+        await viewModel.ExportLogCommand.ExecuteAsync(null);
+
+        Assert.False(File.Exists(path));
     }
 }

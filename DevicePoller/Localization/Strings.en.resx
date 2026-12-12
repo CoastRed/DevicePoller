@@ -464,4 +464,10 @@
   <data name="Script_SendExtras" xml:space="preserve"><value>Send extras</value></data>
   <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>Includes extras: checksum {0} · terminator {1}</value></data>
   <data name="Script_DragSortHint" xml:space="preserve"><value>Hold the ≡ handle and drag to reorder</value></data>
+  <data name="Socket_LogExport" xml:space="preserve"><value>Export</value></data>
+  <data name="Socket_LogExportEmpty" xml:space="preserve"><value>No communication content to export</value></data>
+  <data name="Socket_LogExported" xml:space="preserve"><value>Communication log exported</value></data>
+  <data name="Socket_LogExportFailed" xml:space="preserve"><value>Failed to export communication log</value></data>
+  <data name="Socket_TextFileType" xml:space="preserve"><value>Text files</value></data>
+  <data name="Socket_LogExportFileName" xml:space="preserve"><value>CommLog_{0}_{1}.txt</value></data>
 </root>

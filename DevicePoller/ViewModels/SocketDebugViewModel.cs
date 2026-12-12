@@ -165,5 +165,9 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
             => Task.FromResult<SocketSessionDialogResult?>(null);
 
+        /// <summary>保存文件对话框按取消处理</summary>
+        public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+            => Task.FromResult<string?>(null);
+
     }
 }

@@ -99,5 +99,7 @@ public sealed class SocketDebugViewModelTests
         public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
             => Task.FromResult(result);
 
+        public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+            => Task.FromResult<string?>(null);
     }
 }

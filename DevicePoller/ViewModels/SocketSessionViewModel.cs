@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Globalization;
+using System.Text;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -420,6 +421,59 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private void ClearLog()
     {
         LogEntries.Clear();
+    }
+    /// <summary>导出当前显示的通讯内容（跟随搜索与客户端过滤）到文本文件</summary>
+    [RelayCommand]
+    private async Task ExportLogAsync()
+    {
+        if (FilteredLogEntries.Count == 0)
+        {
+            _toastService.ShowError(LangStrings.Get("Socket_LogExportEmpty"));
+            return;
+        }
+
+        if (_dialogService is null)
+        {
+            _toastService.ShowError(LangStrings.Get("Socket_LogExportFailed"));
+            return;
+        }
+
+        var fileName = LangStrings.Format(
+            "Socket_LogExportFileName",
+            Name,
+            DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+        var path = await _dialogService.PickSaveFilePathAsync(fileName);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        try
+        {
+            // 制表符分隔：时间、方向、地址、内容，便于查看或粘贴到表格
+            var builder = new StringBuilder();
+            foreach (var entry in FilteredLogEntries)
+            {
+                builder.Append(entry.TimeText).Append('\t');
+                if (entry.IsSystem)
+                {
+                    builder.Append("\t\t");
+                }
+                else
+                {
+                    builder.Append(entry.DirectionLabel).Append('\t').Append(entry.Remote).Append('\t');
+                }
+
+                builder.AppendLine(entry.Content);
+            }
+
+            await File.WriteAllTextAsync(path, builder.ToString());
+            _toastService.ShowSuccess(LangStrings.Get("Socket_LogExported"));
+        }
+        catch (Exception ex)
+        {
+            _toastService.ShowError(LangStrings.Get("Socket_LogExportFailed") + ": " + ex.Message);
+        }
     }
 
     /// <summary>切换抽屉页签（页签按钮命令）</summary>

@@ -15,4 +15,7 @@ public interface IDialogService
     /// <summary>显示新建网络调试会话对话框；返回 null 表示用户取消</summary>
     Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel);
 
+    /// <summary>弹出保存文件对话框；返回选择的本地路径，取消返回 null</summary>
+    Task<string?> PickSaveFilePathAsync(string suggestedFileName);
+
 }

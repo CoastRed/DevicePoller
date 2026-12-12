@@ -25,4 +25,11 @@ public sealed class NullDialogService : IDialogService
     public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
         => Task.FromResult<SocketSessionDialogResult?>(null);
 
+    /// <summary>保存文件对话框：返回测试指定的路径，未指定视为取消</summary>
+    public string? SaveFilePath { get; set; }
+
+    /// <summary>保存文件对话框桩实现</summary>
+    public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+        => Task.FromResult(SaveFilePath);
+
 }
