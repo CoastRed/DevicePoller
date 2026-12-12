@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,8 +15,8 @@ namespace DevicePoller.ViewModels;
 /// <summary>网络调试日志条目（不可变展示数据）</summary>
 public sealed class SocketLogEntry
 {
-    /// <summary>创建日志条目（isSystem 表示非收发的提示信息）</summary>
-    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false)
+    /// <summary>创建日志条目（isSystem 表示非收发的提示信息，isFromScript 表示脚本自动发出）</summary>
+    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false, bool isFromScript = false, string? directionOverride = null)
     {
         Time = time;
         IsIncoming = isIncoming;
@@ -23,6 +24,8 @@ public sealed class SocketLogEntry
         Content = content;
         IsSystem = isSystem;
         UseHex = useHex;
+        IsFromScript = isFromScript;
+        DirectionOverride = directionOverride;
     }
 
     /// <summary>记录时间</summary>
@@ -37,13 +40,19 @@ public sealed class SocketLogEntry
     /// <summary>是否为系统提示条目（连接失败、格式错误等）</summary>
     public bool IsSystem { get; }
 
+    /// <summary>是否为脚本自动发出（定时发送/自动回复，展示专用样式与标签）</summary>
+    public bool IsFromScript { get; }
+
+    /// <summary>方向标签覆盖（脚本自动发出时区分自动回复/自动发送）</summary>
+    public string? DirectionOverride { get; }
+
     /// <summary>内容是否按十六进制展示（系统消息无模式）</summary>
     public bool UseHex { get; }
 
     /// <summary>方向标签文字（随创建时语言，历史条目不刷新）</summary>
     public string DirectionLabel => IsSystem
         ? string.Empty
-        : LangStrings.Get(IsIncoming ? "Socket_TagIncoming" : "Socket_TagOutgoing");
+        : DirectionOverride ?? LangStrings.Get(IsIncoming ? "Socket_TagIncoming" : "Socket_TagOutgoing");
 
     /// <summary>方向符号（接收显示 ←，发送显示 →）</summary>
     public string DirectionText => IsIncoming ? "←" : "→";
@@ -87,6 +96,16 @@ public sealed class SocketClientItem
     public string Display { get; }
 }
 
+/// <summary>脚本抽屉页签</summary>
+public enum SocketScriptDrawerTab
+{
+    /// <summary>快捷指令</summary>
+    Quick,
+
+    /// <summary>脚本管理</summary>
+    Manage,
+}
+
 /// <summary>
 /// 单个网络调试会话：启停、收发与日志
 /// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制）可调
@@ -98,26 +117,39 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>接收区最多保留的日志条数</summary>
     private const int MaxLogCount = 1000;
 
+    /// <summary>定时脚本间隔下限毫秒</summary>
+    private const int MinScriptIntervalMs = 100;
+
     /// <summary>收发日志落盘文件（复用应用日志目录）</summary>
     private const string LogFilePath = "logs/SocketDebug.log";
 
     private readonly ISocketSessionFactory _factory;
     private readonly IToastService _toastService;
     private readonly IClipboardService _clipboardService;
+    private readonly IDialogService? _dialogService;
     private readonly object _fileLock = new();
     private ISocketSession? _session;
+    private readonly List<TimedScriptRun> _timedRuns = [];
 
     /// <summary>从工程配置恢复会话</summary>
     public SocketSessionViewModel(
         ISocketSessionFactory factory,
         SocketSessionConfig config,
         IToastService? toastService = null,
-        IClipboardService? clipboardService = null)
+        IClipboardService? clipboardService = null,
+        IDialogService? dialogService = null)
     {
         _factory = factory;
         _toastService = toastService ?? NullToastService.Instance;
         _clipboardService = clipboardService ?? NullClipboardService.Instance;
+        _dialogService = dialogService;
         LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
+        ScriptForm.SaveRequested += OnScriptFormSave;
+        ScriptForm.CancelRequested += OnScriptFormCancel;
+        foreach (var preset in config.PresetMessages)
+        {
+            AddScriptItem(SocketScriptItemViewModel.FromConfig(preset));
+        }
         Name = config.Name;
         Group = config.Group;
         Kind = config.Settings.Kind;
@@ -222,6 +254,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
+    /// <summary>十六进制模式变化后刷新脚本模式匹配</summary>
+    partial void OnUseHexChanged(bool value) => RefreshScriptModeMatch();
+
     /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
@@ -279,6 +314,25 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 
+    /// <summary>脚本条目列表</summary>
+    public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
+
+    /// <summary>抽屉当前页签（快捷指令/脚本管理）</summary>
+    [ObservableProperty]
+    public partial SocketScriptDrawerTab ActiveDrawerTab { get; set; } = SocketScriptDrawerTab.Quick;
+
+    /// <summary>侧栏表单（新建与编辑共用）</summary>
+    public SocketScriptFormViewModel ScriptForm { get; } = new();
+
+    /// <summary>当前编辑的脚本（null 表示新建）</summary>
+    public SocketScriptItemViewModel? EditingScript { get; set; }
+
+    /// <summary>快捷指令新增草稿（快捷指令页内联表单）</summary>
+    public QuickCommandDraftViewModel QuickDraft { get; } = new();
+
+    /// <summary>脚本发生变化（由外壳订阅并自动保存工程）</summary>
+    public event EventHandler? ProjectChanged;
+
     /// <summary>状态指示颜色（运行绿色，停止灰色）</summary>
     public IBrush StatusBrush => IsRunning ? Brushes.MediumSeaGreen : Brushes.Gray;
 
@@ -323,6 +377,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         Clients.Insert(0, new SocketClientItem(string.Empty, LangStrings.Get("Socket_AllClients"), isAllClients: true));
         SelectedClient = Clients[0];
         FilterClient = Clients[0];
+        StartEnabledScripts();
     }
 
     /// <summary>停止会话</summary>
@@ -340,6 +395,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         Clients.Clear();
         SelectedClient = null;
         FilterClient = null;
+        StopAllScripts();
         try
         {
             await session.StopAsync();
@@ -369,6 +425,145 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         LogEntries.Clear();
     }
 
+    /// <summary>切换抽屉页签（页签按钮命令）</summary>
+    [RelayCommand]
+    private void SetDrawerTab(string tab)
+    {
+        if (Enum.TryParse(tab, ignoreCase: true, out SocketScriptDrawerTab result))
+        {
+            ActiveDrawerTab = result;
+        }
+    }
+
+    /// <summary>从快捷指令页添加手动脚本（校验通过后落库并清空草稿）</summary>
+    [RelayCommand]
+    private void AddQuickCommand()
+    {
+        var errorKey = QuickDraft.Validate();
+        if (errorKey is not null)
+        {
+            QuickDraft.ErrorMessage = LangStrings.Get(errorKey);
+            return;
+        }
+
+        var script = new SocketScriptItemViewModel
+        {
+            Name = QuickDraft.Name.Trim(),
+            Content = QuickDraft.Content,
+            UseHex = QuickDraft.UseHex,
+            ScriptType = SocketScriptType.Manual,
+            Enabled = true,
+            ChecksumMode = QuickDraft.ChecksumMode,
+            TerminatorMode = QuickDraft.TerminatorMode,
+        };
+        AddScriptItem(script);
+        RaiseProjectChanged();
+        QuickDraft.Reset();
+    }
+
+    /// <summary>打开侧栏表单新建脚本</summary>
+    [RelayCommand]
+    private void OpenAddScriptForm()
+    {
+        ScriptForm.ResetToNew();
+        EditingScript = null;
+        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
+    }
+
+    /// <summary>打开侧栏表单编辑脚本</summary>
+    [RelayCommand]
+    private void OpenEditScriptForm(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        ScriptForm.LoadFrom(script);
+        EditingScript = script;
+        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
+    }
+
+    /// <summary>表单保存请求：校验通过后新建或回写并关闭抽屉</summary>
+    private void OnScriptFormSave(object? sender, EventArgs e)
+    {
+        var errorKey = ScriptForm.Validate();
+        if (errorKey is not null)
+        {
+            ScriptForm.ErrorMessage = LangStrings.Get(errorKey);
+            return;
+        }
+
+        if (EditingScript is null)
+        {
+            var script = new SocketScriptItemViewModel();
+            ScriptForm.ApplyTo(script);
+            AddScriptItem(script);
+        }
+        else
+        {
+            ScriptForm.ApplyTo(EditingScript);
+            RefreshScriptModeMatch();
+        }
+
+        RaiseProjectChanged();
+        ScriptForm.ResetToNew();
+        EditingScript = null;
+    }
+
+    /// <summary>表单取消请求：切回列表页</summary>
+    /// <summary>表单取消请求：丢弃编辑内容并回到新建状态</summary>
+    private void OnScriptFormCancel(object? sender, EventArgs e)
+    {
+        ScriptForm.ResetToNew();
+        EditingScript = null;
+    }
+
+    /// <summary>删除脚本（确认后移除并停用其自动化）</summary>
+    [RelayCommand]
+    private async Task DeleteScriptAsync(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        if (_dialogService is not null
+            && !await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Socket_DeleteScript"),
+                string.Format(CultureInfo.CurrentCulture, LangStrings.Get("Socket_DeleteScriptConfirm"), script.Name)))
+        {
+            return;
+        }
+
+        RemoveScriptItem(script);
+        RaiseProjectChanged();
+    }
+
+    /// <summary>删除快捷指令（气泡内已确认，直接移除不再弹对话框）</summary>
+    [RelayCommand]
+    private void DeleteQuickCommand(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        RemoveScriptItem(script);
+        RaiseProjectChanged();
+    }
+
+    /// <summary>手动发送脚本内容（发送区输入框不受影响）</summary>
+    [RelayCommand]
+    private async Task SendScriptAsync(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        await SendScriptCoreAsync(script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false, showError: true);
+    }
     /// <summary>清空搜索关键字</summary>
     [RelayCommand]
     private void ClearSearch()
@@ -469,9 +664,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         try
         {
-            // 全部客户端选项映射为 null 广播
-            var targetId = SelectedClient is { IsAllClients: false } client ? client.Id : null;
-            await session.SendAsync(sendData, targetId);
+            await session.SendAsync(sendData, GetCurrentTargetId());
         }
         catch (Exception ex)
         {
@@ -490,7 +683,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private void OnSessionDataReceived(object? sender, SocketDataReceivedEventArgs e)
     {
         var content = SocketDataEncoder.ToDisplayText(e.Data, UseHex);
-        Dispatcher.UIThread.Post(() => AddLog(false, e.RemoteEndPoint, content));
+        Dispatcher.UIThread.Post(() =>
+        {
+            AddLog(false, e.RemoteEndPoint, content);
+            CheckAutoReply(e);
+        });
     }
 
     /// <summary>底层状态变化回调（IO 线程，调度回 UI 线程处理）</summary>
@@ -563,6 +760,233 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         AppendLogFile(entry);
     }
 
+    /// <summary>定时脚本运行句柄</summary>
+    private sealed class TimedScriptRun
+    {
+        /// <summary>运行的脚本</summary>
+        public required SocketScriptItemViewModel Script { get; init; }
+
+        /// <summary>UI 线程定时器</summary>
+        public required DispatcherTimer Timer { get; init; }
+    }
+
+    /// <summary>把脚本条目加入列表并挂接启用开关</summary>
+    private void AddScriptItem(SocketScriptItemViewModel script)
+    {
+        script.IsModeMatched = script.UseHex == UseHex;
+        script.EnabledChanged += OnScriptEnabledChanged;
+        Scripts.Add(script);
+    }
+
+    /// <summary>把脚本条目从列表移除并停用其自动化</summary>
+    private void RemoveScriptItem(SocketScriptItemViewModel script)
+    {
+        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
+        if (run is not null)
+        {
+            StopTimedScript(run);
+        }
+
+        script.EnabledChanged -= OnScriptEnabledChanged;
+        Scripts.Remove(script);
+    }
+
+    /// <summary>脚本启用开关变化时实时启停其定时发送</summary>
+    private void OnScriptEnabledChanged(object? sender, EventArgs e)
+    {
+        if (sender is not SocketScriptItemViewModel script)
+        {
+            return;
+        }
+
+        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
+        var shouldRun = script.Enabled && script.IsModeMatched && script.ScriptType == SocketScriptType.Timed;
+        if (shouldRun && run is null)
+        {
+            StartTimedScript(script);
+        }
+        else if (!shouldRun && run is not null)
+        {
+            StopTimedScript(run);
+        }
+    }
+
+    /// <summary>连接成功后启动全部已启用且模式匹配的定时脚本</summary>
+    private void StartEnabledScripts()
+    {
+        RefreshScriptModeMatch();
+        foreach (var script in Scripts)
+        {
+            if (script.Enabled && script.IsModeMatched && script.ScriptType == SocketScriptType.Timed)
+            {
+                StartTimedScript(script);
+            }
+        }
+    }
+
+    /// <summary>停止全部定时脚本</summary>
+    private void StopAllScripts()
+    {
+        foreach (var run in _timedRuns.ToArray())
+        {
+            StopTimedScript(run);
+        }
+    }
+
+    /// <summary>启动定时脚本（防重复）</summary>
+    private void StartTimedScript(SocketScriptItemViewModel script)
+    {
+        if (_timedRuns.Any(r => r.Script == script))
+        {
+            return;
+        }
+
+        var timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(Math.Max(script.IntervalMilliseconds, MinScriptIntervalMs)),
+        };
+        var run = new TimedScriptRun { Script = script, Timer = timer };
+        timer.Tick += (_, _) => _ = RunTimedScriptAsync(run);
+        _timedRuns.Add(run);
+        timer.Start();
+    }
+
+    /// <summary>停止定时脚本</summary>
+    private void StopTimedScript(TimedScriptRun run)
+    {
+        run.Timer.Stop();
+        _timedRuns.Remove(run);
+    }
+
+    /// <summary>定时到点发送脚本内容</summary>
+    private async Task RunTimedScriptAsync(TimedScriptRun run)
+    {
+        await SendScriptCoreAsync(run.Script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false);
+    }
+
+    /// <summary>服务端模式检查启用中的自动回复脚本（首条命中回复来源客户端）</summary>
+    private void CheckAutoReply(SocketDataReceivedEventArgs e)
+    {
+        if (!IsServerKind)
+        {
+            return;
+        }
+
+        foreach (var script in Scripts)
+        {
+            if (!script.Enabled
+                || script.ScriptType != SocketScriptType.AutoReply
+                || script.UseHex != UseHex
+                || !script.IsModeMatched)
+            {
+                continue;
+            }
+
+            if (!SocketScriptMatcher.Matches(e.Data, UseHex, script.MatchType, script.MatchPattern))
+            {
+                continue;
+            }
+
+            _ = SendScriptCoreAsync(script, e.ClientId, e.RemoteEndPoint, isAutoReply: true);
+            break;
+        }
+    }
+
+    /// <summary>发送脚本内容（手动/定时/自动回复共用；统一经过附加内容处理并记录日志）</summary>
+    private async Task SendScriptCoreAsync(SocketScriptItemViewModel script, string? targetId, string remote, bool isAutoReply, bool showError = false)
+    {
+        var session = _session;
+        if (session is null)
+        {
+            // 快捷指令自带解析模式，不校验会话模式匹配；未启动会话时明确提示
+            _toastService.ShowError(LangStrings.Get("Socket_LogNotStarted"));
+            return;
+        }
+
+        if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out var data))
+        {
+            // 内容无法按脚本自身模式解析（如十六进制模式下内容为普通文本）时明确提示
+            if (showError)
+            {
+                _toastService.ShowError(LangStrings.Get("Socket_LogHexInvalid"));
+            }
+
+            return;
+        }
+
+        if (data.Length == 0)
+        {
+            return;
+        }
+
+        if (!SendSuffixBuilder.TryBuild(data, script.ChecksumMode, script.TerminatorMode, script.CustomSuffix, script.UseHex, out var sendData, out var suffixErrorKey))
+        {
+            _toastService.ShowError(LangStrings.Get(suffixErrorKey));
+            return;
+        }
+
+        try
+        {
+            await session.SendAsync(sendData, targetId);
+        }
+        catch
+        {
+            // 自动发送失败静默（连接异常已由手动链路与状态事件提示）
+            return;
+        }
+
+        // 发送与日志展示均按脚本自身模式，而非当前会话模式；直接显示完整发送内容
+        var directionKey = isAutoReply ? "Socket_DirAutoReply" : "Socket_DirAutoSend";
+        AddScriptLog(remote, SocketDataEncoder.ToDisplayText(sendData, script.UseHex), directionKey, script.UseHex);
+    }
+
+    /// <summary>追加一条脚本自动发送日志（专属方向标签与样式）</summary>
+    private void AddScriptLog(string remote, string content, string directionKey, bool useHex)
+    {
+        var entry = new SocketLogEntry(DateTimeOffset.Now, false, remote, content,
+            useHex: useHex, isFromScript: true, directionOverride: LangStrings.Get(directionKey));
+        LogEntries.Add(entry);
+        while (LogEntries.Count > MaxLogCount)
+        {
+            LogEntries.RemoveAt(0);
+        }
+
+        AppendLogFile(entry);
+    }
+
+    /// <summary>当前定向发送目标（全部客户端映射为 null 广播）</summary>
+    private string? GetCurrentTargetId()
+        => SelectedClient is { IsAllClients: false } client ? client.Id : null;
+
+    /// <summary>十六进制模式变化后刷新脚本模式匹配并停用不匹配的定时脚本</summary>
+    private void RefreshScriptModeMatch()
+    {
+        foreach (var script in Scripts)
+        {
+            script.IsModeMatched = script.UseHex == UseHex;
+        }
+
+        ReevaluateTimedScripts();
+    }
+
+    /// <summary>重新评估运行中的定时脚本（模式不匹配或停用的立即停止）</summary>
+    private void ReevaluateTimedScripts()
+    {
+        foreach (var run in _timedRuns.ToArray())
+        {
+            if (!run.Script.IsModeMatched || !run.Script.Enabled)
+            {
+                StopTimedScript(run);
+            }
+        }
+    }
+
+    /// <summary>导出全部脚本配置（保存工程时调用）</summary>
+    public List<SocketPresetMessageConfig> ExportScripts()
+        => Scripts.Select(script => script.ToConfig()).ToList();
+
+    /// <summary>通知外壳保存工程</summary>
+    private void RaiseProjectChanged() => ProjectChanged?.Invoke(this, EventArgs.Empty);
     /// <summary>判断日志条目是否满足当前搜索与客户端过滤</summary>
     private bool MatchesFilter(SocketLogEntry entry)
     {

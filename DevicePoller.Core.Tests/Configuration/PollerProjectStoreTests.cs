@@ -331,7 +331,15 @@ public sealed class PollerProjectStoreTests : IDisposable
                         TerminatorMode = SendTerminatorMode.Crlf,
                         CustomSuffix = "AA 55",
                     },
-                    PresetMessages = [new SocketPresetMessageConfig { Name = "心跳", Content = "01 02", UseHex = true }],
+                    PresetMessages = [new SocketPresetMessageConfig
+                    {
+                        Name = "心跳",
+                        Content = "01 02",
+                        UseHex = true,
+                        ScriptType = SocketScriptType.Timed,
+                        Enabled = true,
+                        IntervalMilliseconds = 1000,
+                    }],
                 },
                 new SocketSessionConfig
                 {
@@ -366,6 +374,9 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal("心跳", message.Name);
         Assert.Equal("01 02", message.Content);
         Assert.True(message.UseHex);
+        Assert.Equal(SocketScriptType.Timed, message.ScriptType);
+        Assert.True(message.Enabled);
+        Assert.Equal(1000, message.IntervalMilliseconds);
 
         var second = loaded.SocketSessions[1];
         Assert.Equal(SocketSessionKind.Udp, second.Settings.Kind);

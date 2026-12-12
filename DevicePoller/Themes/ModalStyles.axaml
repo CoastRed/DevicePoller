@@ -59,4 +59,16 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryDeepBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
     </Style>
+    <!-- 快捷指令删除气泡（Popup 内容在独立弹出层，必须用全局样式） -->
+    <Style Selector="Border.quickConfirmBubble">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="BoxShadow" Value="0 10 30 0 #330F172A" />
+    </Style>
+    <Style Selector="Border.quickConfirmBubble TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
 </Styles>

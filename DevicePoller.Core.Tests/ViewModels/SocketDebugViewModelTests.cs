@@ -98,5 +98,6 @@ public sealed class SocketDebugViewModelTests
 
         public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
             => Task.FromResult(result);
+
     }
 }

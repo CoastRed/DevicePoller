@@ -8,6 +8,9 @@ public sealed class SocketDataReceivedEventArgs : EventArgs
 
     /// <summary>接收数据副本（回调内复制，不受底层缓冲复用影响）</summary>
     public required byte[] Data { get; init; }
+
+    /// <summary>TCP 服务端场景的客户端标识（定向回复用），其他场景为 null</summary>
+    public string? ClientId { get; init; }
 }
 
 /// <summary>网络调试会话状态变化事件参数</summary>

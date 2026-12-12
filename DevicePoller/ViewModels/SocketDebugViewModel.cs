@@ -34,7 +34,9 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         _clipboardService = clipboardService ?? NullClipboardService.Instance;
         foreach (var config in project.SocketSessions)
         {
-            Sessions.Add(new SocketSessionViewModel(factory, config, _toastService, _clipboardService));
+            var session = new SocketSessionViewModel(factory, config, _toastService, _clipboardService, _dialogService);
+            session.ProjectChanged += (_, _) => ProjectChanged?.Invoke(this, EventArgs.Empty);
+            Sessions.Add(session);
         }
     }
 
@@ -78,7 +80,8 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         {
             Name = name,
             Settings = result.Settings,
-        }, _toastService, _clipboardService);
+        }, _toastService, _clipboardService, _dialogService);
+        session.ProjectChanged += (_, _) => ProjectChanged?.Invoke(this, EventArgs.Empty);
         Sessions.Add(session);
         SelectedSession = session;
         ProjectChanged?.Invoke(this, EventArgs.Empty);
@@ -128,6 +131,7 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
                 TerminatorMode = session.TerminatorMode,
                 CustomSuffix = session.CustomSuffix,
             },
+            PresetMessages = session.ExportScripts(),
         }).ToList();
 
     /// <summary>语言热切换后刷新会话派生文案</summary>
@@ -160,5 +164,6 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         /// <summary>网络会话对话框按取消处理</summary>
         public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
             => Task.FromResult<SocketSessionDialogResult?>(null);
+
     }
 }

@@ -21,6 +21,7 @@
     <Application.Styles>
         <semi:SemiTheme />
         <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Themes/ButtonStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller/Themes/ModalStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller/Themes/ScriptEditorStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller/Themes/CommonStyles.axaml" />

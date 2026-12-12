@@ -344,6 +344,7 @@
   <data name="Socket_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Socket_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Socket_SendScript" xml:space="preserve"><value>Send</value></data>
   <data name="Socket_ClearAfterSend" xml:space="preserve"><value>Clear After Send</value></data>
   <data name="Socket_CustomSuffixPlaceholder" xml:space="preserve"><value>Custom suffix</value></data>
   <data name="Socket_LogCustomSuffixInvalid" xml:space="preserve"><value>Invalid custom suffix</value></data>
@@ -358,6 +359,38 @@
   <data name="SendTerminator_Cr" xml:space="preserve"><value>\r</value></data>
   <data name="SendTerminator_Lf" xml:space="preserve"><value>\n</value></data>
   <data name="SendTerminator_Crlf" xml:space="preserve"><value>\r\n</value></data>
+  <data name="Socket_PanelScripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Socket_AddScript" xml:space="preserve"><value>Add script</value></data>
+  <data name="Socket_EditScript" xml:space="preserve"><value>Edit</value></data>
+  <data name="Socket_DeleteScript" xml:space="preserve"><value>Delete</value></data>
+  <data name="Socket_DeleteScriptConfirm" xml:space="preserve"><value>Delete script "{0}"?</value></data>
+  <data name="Socket_DirAutoReply" xml:space="preserve"><value>AUTO</value></data>
+  <data name="Socket_DirAutoSend" xml:space="preserve"><value>AUTO</value></data>
+  <data name="Script_DialogTitle" xml:space="preserve"><value>Script Editor</value></data>
+  <data name="Script_TabQuick" xml:space="preserve"><value>Quick commands</value></data>
+  <data name="Script_TabManage" xml:space="preserve"><value>Script manager</value></data>
+  <data name="Script_QuickEmpty" xml:space="preserve"><value>No quick commands yet. Create manual scripts in the script manager.</value></data>
+  <data name="Script_ListEmpty" xml:space="preserve"><value>No scripts yet. Use the button above to create one.</value></data>
+  <data name="Script_AddQuick" xml:space="preserve"><value>Add quick command</value></data>
+  <data name="Script_FieldMode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Script_ErrorName" xml:space="preserve"><value>Please enter a command name</value></data>
+  <data name="Script_DeleteQuickConfirm" xml:space="preserve"><value>Delete this quick command?</value></data>
+  <data name="Script_TypeManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Script_TypeTimed" xml:space="preserve"><value>Timed</value></data>
+  <data name="Script_TypeAutoReply" xml:space="preserve"><value>Auto reply</value></data>
+  <data name="Script_MatchPrefix" xml:space="preserve"><value>Prefix</value></data>
+  <data name="Script_MatchFull" xml:space="preserve"><value>Full</value></data>
+  <data name="Script_MatchContains" xml:space="preserve"><value>Contains</value></data>
+  <data name="Script_FieldType" xml:space="preserve"><value>Type</value></data>
+  <data name="Script_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Script_FieldEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Script_FieldContent" xml:space="preserve"><value>Content</value></data>
+  <data name="Script_FieldInterval" xml:space="preserve"><value>Interval (ms)</value></data>
+  <data name="Script_FieldMatchType" xml:space="preserve"><value>Match rule</value></data>
+  <data name="Script_FieldMatchPattern" xml:space="preserve"><value>Match pattern</value></data>
+  <data name="Script_ErrorInterval" xml:space="preserve"><value>Interval must be a number >= 100</value></data>
+  <data name="Script_ErrorPattern" xml:space="preserve"><value>Match pattern is required</value></data>
+  <data name="Script_ErrorContent" xml:space="preserve"><value>Content is required</value></data>
   <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
   <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
   <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>

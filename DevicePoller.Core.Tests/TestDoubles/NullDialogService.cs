@@ -24,4 +24,5 @@ public sealed class NullDialogService : IDialogService
     /// <summary>网络会话对话框按取消处理</summary>
     public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
         => Task.FromResult<SocketSessionDialogResult?>(null);
+
 }

@@ -106,3 +106,88 @@ public sealed class SendTerminatorDisplayConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+/// <summary>脚本类型 → 本地化显示名</summary>
+public sealed class SocketScriptTypeDisplayConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly SocketScriptTypeDisplayConverter Instance = new();
+
+    /// <summary>枚举值转本地化文本</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is SocketScriptType type
+            ? LangStrings.Get(type switch
+            {
+                SocketScriptType.Timed => "Script_TypeTimed",
+                SocketScriptType.AutoReply => "Script_TypeAutoReply",
+                _ => "Script_TypeManual",
+            })
+            : BindingOperations.DoNothing;
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>匹配规则类型 → 本地化显示名</summary>
+public sealed class SocketMatchTypeDisplayConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly SocketMatchTypeDisplayConverter Instance = new();
+
+    /// <summary>枚举值转本地化文本</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is SocketMatchType type
+            ? LangStrings.Get(type switch
+            {
+                SocketMatchType.Full => "Script_MatchFull",
+                SocketMatchType.Contains => "Script_MatchContains",
+                _ => "Script_MatchPrefix",
+            })
+            : BindingOperations.DoNothing;
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+/// <summary>脚本数量 → 列表是否为空（0 时显示空态提示）</summary>
+public sealed class SocketScriptCountToIsEmptyConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly SocketScriptCountToIsEmptyConverter Instance = new();
+
+    /// <summary>数量为 0 返回 true</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is int count && count == 0;
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+/// <summary>枚举值 → 是否等于参数字符串（抽屉页签互斥显隐，便于扩展新页签）</summary>
+public sealed class EnumEqualsToBoolConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly EnumEqualsToBoolConverter Instance = new();
+
+    /// <summary>枚举值字符串与参数一致返回 true</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value?.ToString() == parameter?.ToString();
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+/// <summary>枚举值 → 是否不等于参数字符串（隐藏“无校验/无结束符”占位）</summary>
+public sealed class EnumNotEqualsToBoolConverter : IValueConverter
+{
+    /// <summary>单例（XAML 静态引用）</summary>
+    public static readonly EnumNotEqualsToBoolConverter Instance = new();
+
+    /// <summary>枚举值字符串与参数不一致返回 true</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value?.ToString() != parameter?.ToString();
+
+    /// <summary>不支持反向转换</summary>
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

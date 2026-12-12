@@ -1,6 +1,10 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.LogicalTree;
 using DevicePoller.ViewModels;
 
 namespace DevicePoller.Views;
@@ -10,12 +14,65 @@ public partial class SocketDebugView : UserControl
 {
     private SocketDebugViewModel? _viewModel;
     private SocketSessionViewModel? _hookedSession;
+    private DispatcherTimer? _sidebarCloseTimer;
 
     public SocketDebugView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
+        ScriptSidebarToggle.IsCheckedChanged += (_, _) => UpdateSidebarState();
+        ScriptDrawerMask.Tapped += (_, _) => ScriptSidebarToggle.IsChecked = false;
+        UpdateSidebarState();
+    }
+
+    /// <summary>快捷指令删除气泡：取消时关闭气泡并复位删除开关</summary>
+    private void OnQuickDeleteCancel(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+        {
+            return;
+        }
+
+        Avalonia.LogicalTree.ILogical? current = button;
+        while (current is not null)
+        {
+            if (current is Popup popup)
+            {
+                popup.IsOpen = false;
+                return;
+            }
+
+            current = current.GetLogicalParent();
+        }
+    }
+
+    /// <summary>脚本抽屉打开/关闭：蒙版淡入淡出，面板从右侧滑入滑出</summary>
+    private void UpdateSidebarState()
+    {
+        _sidebarCloseTimer?.Stop();
+        if (ScriptSidebarToggle.IsChecked == true)
+        {
+            ScriptDrawerMask.IsVisible = true;
+            ScriptDrawerPanel.IsVisible = true;
+            ScriptDrawerMask.Classes.Add("maskOpen");
+            ScriptDrawerPanel.Classes.Add("drawerOpen");
+            return;
+        }
+
+        ScriptDrawerMask.Classes.Remove("maskOpen");
+        ScriptDrawerPanel.Classes.Remove("drawerOpen");
+        _sidebarCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(340) };
+        _sidebarCloseTimer.Tick += (_, _) =>
+        {
+            if (ScriptSidebarToggle.IsChecked != true)
+            {
+                ScriptDrawerMask.IsVisible = false;
+                ScriptDrawerPanel.IsVisible = false;
+            }
+            _sidebarCloseTimer?.Stop();
+        };
+        _sidebarCloseTimer.Start();
     }
 
     /// <summary>监听页面与选中会话变化，挂钩日志集合</summary>

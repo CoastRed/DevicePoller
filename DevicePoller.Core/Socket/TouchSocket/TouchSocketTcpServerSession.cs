@@ -132,6 +132,7 @@ internal sealed class TouchSocketTcpServerSession : ISocketSession
         {
             RemoteEndPoint = client.RemoteEndPoint?.ToString() ?? client.IP,
             Data = e.Memory.ToArray(),
+            ClientId = client.Id,
         });
         return Task.CompletedTask;
     }

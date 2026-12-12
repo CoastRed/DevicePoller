@@ -140,7 +140,7 @@ public sealed class SocketSessionConfig
     public List<SocketPresetMessageConfig> PresetMessages { get; set; } = [];
 }
 
-/// <summary>网络调试预设发送消息</summary>
+/// <summary>网络调试预设发送消息（脚本条目）</summary>
 public sealed class SocketPresetMessageConfig
 {
     /// <summary>消息显示名</summary>
@@ -151,4 +151,28 @@ public sealed class SocketPresetMessageConfig
 
     /// <summary>内容按十六进制解析</summary>
     public bool UseHex { get; set; }
+
+    /// <summary>脚本类型（旧配置缺字段默认手动脚本）</summary>
+    public SocketScriptType ScriptType { get; set; } = SocketScriptType.Manual;
+
+    /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>定时发送间隔毫秒（定时脚本专用，最小 100）</summary>
+    public int IntervalMilliseconds { get; set; }
+
+    /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
+    public SocketMatchType MatchType { get; set; } = SocketMatchType.Prefix;
+
+    /// <summary>自动回复匹配内容（自动回复脚本专用）</summary>
+    public string MatchPattern { get; set; } = string.Empty;
+
+    /// <summary>发送附加校验模式（脚本级）</summary>
+    public SendChecksumMode ChecksumMode { get; set; }
+
+    /// <summary>发送附加结束符模式（脚本级）</summary>
+    public SendTerminatorMode TerminatorMode { get; set; }
+
+    /// <summary>发送自定义尾串（脚本级，按模式解析且不参与校验）</summary>
+    public string CustomSuffix { get; set; } = string.Empty;
 }
