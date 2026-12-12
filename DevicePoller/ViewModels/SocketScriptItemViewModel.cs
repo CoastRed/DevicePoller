@@ -55,10 +55,6 @@ public partial class SocketScriptItemViewModel : ObservableObject
     [ObservableProperty]
     public partial string CustomSuffix { get; set; } = string.Empty;
 
-    /// <summary>脚本模式与会话当前模式是否匹配（宿主在模式切换时维护）</summary>
-    [ObservableProperty]
-    public partial bool IsModeMatched { get; set; } = true;
-
     /// <summary>创建脚本条目</summary>
     public SocketScriptItemViewModel()
     {

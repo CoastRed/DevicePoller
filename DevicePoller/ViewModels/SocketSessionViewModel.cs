@@ -254,9 +254,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
-    /// <summary>十六进制模式变化后刷新脚本模式匹配</summary>
-    partial void OnUseHexChanged(bool value) => RefreshScriptModeMatch();
-
     /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
@@ -499,11 +496,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             var script = new SocketScriptItemViewModel();
             ScriptForm.ApplyTo(script);
             AddScriptItem(script);
+            SyncTimedScript(script);
         }
         else
         {
             ScriptForm.ApplyTo(EditingScript);
-            RefreshScriptModeMatch();
+            SyncTimedScripts();
         }
 
         RaiseProjectChanged();
@@ -773,7 +771,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>把脚本条目加入列表并挂接启用开关</summary>
     private void AddScriptItem(SocketScriptItemViewModel script)
     {
-        script.IsModeMatched = script.UseHex == UseHex;
         script.EnabledChanged += OnScriptEnabledChanged;
         Scripts.Add(script);
     }
@@ -799,30 +796,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
-        var shouldRun = script.Enabled && script.IsModeMatched && script.ScriptType == SocketScriptType.Timed;
-        if (shouldRun && run is null)
-        {
-            StartTimedScript(script);
-        }
-        else if (!shouldRun && run is not null)
-        {
-            StopTimedScript(run);
-        }
+        SyncTimedScript(script);
     }
 
-    /// <summary>连接成功后启动全部已启用且模式匹配的定时脚本</summary>
-    private void StartEnabledScripts()
-    {
-        RefreshScriptModeMatch();
-        foreach (var script in Scripts)
-        {
-            if (script.Enabled && script.IsModeMatched && script.ScriptType == SocketScriptType.Timed)
-            {
-                StartTimedScript(script);
-            }
-        }
-    }
+    /// <summary>连接成功后启动全部已启用的定时脚本</summary>
+    private void StartEnabledScripts() => SyncTimedScripts();
 
     /// <summary>停止全部定时脚本</summary>
     private void StopAllScripts()
@@ -858,6 +836,27 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         _timedRuns.Remove(run);
     }
 
+    /// <summary>按脚本当前状态同步定时发送启停（已启用且会话运行中才启动）</summary>
+    private void SyncTimedScript(SocketScriptItemViewModel script)
+    {
+        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
+        var shouldRun = script.Enabled && script.ScriptType == SocketScriptType.Timed && IsRunning;
+        if (shouldRun)
+        {
+            // 重启以应用可能被编辑的间隔
+            if (run is not null)
+            {
+                StopTimedScript(run);
+            }
+
+            StartTimedScript(script);
+        }
+        else if (run is not null)
+        {
+            StopTimedScript(run);
+        }
+    }
+
     /// <summary>定时到点发送脚本内容</summary>
     private async Task RunTimedScriptAsync(TimedScriptRun run)
     {
@@ -874,15 +873,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         foreach (var script in Scripts)
         {
-            if (!script.Enabled
-                || script.ScriptType != SocketScriptType.AutoReply
-                || script.UseHex != UseHex
-                || !script.IsModeMatched)
+            if (!script.Enabled || script.ScriptType != SocketScriptType.AutoReply)
             {
                 continue;
             }
 
-            if (!SocketScriptMatcher.Matches(e.Data, UseHex, script.MatchType, script.MatchPattern))
+            if (!SocketScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
             {
                 continue;
             }
@@ -958,26 +954,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private string? GetCurrentTargetId()
         => SelectedClient is { IsAllClients: false } client ? client.Id : null;
 
-    /// <summary>十六进制模式变化后刷新脚本模式匹配并停用不匹配的定时脚本</summary>
-    private void RefreshScriptModeMatch()
+    /// <summary>同步全部定时脚本启停（保存与连接后调用）</summary>
+    private void SyncTimedScripts()
     {
         foreach (var script in Scripts)
         {
-            script.IsModeMatched = script.UseHex == UseHex;
-        }
-
-        ReevaluateTimedScripts();
-    }
-
-    /// <summary>重新评估运行中的定时脚本（模式不匹配或停用的立即停止）</summary>
-    private void ReevaluateTimedScripts()
-    {
-        foreach (var run in _timedRuns.ToArray())
-        {
-            if (!run.Script.IsModeMatched || !run.Script.Enabled)
-            {
-                StopTimedScript(run);
-            }
+            SyncTimedScript(script);
         }
     }
 
