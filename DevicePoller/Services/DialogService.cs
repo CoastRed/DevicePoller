@@ -18,8 +18,7 @@ public sealed class DialogService : IDialogService
 
         using var overlay = (owner as MainWindow)?.BeginDialogOverlay();
         var dialog = new ConnectionDialogWindow { DataContext = viewModel };
-        await dialog.ShowDialog(owner);
-        return viewModel.Result;
+        return await dialog.ShowOwnedAsync(owner, () => viewModel.Result);
     }
 
     public async Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
@@ -29,8 +28,7 @@ public sealed class DialogService : IDialogService
 
         using var overlay = (owner as MainWindow)?.BeginDialogOverlay();
         var dialog = new SocketSessionDialogWindow { DataContext = viewModel };
-        await dialog.ShowDialog(owner);
-        return viewModel.Result;
+        return await dialog.ShowOwnedAsync(owner, () => viewModel.Result);
     }
 
     public async Task<string?> PickSaveFilePathAsync(string suggestedFileName)

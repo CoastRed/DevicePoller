@@ -52,14 +52,7 @@
                                         <Rectangle Classes="hamburgerLine" />
                                     </StackPanel>
                                 </Button>
-                                <StackPanel Grid.Column="1"
-                                            Classes="paneText"
-                                            Classes.paneTextVisible="{Binding IsPaneOpen}"
-                                            Margin="10,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Spacing="2">
-                                    <TextBlock Classes="drawerTitle" Text="DevicePoller" />
-                                </StackPanel>
+
                             </Grid>
 
                             <StackPanel Classes="drawerFooter" DockPanel.Dock="Bottom" Margin="12,10,12,16">
@@ -357,12 +350,6 @@
             <Setter Property="Fill" Value="{DynamicResource PrimaryDeepBrush}" />
         </Style>
 
-        <Style Selector="TextBlock.drawerTitle">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        </Style>
         <Style Selector="TextBlock.drawerSection">
             <Setter Property="Margin" Value="12,14,12,8" />
             <Setter Property="FontSize" Value="11" />

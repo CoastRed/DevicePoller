@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:DevicePoller.ViewModels.Shell"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:views="using:DevicePoller.Views.Shell"
@@ -10,13 +10,50 @@
         Title="DevicePoller"
         Width="1600" Height="800"
         MinWidth="1400" MinHeight="800"
-        WindowStartupLocation="CenterScreen">
-    <Panel>
-        <views:MainView />
-        <!-- 独立无边框弹窗弹出时的主窗口半透明蒙版 -->
-        <Border x:Name="DialogBackdrop"
-                Classes="modalOverlay"
-                IsVisible="False"
-                IsHitTestVisible="True" />
-    </Panel>
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        Background="{DynamicResource PageBackgroundBrush}">
+    <!-- 最大化时窗口边框藏在屏幕外，按 OffScreenMargin 内缩避免内容被裁切 -->
+    <Border Margin="{Binding OffScreenMargin, RelativeSource={RelativeSource AncestorType=Window}}">
+        <Grid RowDefinitions="Auto,*">
+            <!-- 自定义标题栏：与弹窗同源的色带，整条可拖动、双击最大化 -->
+            <Border Grid.Row="0" Classes="titleBar" PointerPressed="OnTitleBarPointerPressed"
+                    chrome:WindowDecorationProperties.ElementRole="TitleBar">
+                <Grid ColumnDefinitions="Auto,*">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                        <Border Classes="titleBadge">
+                            <Image Source="/Assets/Icon.png" Width="18" Height="18" />
+                        </Border>
+                        <TextBlock Classes="titleText" Text="DevicePoller" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="MinimizeButton" Classes="windowButton" Click="OnMinimizeButtonClick"
+                                chrome:WindowDecorationProperties.ElementRole="MinimizeButton">
+                            <Path Classes="windowGlyph" Data="M0,5.5 H10" />
+                        </Button>
+                        <Button x:Name="MaximizeButton" Classes="windowButton" Click="OnMaximizeButtonClick"
+                                chrome:WindowDecorationProperties.ElementRole="MaximizeButton">
+                            <Panel>
+                                <Path x:Name="MaximizeGlyph" Classes="windowGlyph" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" />
+                                <Path x:Name="RestoreGlyph" Classes="windowGlyph" IsVisible="False"
+                                      Data="M2.5,2.5 V0.5 H9.5 V7.5 H7.5 M0.5,2.5 H7.5 V9.5 H0.5 Z" />
+                            </Panel>
+                        </Button>
+                        <Button x:Name="CloseButton" Classes="windowButton close" Click="OnCloseButtonClick"
+                                chrome:WindowDecorationProperties.ElementRole="CloseButton">
+                            <Path Classes="windowGlyph" Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 工作区：独立弹窗的蒙版只盖住这里，标题栏保持可拖动 -->
+            <Panel Grid.Row="1">
+                <views:MainView x:Name="ShellView" />
+                <Border x:Name="DialogBackdrop" Classes="modalOverlay" IsVisible="False" />
+            </Panel>
+        </Grid>
+    </Border>
 </Window>
