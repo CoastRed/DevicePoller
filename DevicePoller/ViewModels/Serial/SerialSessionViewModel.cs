@@ -1002,6 +1002,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             Name = QuickDraft.Name.Trim(),
             Content = QuickDraft.Content,
             UseHex = QuickDraft.UseHex,
+            TextEncoding = QuickDraft.TextEncoding,
             ScriptType = DebugScriptType.Manual,
             ChecksumMode = QuickDraft.ChecksumMode,
             TerminatorMode = QuickDraft.TerminatorMode,
@@ -1070,7 +1071,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             return;
         }
 
-        if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, TextEncoding, out var raw))
+        if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, script.TextEncoding, out var raw))
         {
             _toastService.ShowError(LangStrings.Get("Socket_LogHexInvalid"));
             return;
@@ -1417,7 +1418,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
                     continue;
                 }
             }
-            else if (!MessageDataEncoder.TryParse(script.Content, false, TextEncoding, out replyRaw))
+            else if (!MessageDataEncoder.TryParse(script.Content, false, script.TextEncoding, out replyRaw))
             {
                 continue;
             }
@@ -1430,7 +1431,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     private bool IsAutoReplyMatched(SocketScriptItemViewModel script, byte[] receivedFrame)
     {
         if (!string.IsNullOrEmpty(script.MatchPattern)
-            && !MessageScriptMatcher.Matches(receivedFrame, script.UseHex, script.MatchType, script.MatchPattern, TextEncoding))
+            && !MessageScriptMatcher.Matches(receivedFrame, script.UseHex, script.MatchType, script.MatchPattern, script.TextEncoding))
         {
             return false;
         }
@@ -1498,7 +1499,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
                 script.TerminatorMode,
                 script.CustomSuffix,
                 script.UseHex,
-                TextEncoding,
+                script.TextEncoding,
                 out var payload,
                 out var errorKey))
         {
@@ -1510,7 +1511,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         {
             await session.SendAsync(payload).ConfigureAwait(false);
             _dispatchToUi(() => RecordTxStats(payload.Length));
-            EnqueueDataLog(SerialLogDirection.Tx, payload, isFromScript: true, directionOverride: directionLabel, useHexOverride: script.UseHex);
+            EnqueueDataLog(SerialLogDirection.Tx, payload, isFromScript: true, directionOverride: directionLabel, useHexOverride: script.UseHex, textEncodingOverride: script.TextEncoding);
         }
         catch (Exception ex)
         {
@@ -1610,7 +1611,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
                         break;
                     }
 
-                    if (MessageDataEncoder.TryParse(script.Content, script.UseHex, TextEncoding, out var raw))
+                    if (MessageDataEncoder.TryParse(script.Content, script.UseHex, script.TextEncoding, out var raw))
                     {
                         await SendScriptPayloadAsync(script, raw, LangStrings.Get("Socket_DirAutoSend")).ConfigureAwait(false);
                     }
@@ -1668,14 +1669,14 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         byte[] data,
         bool isFromScript = false,
         string? directionOverride = null,
-        bool? useHexOverride = null)
+        bool? useHexOverride = null, TextEncodingKind? textEncodingOverride = null)
     {
         var entry = new SerialLogEntry(
             _timeProvider.GetUtcNow(),
             direction,
             data,
             useHexOverride ?? UseHex,
-            TextEncoding,
+            textEncodingOverride ?? TextEncoding,
             isFromScript: isFromScript,
             directionOverride: directionOverride);
         EnqueueLogEntry(entry);

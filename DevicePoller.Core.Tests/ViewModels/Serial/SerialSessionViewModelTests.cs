@@ -432,4 +432,53 @@ public sealed class SerialSessionViewModelTests : IDisposable
         Assert.False(File.Exists(exportPath));
         Assert.Single(toast.Errors);
     }
+
+    [Fact]
+    public async Task 快捷指令与自动回复使用脚本独立文本编码_不受会话编码切换影响()
+    {
+        var factory = new StubSerialSessionFactory();
+        // 会话默认使用 UTF-8
+        var config = CreateConfig(c =>
+        {
+            c.Settings = c.Settings with { UseHex = false, TextEncoding = TextEncodingKind.Utf8 };
+            c.PresetMessages.Add(new SocketPresetMessageConfig
+            {
+                Name = "GBK自动应答",
+                Content = "已确认",
+                UseHex = false,
+                TextEncoding = TextEncodingKind.Gbk,
+                ScriptType = DebugScriptType.AutoReply,
+                Enabled = true,
+                MatchType = DebugMatchType.Contains,
+                MatchPattern = "报警",
+            });
+        });
+
+        await using var vm = new SerialSessionViewModel(factory, config, dispatchToUi: static a => a(), uiFlushIntervalMs: 0);
+        await vm.OpenSessionAsync();
+
+        // 新增一条 GBK 快捷指令（此时会话仍为 UTF-8）
+        vm.QuickDraft.Name = "查温度";
+        vm.QuickDraft.Content = "温度";
+        vm.QuickDraft.TextEncoding = TextEncodingKind.Gbk;
+        vm.AddQuickCommandCommand.Execute(null);
+        var quick = vm.Scripts.Last();
+        Assert.Equal(TextEncodingKind.Gbk, quick.TextEncoding);
+        Assert.Equal("GBK", quick.EncodingDisplay);
+
+        await vm.SendScriptCommand.ExecuteAsync(quick);
+        Assert.True(MessageDataEncoder.TryParse("温度", false, TextEncodingKind.Gbk, out var gbkQuery));
+        Assert.Equal(gbkQuery, factory.CreatedSessions[0].SentPayloads[0]);
+        Assert.Equal("GBK", vm.LogEntries.Last(e => e.IsOutgoing).ModeTag);
+
+        // 模拟设备发来 GBK 编码的“状态:报警”，即便会话当前是 UTF-8，脚本仍按自身 GBK 命中并回复 GBK 的“已确认”
+        Assert.True(MessageDataEncoder.TryParse("状态:报警", false, TextEncodingKind.Gbk, out var gbkAlarm));
+        Assert.True(MessageDataEncoder.TryParse("已确认", false, TextEncodingKind.Gbk, out var gbkAck));
+        factory.CreatedSessions[0].SimulateReceive(gbkAlarm);
+        await Task.Delay(50);
+
+        Assert.Equal(2, factory.CreatedSessions[0].SentPayloads.Count);
+        Assert.Equal(gbkAck, factory.CreatedSessions[0].SentPayloads[1]);
+        Assert.Equal("GBK", vm.LogEntries.Last(e => e.IsOutgoing).ModeTag);
+    }
 }

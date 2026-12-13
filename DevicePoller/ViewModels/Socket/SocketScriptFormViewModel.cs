@@ -64,6 +64,10 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     #region 字段与构造
 
     /// <summary>脚本类型选项（手动脚本仅由快捷指令创建）</summary>
+    /// <summary>脚本级文本编码选项（仅文本模式显示）</summary>
+    public static IReadOnlyList<TextEncodingKind> TextEncodingOptions { get; } =
+        [TextEncodingKind.Utf8, TextEncodingKind.Gbk, TextEncodingKind.Ascii];
+
     public static IReadOnlyList<DebugScriptType> ScriptTypeOptions { get; } =
         [DebugScriptType.Timed, DebugScriptType.AutoReply];
 
@@ -112,6 +116,10 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>选中的模式</summary>
     [ObservableProperty]
     public partial SocketScriptModeOption? SelectedMode { get; set; }
+
+    /// <summary>文本模式下的字符编码</summary>
+    [ObservableProperty]
+    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
 
     /// <summary>校验错误信息</summary>
     [ObservableProperty]
@@ -187,6 +195,9 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     public bool UseHex => SelectedMode?.UseHex ?? false;
 
     /// <summary>是否为定时脚本（控制间隔输入显隐）</summary>
+    /// <summary>当前是否为文本模式（仅文本模式显示文本编码选择）</summary>
+    public bool IsTextMode => !UseHex;
+
     public bool IsTimed => ScriptType == DebugScriptType.Timed;
 
     /// <summary>是否为自动回复脚本（控制规则输入显隐）</summary>
@@ -326,6 +337,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     partial void OnSelectedModeChanged(SocketScriptModeOption? value)
     {
         OnPropertyChanged(nameof(UseHex));
+        OnPropertyChanged(nameof(IsTextMode));
         OnPropertyChanged(nameof(ShowHexMatchExtras));
         OnPropertyChanged(nameof(ShowPlainContent));
         RefreshPreview();
@@ -652,6 +664,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     {
         Name = string.Empty;
         ScriptType = DebugScriptType.Timed;
+        TextEncoding = TextEncodingKind.Utf8;
         SelectedMode = ModeOptions[0];
         Enabled = false;
         Content = string.Empty;
@@ -661,6 +674,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         MatchPattern = string.Empty;
         MatchLengthEnabled = false;
         MatchLengthText = string.Empty;
+        TextEncoding = TextEncodingKind.Utf8;
         ChecksumMode = SendChecksumMode.None;
         TerminatorMode = SendTerminatorMode.None;
         CustomSuffix = string.Empty;
@@ -678,6 +692,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         ScriptType = source.ScriptType;
         SelectedMode = ModeOptions.First(m => m.UseHex == source.UseHex);
         Enabled = source.Enabled;
+        TextEncoding = source.TextEncoding;
         Content = source.Content;
         IntervalText = source.IntervalMilliseconds.ToString(CultureInfo.InvariantCulture);
         ReplyDelayText = source.ReplyDelayMilliseconds > 0 ? source.ReplyDelayMilliseconds.ToString(CultureInfo.InvariantCulture) : string.Empty;
@@ -723,6 +738,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         target.Name = Name.Trim();
         target.ScriptType = ScriptType;
         target.UseHex = UseHex;
+        target.TextEncoding = TextEncoding;
         target.Enabled = Enabled;
         target.Content = UseHex && IsAutoReply
             ? MessageReplyTemplate.FormatSegments(ReplySegments.Select(ToCoreSegment))
@@ -757,6 +773,10 @@ public sealed partial class QuickCommandDraftViewModel : ViewModelBase
     [ObservableProperty]
     public partial SocketScriptModeOption? SelectedMode { get; set; }
 
+    /// <summary>文本模式下的字符编码</summary>
+    [ObservableProperty]
+    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
+
     /// <summary>指令名称</summary>
     [ObservableProperty]
     public partial string Name { get; set; }
@@ -780,6 +800,15 @@ public sealed partial class QuickCommandDraftViewModel : ViewModelBase
     /// <summary>当前编码模式（文本/十六进制）</summary>
     public bool UseHex => SelectedMode?.UseHex ?? false;
 
+    /// <summary>是否为文本模式（仅文本模式显示文本编码下拉）</summary>
+    public bool IsTextMode => !UseHex;
+
+    partial void OnSelectedModeChanged(SocketScriptModeOption? value)
+    {
+        OnPropertyChanged(nameof(UseHex));
+        OnPropertyChanged(nameof(IsTextMode));
+    }
+
     /// <summary>创建空白草稿（默认文本模式）</summary>
     public QuickCommandDraftViewModel()
     {
@@ -800,6 +829,7 @@ public sealed partial class QuickCommandDraftViewModel : ViewModelBase
         Name = string.Empty;
         Content = string.Empty;
         SelectedMode = ModeOptions[0];
+        TextEncoding = TextEncodingKind.Utf8;
         ChecksumMode = SendChecksumMode.None;
         TerminatorMode = SendTerminatorMode.None;
         ErrorMessage = string.Empty;

@@ -1,3 +1,4 @@
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Socket.TouchSocket;
@@ -83,6 +84,7 @@ public sealed class SocketDebugViewModelTests
         Assert.Equal("192.168.1.10", config.Settings.RemoteHost);
         Assert.Equal(9002, config.Settings.RemotePort);
         Assert.True(config.Settings.UseHex);
+        Assert.Equal(TextEncodingKind.Utf8, config.Settings.TextEncoding);
     }
 
     private static SocketDebugViewModel CreateViewModel(StubSocketDialogService dialogService)

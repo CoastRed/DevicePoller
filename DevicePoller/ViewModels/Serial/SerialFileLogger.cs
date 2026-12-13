@@ -80,6 +80,28 @@ public sealed class SerialFileLogger : IAsyncDisposable
         }
     }
 
+
+    /// <summary>直接把格式化文本行入队等待异步落盘（仅文本模式生效）</summary>
+    public void EnqueueText(string line)
+    {
+        if (!IsActive || _binaryMode || string.IsNullOrEmpty(line))
+        {
+            return;
+        }
+
+        _channel.Writer.TryWrite(new LogWriteItem(line, null));
+    }
+
+    /// <summary>直接把原始接收字节入队等待异步落盘（仅二进制模式生效）</summary>
+    public void EnqueueBinary(byte[] data)
+    {
+        if (!IsActive || !_binaryMode || data.Length == 0)
+        {
+            return;
+        }
+
+        _channel.Writer.TryWrite(new LogWriteItem(null, data));
+    }
     /// <summary>刷完队列并安全关闭文件流</summary>
     public async ValueTask DisposeAsync()
     {

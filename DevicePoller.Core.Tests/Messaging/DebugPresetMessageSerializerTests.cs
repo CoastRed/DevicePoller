@@ -30,6 +30,7 @@ public sealed class DebugPresetMessageSerializerTests
                 Enabled = true,
                 MatchType = DebugMatchType.Contains,
                 MatchPattern = "PING",
+                TextEncoding = TextEncodingKind.Gbk,
                 ReplyDelayMilliseconds = 120,
             },
         };
@@ -39,6 +40,7 @@ public sealed class DebugPresetMessageSerializerTests
         Assert.Equal(2, restored.Count);
         Assert.Equal("查询状态", restored[0].Name);
         Assert.Equal(SendChecksumMode.Crc16Modbus, restored[0].ChecksumMode);
+        Assert.Equal(TextEncodingKind.Gbk, restored[1].TextEncoding);
         Assert.Equal(120, restored[1].ReplyDelayMilliseconds);
     }
 

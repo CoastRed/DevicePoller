@@ -108,7 +108,7 @@ public partial class App : Application
             {
                 // 退出前保存工程并在存在活动串口或落盘任务时异步安全收尾，避免阻塞 UI 或锁死端口
                 mainViewModel.SaveProjectCommand.Execute(null);
-                if (!_serialShutdownCompleted && mainViewModel.SerialDebug.Sessions.Any(static session => session.IsActive || session.IsFileLogging))
+                if (!_serialShutdownCompleted && (mainViewModel.SerialDebug.Sessions.Any(static session => session.IsActive || session.IsFileLogging) || mainViewModel.SocketDebug.Sessions.Any(static session => session.IsFileLogging)))
                 {
                     e.Cancel = true;
                     _serialShutdownCompleted = true;
@@ -148,7 +148,7 @@ public partial class App : Application
     {
         try
         {
-            await mainViewModel.CloseSerialSessionsAsync().WaitAsync(TimeSpan.FromSeconds(1));
+            await Task.WhenAll(mainViewModel.CloseSerialSessionsAsync(), mainViewModel.SocketDebug.CloseAllFileLoggersAsync()).WaitAsync(TimeSpan.FromSeconds(1));
         }
         catch
         {

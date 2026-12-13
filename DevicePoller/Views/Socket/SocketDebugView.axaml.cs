@@ -143,7 +143,7 @@ public partial class SocketDebugView : UserControl
     /// <summary>日志变化时自动滚动到底部</summary>
     private void OnLogCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (_hookedSession is { LogEntries.Count: > 0 })
+        if (_hookedSession is { LogEntries.Count: > 0, PauseAutoScroll: false })
         {
             LogList.ScrollIntoView(_hookedSession.LogEntries[^1]);
         }

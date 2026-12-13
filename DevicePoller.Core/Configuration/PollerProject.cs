@@ -157,6 +157,9 @@ public sealed class SocketPresetMessageConfig
     /// <summary>内容按十六进制解析</summary>
     public bool UseHex { get; set; }
 
+    /// <summary>文本模式下的字符编码（仅 UseHex 为 false 时生效，旧配置缺省默认 UTF-8）</summary>
+    public TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
+
     /// <summary>脚本类型（旧配置缺字段默认手动脚本）</summary>
     public DebugScriptType ScriptType { get; set; } = DebugScriptType.Manual;
 

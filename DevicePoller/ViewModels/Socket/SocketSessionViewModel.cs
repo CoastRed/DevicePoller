@@ -12,6 +12,7 @@ using DevicePoller.Localization;
 using DevicePoller.Services;
 using Avalonia.Media;
 using DevicePoller.ViewModels.Base;
+using DevicePoller.ViewModels.Serial;
 
 namespace DevicePoller.ViewModels.Socket;
 
@@ -19,7 +20,7 @@ namespace DevicePoller.ViewModels.Socket;
 public sealed class SocketLogEntry
 {
     /// <summary>创建日志条目（isSystem 表示非收发的提示信息，isFromScript 表示脚本自动发出）</summary>
-    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false, bool isFromScript = false, string? directionOverride = null)
+    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false, bool isFromScript = false, string? directionOverride = null, TextEncodingKind textEncoding = TextEncodingKind.Utf8, byte[]? rawBytes = null)
     {
         Time = time;
         IsIncoming = isIncoming;
@@ -27,6 +28,8 @@ public sealed class SocketLogEntry
         Content = content;
         IsSystem = isSystem;
         UseHex = useHex;
+        TextEncoding = textEncoding;
+        RawBytes = rawBytes ?? [];
         IsFromScript = isFromScript;
         DirectionOverride = directionOverride;
     }
@@ -52,6 +55,9 @@ public sealed class SocketLogEntry
     /// <summary>内容是否按十六进制展示（系统消息无模式）</summary>
     public bool UseHex { get; }
 
+    /// <summary>文本模式下的字符编码</summary>
+    public TextEncodingKind TextEncoding { get; }
+
     /// <summary>方向标签文字（随创建时语言，历史条目不刷新）</summary>
     public string DirectionLabel => IsSystem
         ? string.Empty
@@ -63,7 +69,14 @@ public sealed class SocketLogEntry
     /// <summary>内容模式标签（十六进制/文本，系统消息为空）</summary>
     public string ModeLabel => IsSystem
         ? string.Empty
-        : LangStrings.Get(UseHex ? "Socket_TagHex" : "Socket_TagText");
+        : UseHex
+            ? LangStrings.Get("Socket_TagHex")
+            : TextEncoding switch
+            {
+                TextEncodingKind.Gbk => "GBK",
+                TextEncodingKind.Ascii => "ASCII",
+                _ => "UTF-8",
+            };
 
     /// <summary>是否显示内容模式标签（系统消息无模式）</summary>
     public bool HasMode => !IsSystem;
@@ -73,6 +86,14 @@ public sealed class SocketLogEntry
 
     /// <summary>内容文本（按会话编码显示）</summary>
     public string Content { get; }
+
+    /// <summary>原始接收字节（仅底层接收条目携带，供二进制实时落盘使用）</summary>
+    public byte[] RawBytes { get; }
+
+    /// <summary>导出为单行文本日志（供实时落盘使用）</summary>
+    public string FormatLogLine() => IsSystem
+        ? $"[{TimeText}] {Content}"
+        : $"[{TimeText}] {DirectionText} [{Remote}] [{ModeLabel}] {Content}";
 
     /// <summary>是否有对端地址（系统提示条目为 false）</summary>
     public bool HasRemote => !string.IsNullOrEmpty(Remote);
@@ -113,7 +134,7 @@ public enum SocketScriptDrawerTab
 /// 单个网络调试会话：启停、收发与日志
 /// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制）可调
 /// </summary>
-public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
+public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IAsyncDisposable
 {
     #region 字段与构造
 
@@ -131,6 +152,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private readonly IClipboardService _clipboardService;
     private readonly IDialogService? _dialogService;
     private readonly object _fileLock = new();
+    private DevicePoller.ViewModels.Serial.SerialFileLogger? _liveLogger;
     private ISocketSession? _session;
     private readonly List<TimedScriptRun> _timedRuns = [];
 
@@ -163,6 +185,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         RemoteHost = config.Settings.RemoteHost;
         RemotePort = config.Settings.RemotePort;
         UseHex = config.Settings.UseHex;
+        TextEncoding = config.Settings.TextEncoding;
         ChecksumMode = config.Settings.ChecksumMode;
         TerminatorMode = config.Settings.TerminatorMode;
         CustomSuffix = config.Settings.CustomSuffix;
@@ -216,6 +239,10 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         _ => $"{LocalPort} → {RemoteHost}:{RemotePort}",
     };
 
+    /// <summary>文本编码选项（仅文本模式生效）</summary>
+    public static IReadOnlyList<TextEncodingKind> TextEncodingOptions { get; } =
+        [TextEncodingKind.Utf8, TextEncodingKind.Gbk, TextEncodingKind.Ascii];
+
     /// <summary>发送附加校验模式选项</summary>
     public static IReadOnlyList<SendChecksumMode> ChecksumOptions { get; } =
     [
@@ -256,6 +283,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>收发内容按十六进制解析与显示（随工程保存，运行时可调）</summary>
     [ObservableProperty]
     public partial bool UseHex { get; set; }
+
+    /// <summary>文本收发字符编码（默认 UTF-8，切换后仅对后续收发生效，随工程保存）</summary>
+    [ObservableProperty]
+    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
+
+    partial void OnTextEncodingChanged(TextEncodingKind value) => RaiseProjectChanged();
 
     /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
@@ -310,6 +343,18 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>客户端过滤选项（null 表示全部）</summary>
     [ObservableProperty]
     public partial SocketClientItem? FilterClient { get; set; }
+
+    /// <summary>是否暂停接收区自动滚动（暂停期间后台照常接收不丢数据）</summary>
+    [ObservableProperty]
+    public partial bool PauseAutoScroll { get; set; }
+
+    /// <summary>是否开启实时日志落盘</summary>
+    [ObservableProperty]
+    public partial bool IsFileLogging { get; set; }
+
+    /// <summary>实时日志落盘路径</summary>
+    [ObservableProperty]
+    public partial string FileLogPath { get; set; } = string.Empty;
 
     /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
@@ -424,6 +469,70 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     {
         LogEntries.Clear();
     }
+    /// <summary>开关实时日志落盘（.bin 按原始 RX 流写入，其他后缀按格式化文本写入）</summary>
+    [RelayCommand]
+    private async Task ToggleFileLoggingAsync()
+    {
+        if (IsFileLogging)
+        {
+            await StopFileLoggingAsync();
+            return;
+        }
+
+        var suggested = $"socket_{DateTime.Now:yyyyMMdd_HHmmss}.log";
+        var path = _dialogService is null
+            ? null
+            : await _dialogService.PickSaveFilePathAsync(suggested, "log", LangStrings.Get("Serial_LogFileType"), ["*.log", "*.txt", "*.bin"]);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        await StartFileLoggingAsync(path);
+    }
+
+    /// <summary>按指定路径启动实时日志落盘（便于单元测试直接调用）</summary>
+    public async Task StartFileLoggingAsync(string path)
+    {
+        await StopFileLoggingAsync();
+        var binaryMode = path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            _liveLogger = new SerialFileLogger(path, binaryMode, OnLiveLoggerWriteError);
+            FileLogPath = path;
+            IsFileLogging = true;
+        }
+        catch (Exception ex)
+        {
+            FileLogPath = string.Empty;
+            IsFileLogging = false;
+            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
+        }
+    }
+
+    /// <summary>停止实时日志落盘并刷盘关闭</summary>
+    public async Task StopFileLoggingAsync()
+    {
+        var logger = _liveLogger;
+        _liveLogger = null;
+        IsFileLogging = false;
+        FileLogPath = string.Empty;
+        if (logger is not null)
+        {
+            await logger.DisposeAsync();
+        }
+    }
+
+    /// <summary>落盘写入异常时自动安全关闭并提示（不影响正常收发）</summary>
+    private void OnLiveLoggerWriteError(string error)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _ = StopFileLoggingAsync();
+            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", error));
+        });
+    }
+
     /// <summary>导出当前显示的通讯内容（跟随搜索与客户端过滤）到文本文件</summary>
     [RelayCommand]
     private async Task ExportLogAsync()
@@ -504,6 +613,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             Name = QuickDraft.Name.Trim(),
             Content = QuickDraft.Content,
             UseHex = QuickDraft.UseHex,
+            TextEncoding = QuickDraft.TextEncoding,
             ScriptType = DebugScriptType.Manual,
             Enabled = true,
             ChecksumMode = QuickDraft.ChecksumMode,
@@ -699,7 +809,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!MessageDataEncoder.TryParse(InputText, UseHex, out var data))
+        if (!MessageDataEncoder.TryParse(InputText, UseHex, TextEncoding, out var data))
         {
             _toastService.ShowError(LangStrings.Get("Socket_LogHexInvalid"));
             return;
@@ -710,7 +820,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!SendSuffixBuilder.TryBuild(data, ChecksumMode, TerminatorMode, CustomSuffix, UseHex, out var sendData, out var suffixErrorKey))
+        if (!SendSuffixBuilder.TryBuild(data, ChecksumMode, TerminatorMode, CustomSuffix, UseHex, TextEncoding, out var sendData, out var suffixErrorKey))
         {
             _toastService.ShowError(LangStrings.Get(suffixErrorKey));
             return;
@@ -726,7 +836,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), MessageDataEncoder.ToDisplayText(sendData, UseHex));
+        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), MessageDataEncoder.ToDisplayText(sendData, UseHex, TextEncoding), UseHex, TextEncoding);
         if (ClearInputAfterSend)
         {
             InputText = string.Empty;
@@ -736,10 +846,12 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>底层接收数据回调（IO 线程，调度回 UI 线程展示）</summary>
     private void OnSessionDataReceived(object? sender, SocketDataReceivedEventArgs e)
     {
-        var content = MessageDataEncoder.ToDisplayText(e.Data, UseHex);
+        var useHex = UseHex;
+        var encoding = TextEncoding;
+        var content = MessageDataEncoder.ToDisplayText(e.Data, useHex, encoding);
         Dispatcher.UIThread.Post(() =>
         {
-            AddLog(false, e.RemoteEndPoint, content);
+            AddLog(false, e.RemoteEndPoint, content, useHex, encoding, e.Data);
             CheckAutoReply(e);
         });
     }
@@ -789,9 +901,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     }
 
     /// <summary>追加一条收发日志（含落盘）</summary>
-    private void AddLog(bool isOutgoing, string remote, string content)
+    private void AddLog(bool isOutgoing, string remote, string content, bool? useHex = null, TextEncodingKind? textEncoding = null, byte[]? rawBytes = null)
     {
-        var entry = new SocketLogEntry(DateTimeOffset.Now, !isOutgoing, remote, content, useHex: UseHex);
+        var entry = new SocketLogEntry(DateTimeOffset.Now, !isOutgoing, remote, content, useHex: useHex ?? UseHex, textEncoding: textEncoding ?? TextEncoding, rawBytes: rawBytes);
         LogEntries.Add(entry);
         while (LogEntries.Count > MaxLogCount)
         {
@@ -799,6 +911,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         }
 
         AppendLogFile(entry);
+        AppendLiveLog(entry);
     }
 
     /// <summary>追加一条系统提示日志（无收发方向，样式中性）</summary>
@@ -811,7 +924,10 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             LogEntries.RemoveAt(0);
         }
 
+        AppendLiveLog(entry);
+
         AppendLogFile(entry);
+        AppendLiveLog(entry);
     }
 
     /// <summary>定时脚本运行句柄</summary>
@@ -936,7 +1052,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
             // 内容匹配规则：配置了才参与，空内容视为未配置
             if (!string.IsNullOrWhiteSpace(script.MatchPattern)
-                && !MessageScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
+                && !MessageScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern, script.TextEncoding))
             {
                 continue;
             }
@@ -967,7 +1083,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
                     continue;
                 }
             }
-            else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, out replyData)
+            else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, script.TextEncoding, out replyData)
                 || replyData.Length == 0)
             {
                 continue;
@@ -995,7 +1111,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             // 自动回复模板已渲染为字节，直接使用
             data = preparedData;
         }
-        else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, out data))
+        else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, script.TextEncoding, out data))
         {
             // 内容无法按脚本自身模式解析（如十六进制模式下内容为普通文本）时明确提示
             if (showError)
@@ -1011,7 +1127,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!SendSuffixBuilder.TryBuild(data, script.ChecksumMode, script.TerminatorMode, script.CustomSuffix, script.UseHex, out var sendData, out var suffixErrorKey))
+        if (!SendSuffixBuilder.TryBuild(data, script.ChecksumMode, script.TerminatorMode, script.CustomSuffix, script.UseHex, script.TextEncoding, out var sendData, out var suffixErrorKey))
         {
             _toastService.ShowError(LangStrings.Get(suffixErrorKey));
             return;
@@ -1029,14 +1145,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         // 发送与日志展示均按脚本自身模式，而非当前会话模式；直接显示完整发送内容
         var directionKey = isAutoReply ? "Socket_DirAutoReply" : "Socket_DirAutoSend";
-        AddScriptLog(remote, MessageDataEncoder.ToDisplayText(sendData, script.UseHex), directionKey, script.UseHex);
+        AddScriptLog(remote, MessageDataEncoder.ToDisplayText(sendData, script.UseHex, script.TextEncoding), directionKey, script.UseHex, script.TextEncoding);
     }
 
     /// <summary>追加一条脚本自动发送日志（专属方向标签与样式）</summary>
-    private void AddScriptLog(string remote, string content, string directionKey, bool useHex)
+    private void AddScriptLog(string remote, string content, string directionKey, bool useHex, TextEncodingKind textEncoding = TextEncodingKind.Utf8)
     {
         var entry = new SocketLogEntry(DateTimeOffset.Now, false, remote, content,
-            useHex: useHex, isFromScript: true, directionOverride: LangStrings.Get(directionKey));
+            useHex: useHex, isFromScript: true, directionOverride: LangStrings.Get(directionKey), textEncoding: textEncoding);
         LogEntries.Add(entry);
         while (LogEntries.Count > MaxLogCount)
         {
@@ -1044,6 +1160,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
         }
 
         AppendLogFile(entry);
+        AppendLiveLog(entry);
+        AppendLiveLog(entry);
     }
 
     /// <summary>当前定向发送目标（全部客户端映射为 null 广播）</summary>
@@ -1065,6 +1183,18 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
     /// <summary>通知外壳保存工程</summary>
     private void RaiseProjectChanged() => ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>应用退出或会话删除前安全停止并刷盘实时落盘</summary>
+    public async ValueTask DisposeAsync()
+    {
+        var logger = _liveLogger;
+        _liveLogger = null;
+        IsFileLogging = false;
+        if (logger is not null)
+        {
+            await logger.DisposeAsync();
+        }
+    }
     /// <summary>判断日志条目是否满足当前搜索与客户端过滤</summary>
     private bool MatchesFilter(SocketLogEntry entry)
     {
@@ -1126,7 +1256,40 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     partial void OnFilterClientChanged(SocketClientItem? value) => RefreshFilteredLogEntries();
 
     /// <summary>自定义尾串变化后同步清除按钮状态</summary>
-    partial void OnCustomSuffixChanged(string value) => OnPropertyChanged(nameof(HasCustomSuffix));
+        /// <inheritdoc />
+    protected override void DisposeCore()
+    {
+        var logger = _liveLogger;
+        _liveLogger = null;
+        if (logger is not null)
+        {
+            _ = logger.DisposeAsync();
+        }
+    }
+
+partial void OnCustomSuffixChanged(string value) => OnPropertyChanged(nameof(HasCustomSuffix));
+    /// <summary>把日志条目送入实时落盘通道（文本模式整行写入；二进制模式仅写 RX 原始字节）</summary>
+    private void AppendLiveLog(SocketLogEntry entry)
+    {
+        var logger = _liveLogger;
+        if (logger is null)
+        {
+            return;
+        }
+
+        if (logger.BinaryMode)
+        {
+            if (entry.IsIncoming && !entry.IsSystem && entry.RawBytes is { Length: > 0 })
+            {
+                logger.EnqueueBinary(entry.RawBytes);
+            }
+
+            return;
+        }
+
+        logger.EnqueueText(entry.FormatLogLine());
+    }
+
     /// <summary>把日志行追加到磁盘文件（失败静默，不影响界面）</summary>
     private void AppendLogFile(SocketLogEntry entry)
     {

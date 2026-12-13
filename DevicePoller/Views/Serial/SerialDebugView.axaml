@@ -113,7 +113,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0" VerticalAlignment="Center">
                                 <TextBlock Classes="pageSubtitle" VerticalAlignment="Center"
                                            Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" />
-                                <ComboBox Width="92" Height="30"
+                                <ComboBox Width="92" Height="30" IsEnabled="{Binding !UseHex}"
                                           ItemsSource="{x:Static vm:SerialSessionViewModel.TextEncodingOptions}"
                                           SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
                                     <ComboBox.ItemTemplate>
@@ -388,7 +388,7 @@
                               RowDefinitions="Auto,*" RowSpacing="10">
                             <Border Grid.Row="0" Classes="operationCard">
                                 <StackPanel Spacing="8">
-                                    <Grid ColumnDefinitions="38,296,Auto,*" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="38,296,Auto,*,Auto" ColumnSpacing="8">
                                         <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldName}}" VerticalAlignment="Center" />
                                         <TextBox Grid.Column="1" Height="34" Text="{Binding QuickDraft.Name}" />
                                         <TextBlock Grid.Column="2" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMode}}" VerticalAlignment="Center" />
@@ -398,6 +398,16 @@
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="svm:SocketScriptModeOption">
                                                     <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <ComboBox Grid.Column="4" Width="96" Height="34"
+                                                  IsVisible="{Binding QuickDraft.IsTextMode}"
+                                                  ItemsSource="{x:Static svm:SocketScriptFormViewModel.TextEncodingOptions}"
+                                                  SelectedItem="{Binding QuickDraft.TextEncoding, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
@@ -450,6 +460,12 @@
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="240" VerticalAlignment="Center" />
                                                                 <Border Classes="modeChip" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding ModeDisplay}" />
+                                                                </Border>
+                                                                <Border Classes="modeChip" VerticalAlignment="Center" IsVisible="{Binding IsTextMode}">
+                                                                    <TextBlock Text="{Binding EncodingDisplay}" />
+                                                                </Border>
+                                                                <Border Classes="modeChip" VerticalAlignment="Center" IsVisible="{Binding IsTextMode}">
+                                                                    <TextBlock Text="{Binding EncodingDisplay}" />
                                                                 </Border>
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -526,6 +542,7 @@
                                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                                 <TextBlock Classes="logTag" Text="{Binding TypeDisplay}" />
                                                                 <TextBlock Classes="logMeta" Text="{Binding ModeDisplay}" Opacity="0.7" />
+                                                                <TextBlock Classes="logMeta" Text="{Binding EncodingDisplay}" IsVisible="{Binding IsTextMode}" Opacity="0.7" />
                                                             </StackPanel>
                                                             <TextBlock Classes="logMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" Opacity="0.7" />
                                                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
@@ -565,6 +582,19 @@
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate x:DataType="svm:SocketScriptModeOption">
                                                         <TextBlock Text="{Binding Label}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="100,*" ColumnSpacing="10" IsVisible="{Binding IsTextMode}">
+                                            <TextBlock Grid.Column="0" Classes="fieldLabel" Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" VerticalAlignment="Center" />
+                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{x:Static svm:SocketScriptFormViewModel.TextEncodingOptions}"
+                                                      SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
                                                     </DataTemplate>
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>

@@ -23,7 +23,14 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>内容按十六进制解析（脚本与该模式绑定）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextMode))]
+    [NotifyPropertyChangedFor(nameof(ModeDisplay))]
     public partial bool UseHex { get; set; }
+
+    /// <summary>文本模式下的字符编码（仅非十六进制脚本生效）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EncodingDisplay))]
+    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
 
     /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
     [ObservableProperty]
@@ -123,6 +130,17 @@ public partial class SocketScriptItemViewModel : ObservableObject
     /// <summary>模式显示文本（创建时语言定格）</summary>
     public string ModeDisplay => LangStrings.Get(UseHex ? "Socket_TagHex" : "Socket_TagText");
 
+    /// <summary>是否为文本模式脚本（控制文本编码标签显隐）</summary>
+    public bool IsTextMode => !UseHex;
+
+    /// <summary>文本编码显示标签（UTF-8 / GBK / ASCII）</summary>
+    public string EncodingDisplay => TextEncoding switch
+    {
+        TextEncodingKind.Gbk => "GBK",
+        TextEncodingKind.Ascii => "ASCII",
+        _ => "UTF-8",
+    };
+
     /// <summary>从工程配置创建条目</summary>
     public static SocketScriptItemViewModel FromConfig(SocketPresetMessageConfig config)
         => new()
@@ -130,6 +148,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
             Name = config.Name,
             Content = config.Content,
             UseHex = config.UseHex,
+            TextEncoding = config.TextEncoding,
             Enabled = config.Enabled,
             ScriptType = config.ScriptType,
             IntervalMilliseconds = config.IntervalMilliseconds,
@@ -150,6 +169,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         Name = Name,
         Content = Content,
         UseHex = UseHex,
+        TextEncoding = TextEncoding,
         Enabled = Enabled,
         ScriptType = ScriptType,
         IntervalMilliseconds = IntervalMilliseconds,
@@ -170,6 +190,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         Name = source.Name;
         Content = source.Content;
         UseHex = source.UseHex;
+        TextEncoding = source.TextEncoding;
         Enabled = source.Enabled;
         ScriptType = source.ScriptType;
         IntervalMilliseconds = source.IntervalMilliseconds;
