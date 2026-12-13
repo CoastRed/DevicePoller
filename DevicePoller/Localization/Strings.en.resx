@@ -484,4 +484,103 @@
   <data name="Socket_DialogLocalPortLabel" xml:space="preserve"><value>Local Port</value></data>
   <data name="Socket_DialogRemoteHostLabel" xml:space="preserve"><value>Target Host</value></data>
   <data name="Socket_DialogRemotePortLabel" xml:space="preserve"><value>Target Port</value></data>
+  <data name="Main_CommGroup" xml:space="preserve"><value>Communication</value></data>
+  <data name="Main_TabSerial" xml:space="preserve"><value>Serial Debug</value></data>
+  <data name="Serial_Description" xml:space="preserve"><value>RS-232/RS-485 serial debugging, framing and scripts</value></data>
+  <data name="Serial_AddSession" xml:space="preserve"><value>New Serial</value></data>
+  <data name="Serial_DuplicateSession" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Serial_SessionCount" xml:space="preserve"><value>{0} ports</value></data>
+  <data name="Serial_DefaultSessionName" xml:space="preserve"><value>Serial {0}</value></data>
+  <data name="Serial_DeleteTitle" xml:space="preserve"><value>Delete Serial Session</value></data>
+  <data name="Serial_DeleteConfirm" xml:space="preserve"><value>Delete serial session &quot;{0}&quot;? This cannot be undone.</value></data>
+  <data name="Serial_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Serial_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Serial_StatusClosed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Serial_StatusOpening" xml:space="preserve"><value>Opening</value></data>
+  <data name="Serial_StatusOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="Serial_StatusReconnecting" xml:space="preserve"><value>Reconnecting</value></data>
+  <data name="Serial_StatusFaulted" xml:space="preserve"><value>Faulted</value></data>
+  <data name="Serial_DialogTitle" xml:space="preserve"><value>New Serial Session</value></data>
+  <data name="Serial_DialogPortLabel" xml:space="preserve"><value>Port</value></data>
+  <data name="Serial_DialogPortPlaceholder" xml:space="preserve"><value>Select or enter e.g. COM3 / /dev/ttyUSB0</value></data>
+  <data name="Serial_DialogRefreshPorts" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Serial_DialogNoPortsHint" xml:space="preserve"><value>No serial ports detected; you can enter a port path manually</value></data>
+  <data name="Serial_DialogBaudRateLabel" xml:space="preserve"><value>Baud Rate</value></data>
+  <data name="Serial_DialogDataBitsLabel" xml:space="preserve"><value>Data Bits</value></data>
+  <data name="Serial_DialogParityLabel" xml:space="preserve"><value>Parity</value></data>
+  <data name="Serial_DialogStopBitsLabel" xml:space="preserve"><value>Stop Bits</value></data>
+  <data name="Serial_DialogHandshakeLabel" xml:space="preserve"><value>Flow Control</value></data>
+  <data name="Serial_DialogGroupLabel" xml:space="preserve"><value>Group</value></data>
+  <data name="Serial_DialogGroupPlaceholder" xml:space="preserve"><value>Optional group</value></data>
+  <data name="Serial_DialogEncodingLabel" xml:space="preserve"><value>Encoding</value></data>
+  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>Signals</value></data>
+  <data name="Serial_AutoReconnect" xml:space="preserve"><value>Auto Reconnect</value></data>
+  <data name="Serial_Dtr" xml:space="preserve"><value>DTR</value></data>
+  <data name="Serial_Rts" xml:space="preserve"><value>RTS</value></data>
+  <data name="Serial_SendBreak" xml:space="preserve"><value>Break</value></data>
+  <data name="Serial_FrameMode" xml:space="preserve"><value>Framing</value></data>
+  <data name="Serial_FrameTimeoutMs" xml:space="preserve"><value>Timeout(ms)</value></data>
+  <data name="Serial_ShowTimestamp" xml:space="preserve"><value>Timestamp</value></data>
+  <data name="Serial_PauseScroll" xml:space="preserve"><value>Pause Scroll</value></data>
+  <data name="Serial_FileLoggingStart" xml:space="preserve"><value>Live Log</value></data>
+  <data name="Serial_FileLoggingStop" xml:space="preserve"><value>Stop Log</value></data>
+  <data name="Serial_ExportText" xml:space="preserve"><value>Export Log</value></data>
+  <data name="Serial_ExportBin" xml:space="preserve"><value>Export BIN</value></data>
+  <data name="Serial_SendFile" xml:space="preserve"><value>Send File</value></data>
+  <data name="Serial_CancelFileSend" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Serial_History" xml:space="preserve"><value>History</value></data>
+  <data name="Serial_ResetCounters" xml:space="preserve"><value>Reset</value></data>
+  <data name="Serial_ImportScripts" xml:space="preserve"><value>Import</value></data>
+  <data name="Serial_ExportScripts" xml:space="preserve"><value>Export</value></data>
+  <data name="Serial_ReplyDelayLabel" xml:space="preserve"><value>Reply Delay (ms)</value></data>
+  <data name="Serial_CopyContent" xml:space="preserve"><value>Copy Payload</value></data>
+  <data name="Serial_CopyLine" xml:space="preserve"><value>Copy Line</value></data>
+  <data name="Serial_ParityNone" xml:space="preserve"><value>None</value></data>
+  <data name="Serial_ParityOdd" xml:space="preserve"><value>Odd</value></data>
+  <data name="Serial_ParityEven" xml:space="preserve"><value>Even</value></data>
+  <data name="Serial_ParityMark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Serial_ParitySpace" xml:space="preserve"><value>Space</value></data>
+  <data name="Serial_StopOne" xml:space="preserve"><value>1</value></data>
+  <data name="Serial_StopOnePointFive" xml:space="preserve"><value>1.5</value></data>
+  <data name="Serial_StopTwo" xml:space="preserve"><value>2</value></data>
+  <data name="Serial_HandshakeNone" xml:space="preserve"><value>None</value></data>
+  <data name="Serial_HandshakeRtsCts" xml:space="preserve"><value>RTS/CTS</value></data>
+  <data name="Serial_HandshakeXOnXOff" xml:space="preserve"><value>XON/XOFF</value></data>
+  <data name="Serial_HandshakeBoth" xml:space="preserve"><value>RTS/CTS + XON/XOFF</value></data>
+  <data name="Serial_FrameTimeout" xml:space="preserve"><value>Timeout</value></data>
+  <data name="Serial_FrameLineBreak" xml:space="preserve"><value>Line Break</value></data>
+  <data name="Serial_FrameRaw" xml:space="preserve"><value>Raw</value></data>
+  <data name="Serial_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Serial_FilterRx" xml:space="preserve"><value>RX Only</value></data>
+  <data name="Serial_FilterTx" xml:space="preserve"><value>TX Only</value></data>
+  <data name="Serial_EncodingUtf8" xml:space="preserve"><value>UTF-8</value></data>
+  <data name="Serial_EncodingGbk" xml:space="preserve"><value>GBK</value></data>
+  <data name="Serial_EncodingAscii" xml:space="preserve"><value>ASCII</value></data>
+  <data name="Serial_LogFileType" xml:space="preserve"><value>Serial Log Files</value></data>
+  <data name="Serial_BinFileType" xml:space="preserve"><value>Binary Files</value></data>
+  <data name="Serial_JsonFileType" xml:space="preserve"><value>JSON Script Files</value></data>
+  <data name="Serial_PickSendFile" xml:space="preserve"><value>Select File to Send</value></data>
+  <data name="Serial_PickImportScripts" xml:space="preserve"><value>Select Script JSON to Import</value></data>
+  <data name="Serial_ErrPortRequired" xml:space="preserve"><value>Please select or enter a serial port</value></data>
+  <data name="Serial_ErrBaudRateRange" xml:space="preserve"><value>Baud rate must be between 300 and 4,000,000</value></data>
+  <data name="Serial_ErrDataBitsRange" xml:space="preserve"><value>Data bits must be between 5 and 8</value></data>
+  <data name="Serial_ErrNotOpen" xml:space="preserve"><value>Serial port is not open</value></data>
+  <data name="Serial_ErrPortAccessDenied" xml:space="preserve"><value>Port {0} is already in use or access denied</value></data>
+  <data name="Serial_ErrPortLinuxPermission" xml:space="preserve"><value>Permission denied for {0}; check dialout/uucp group or port lock</value></data>
+  <data name="Serial_ErrOpenFailed" xml:space="preserve"><value>Failed to open {0}: {1}</value></data>
+  <data name="Serial_ErrFileLoggingFailed" xml:space="preserve"><value>Live file logging failed: {0}</value></data>
+  <data name="Serial_ErrInvalidScriptFile" xml:space="preserve"><value>Invalid script JSON file</value></data>
+  <data name="Serial_LogOpened" xml:space="preserve"><value>Port {0} opened ({1} · {2})</value></data>
+  <data name="Serial_LogClosed" xml:space="preserve"><value>Port {0} closed</value></data>
+  <data name="Serial_LogBreakSent" xml:space="preserve"><value>Break signal sent</value></data>
+  <data name="Serial_LogSendFailed" xml:space="preserve"><value>Send failed: {0}</value></data>
+  <data name="Serial_LogFileSent" xml:space="preserve"><value>File {0} sent ({1} bytes)</value></data>
+  <data name="Serial_LogFileSendCancelled" xml:space="preserve"><value>File transmission cancelled</value></data>
+  <data name="Serial_LogFileLoggingStarted" xml:space="preserve"><value>Live file logging started: {0}</value></data>
+  <data name="Serial_LogUnexpectedDisconnect" xml:space="preserve"><value>Port {0} unexpectedly disconnected: {1}</value></data>
+  <data name="Serial_LogReconnecting" xml:space="preserve"><value>Port {0} waiting to reconnect...</value></data>
+  <data name="Serial_LogReconnected" xml:space="preserve"><value>Port {0} reconnected</value></data>
+  <data name="Serial_ToastExported" xml:space="preserve"><value>Exported: {0}</value></data>
+  <data name="Serial_ToastScriptsExported" xml:space="preserve"><value>Exported {0} scripts</value></data>
+  <data name="Serial_ToastScriptsImported" xml:space="preserve"><value>Imported {0} scripts</value></data>
 </root>

@@ -484,4 +484,103 @@
   <data name="Socket_DialogLocalPortLabel" xml:space="preserve"><value>本地端口</value></data>
   <data name="Socket_DialogRemoteHostLabel" xml:space="preserve"><value>目标地址</value></data>
   <data name="Socket_DialogRemotePortLabel" xml:space="preserve"><value>目标端口</value></data>
+  <data name="Main_CommGroup" xml:space="preserve"><value>通信调试</value></data>
+  <data name="Main_TabSerial" xml:space="preserve"><value>串口调试</value></data>
+  <data name="Serial_Description" xml:space="preserve"><value>RS-232/RS-485 串口收发、分帧与脚本调试</value></data>
+  <data name="Serial_AddSession" xml:space="preserve"><value>新建串口</value></data>
+  <data name="Serial_DuplicateSession" xml:space="preserve"><value>复制</value></data>
+  <data name="Serial_SessionCount" xml:space="preserve"><value>{0} 个串口</value></data>
+  <data name="Serial_DefaultSessionName" xml:space="preserve"><value>串口会话 {0}</value></data>
+  <data name="Serial_DeleteTitle" xml:space="preserve"><value>删除串口会话</value></data>
+  <data name="Serial_DeleteConfirm" xml:space="preserve"><value>确认删除串口会话“{0}”？删除后将无法恢复。</value></data>
+  <data name="Serial_Open" xml:space="preserve"><value>打开串口</value></data>
+  <data name="Serial_Close" xml:space="preserve"><value>关闭串口</value></data>
+  <data name="Serial_StatusClosed" xml:space="preserve"><value>未打开</value></data>
+  <data name="Serial_StatusOpening" xml:space="preserve"><value>打开中</value></data>
+  <data name="Serial_StatusOpen" xml:space="preserve"><value>已打开</value></data>
+  <data name="Serial_StatusReconnecting" xml:space="preserve"><value>重连中</value></data>
+  <data name="Serial_StatusFaulted" xml:space="preserve"><value>异常</value></data>
+  <data name="Serial_DialogTitle" xml:space="preserve"><value>新建串口会话</value></data>
+  <data name="Serial_DialogPortLabel" xml:space="preserve"><value>串口号</value></data>
+  <data name="Serial_DialogPortPlaceholder" xml:space="preserve"><value>选择或输入如 COM3 / /dev/ttyUSB0</value></data>
+  <data name="Serial_DialogRefreshPorts" xml:space="preserve"><value>刷新</value></data>
+  <data name="Serial_DialogNoPortsHint" xml:space="preserve"><value>未检测到可用串口，可手动输入端口路径</value></data>
+  <data name="Serial_DialogBaudRateLabel" xml:space="preserve"><value>波特率</value></data>
+  <data name="Serial_DialogDataBitsLabel" xml:space="preserve"><value>数据位</value></data>
+  <data name="Serial_DialogParityLabel" xml:space="preserve"><value>校验位</value></data>
+  <data name="Serial_DialogStopBitsLabel" xml:space="preserve"><value>停止位</value></data>
+  <data name="Serial_DialogHandshakeLabel" xml:space="preserve"><value>流控</value></data>
+  <data name="Serial_DialogGroupLabel" xml:space="preserve"><value>分组</value></data>
+  <data name="Serial_DialogGroupPlaceholder" xml:space="preserve"><value>可选分组名</value></data>
+  <data name="Serial_DialogEncodingLabel" xml:space="preserve"><value>文本编码</value></data>
+  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>硬件信号</value></data>
+  <data name="Serial_AutoReconnect" xml:space="preserve"><value>断线自动重连</value></data>
+  <data name="Serial_Dtr" xml:space="preserve"><value>DTR</value></data>
+  <data name="Serial_Rts" xml:space="preserve"><value>RTS</value></data>
+  <data name="Serial_SendBreak" xml:space="preserve"><value>Break</value></data>
+  <data name="Serial_FrameMode" xml:space="preserve"><value>分帧</value></data>
+  <data name="Serial_FrameTimeoutMs" xml:space="preserve"><value>超时(ms)</value></data>
+  <data name="Serial_ShowTimestamp" xml:space="preserve"><value>时间戳</value></data>
+  <data name="Serial_PauseScroll" xml:space="preserve"><value>暂停滚动</value></data>
+  <data name="Serial_FileLoggingStart" xml:space="preserve"><value>实时落盘</value></data>
+  <data name="Serial_FileLoggingStop" xml:space="preserve"><value>停止落盘</value></data>
+  <data name="Serial_ExportText" xml:space="preserve"><value>导出文本</value></data>
+  <data name="Serial_ExportBin" xml:space="preserve"><value>导出BIN</value></data>
+  <data name="Serial_SendFile" xml:space="preserve"><value>发文件</value></data>
+  <data name="Serial_CancelFileSend" xml:space="preserve"><value>取消发送</value></data>
+  <data name="Serial_History" xml:space="preserve"><value>历史</value></data>
+  <data name="Serial_ResetCounters" xml:space="preserve"><value>清零</value></data>
+  <data name="Serial_ImportScripts" xml:space="preserve"><value>导入</value></data>
+  <data name="Serial_ExportScripts" xml:space="preserve"><value>导出</value></data>
+  <data name="Serial_ReplyDelayLabel" xml:space="preserve"><value>回复延时(ms)</value></data>
+  <data name="Serial_CopyContent" xml:space="preserve"><value>复制报文</value></data>
+  <data name="Serial_CopyLine" xml:space="preserve"><value>复制整行</value></data>
+  <data name="Serial_ParityNone" xml:space="preserve"><value>无校验 (None)</value></data>
+  <data name="Serial_ParityOdd" xml:space="preserve"><value>奇校验 (Odd)</value></data>
+  <data name="Serial_ParityEven" xml:space="preserve"><value>偶校验 (Even)</value></data>
+  <data name="Serial_ParityMark" xml:space="preserve"><value>标记 (Mark)</value></data>
+  <data name="Serial_ParitySpace" xml:space="preserve"><value>空格 (Space)</value></data>
+  <data name="Serial_StopOne" xml:space="preserve"><value>1 位</value></data>
+  <data name="Serial_StopOnePointFive" xml:space="preserve"><value>1.5 位</value></data>
+  <data name="Serial_StopTwo" xml:space="preserve"><value>2 位</value></data>
+  <data name="Serial_HandshakeNone" xml:space="preserve"><value>无流控</value></data>
+  <data name="Serial_HandshakeRtsCts" xml:space="preserve"><value>RTS/CTS</value></data>
+  <data name="Serial_HandshakeXOnXOff" xml:space="preserve"><value>XON/XOFF</value></data>
+  <data name="Serial_HandshakeBoth" xml:space="preserve"><value>RTS/CTS + XON/XOFF</value></data>
+  <data name="Serial_FrameTimeout" xml:space="preserve"><value>超时分帧</value></data>
+  <data name="Serial_FrameLineBreak" xml:space="preserve"><value>换行分帧</value></data>
+  <data name="Serial_FrameRaw" xml:space="preserve"><value>原始流</value></data>
+  <data name="Serial_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Serial_FilterRx" xml:space="preserve"><value>仅 RX</value></data>
+  <data name="Serial_FilterTx" xml:space="preserve"><value>仅 TX</value></data>
+  <data name="Serial_EncodingUtf8" xml:space="preserve"><value>UTF-8</value></data>
+  <data name="Serial_EncodingGbk" xml:space="preserve"><value>GBK</value></data>
+  <data name="Serial_EncodingAscii" xml:space="preserve"><value>ASCII</value></data>
+  <data name="Serial_LogFileType" xml:space="preserve"><value>串口日志文件</value></data>
+  <data name="Serial_BinFileType" xml:space="preserve"><value>原始二进制文件</value></data>
+  <data name="Serial_JsonFileType" xml:space="preserve"><value>JSON 脚本文件</value></data>
+  <data name="Serial_PickSendFile" xml:space="preserve"><value>选择要发送的文件</value></data>
+  <data name="Serial_PickImportScripts" xml:space="preserve"><value>选择要导入的脚本 JSON</value></data>
+  <data name="Serial_ErrPortRequired" xml:space="preserve"><value>请选择或输入串口号</value></data>
+  <data name="Serial_ErrBaudRateRange" xml:space="preserve"><value>波特率需在 300 ~ 4000000 之间</value></data>
+  <data name="Serial_ErrDataBitsRange" xml:space="preserve"><value>数据位需为 5 ~ 8</value></data>
+  <data name="Serial_ErrNotOpen" xml:space="preserve"><value>串口尚未打开</value></data>
+  <data name="Serial_ErrPortAccessDenied" xml:space="preserve"><value>串口 {0} 已被占用或无访问权限</value></data>
+  <data name="Serial_ErrPortLinuxPermission" xml:space="preserve"><value>串口 {0} 无访问权限，请检查 dialout/uucp 用户组或端口占用</value></data>
+  <data name="Serial_ErrOpenFailed" xml:space="preserve"><value>打开串口 {0} 失败：{1}</value></data>
+  <data name="Serial_ErrFileLoggingFailed" xml:space="preserve"><value>实时落盘失败：{0}</value></data>
+  <data name="Serial_ErrInvalidScriptFile" xml:space="preserve"><value>脚本 JSON 文件格式无效</value></data>
+  <data name="Serial_LogOpened" xml:space="preserve"><value>串口 {0} 已打开（{1} · {2}）</value></data>
+  <data name="Serial_LogClosed" xml:space="preserve"><value>串口 {0} 已关闭</value></data>
+  <data name="Serial_LogBreakSent" xml:space="preserve"><value>已发送 Break 信号</value></data>
+  <data name="Serial_LogSendFailed" xml:space="preserve"><value>发送失败：{0}</value></data>
+  <data name="Serial_LogFileSent" xml:space="preserve"><value>文件 {0} 发送完成，共 {1} 字节</value></data>
+  <data name="Serial_LogFileSendCancelled" xml:space="preserve"><value>已取消文件发送</value></data>
+  <data name="Serial_LogFileLoggingStarted" xml:space="preserve"><value>已开启实时日志落盘：{0}</value></data>
+  <data name="Serial_LogUnexpectedDisconnect" xml:space="preserve"><value>串口 {0} 意外断开：{1}</value></data>
+  <data name="Serial_LogReconnecting" xml:space="preserve"><value>串口 {0} 正在等待自动重连…</value></data>
+  <data name="Serial_LogReconnected" xml:space="preserve"><value>串口 {0} 自动重连成功</value></data>
+  <data name="Serial_ToastExported" xml:space="preserve"><value>已导出：{0}</value></data>
+  <data name="Serial_ToastScriptsExported" xml:space="preserve"><value>已导出 {0} 条脚本</value></data>
+  <data name="Serial_ToastScriptsImported" xml:space="preserve"><value>已导入 {0} 条脚本</value></data>
 </root>

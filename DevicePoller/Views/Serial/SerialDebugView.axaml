@@ -1,0 +1,592 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Serial"
+             xmlns:svm="using:DevicePoller.ViewModels.Socket"
+             xmlns:conv="using:DevicePoller.Converters"
+             xmlns:behaviors="using:DevicePoller.Behaviors"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="960"
+             x:Class="DevicePoller.Views.Serial.SerialDebugView"
+             x:DataType="vm:SerialDebugViewModel">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/ScriptEditorStyles.axaml" />
+        <Style Selector="Border.serialSidebar">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
+        </Style>
+        <Style Selector="Border.serialCard">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+        </Style>
+        <Style Selector="Border.countChip">
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="9,4" />
+        </Style>
+        <Style Selector="Border.countChip TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.serialSessionItem">
+            <Setter Property="MinHeight" Value="58" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="ListBox.serialList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.serialList ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.serialList ListBoxItem:selected Border.serialSessionItem">
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        </Style>
+        <Style Selector="Border.logRow">
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+        </Style>
+        <Style Selector="TextBlock.monoText">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style Selector="Border.tagBadge">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="248,*" ColumnSpacing="16" Margin="18,16,18,16">
+        <!-- 左侧：串口会话列表 -->
+        <Border Grid.Column="0" Classes="serialSidebar" Padding="14">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,2,2,12">
+                    <TextBlock Grid.Column="0" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Main_TabSerial}}" />
+                    <Border Grid.Column="1" Classes="countChip" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SessionCountText}" />
+                    </Border>
+                </Grid>
+
+                <ListBox Grid.Row="1" Classes="serialList"
+                         ItemsSource="{Binding Sessions}"
+                         SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SerialSessionViewModel">
+                            <Border Classes="serialSessionItem">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Ellipse Grid.Column="0" Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,0,0"
+                                             Fill="{Binding StatusBrush}" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock FontWeight="SemiBold" FontSize="13.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="11.5" Foreground="{Binding StatusBrush}" Text="{Binding StatusText}" />
+                                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Text="{Binding ParamsSummary}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,12,0,0">
+                    <Button Grid.Column="0" Classes="primaryAction" Height="36" HorizontalAlignment="Stretch"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_AddSession}}"
+                            Command="{Binding AddSessionCommand}" />
+                    <Button Grid.Column="1" Classes="ghostAction" Height="36" Padding="10,0"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_DuplicateSession}}"
+                            Command="{Binding DuplicateSessionCommand}"
+                            CommandParameter="{Binding SelectedSession}"
+                            IsEnabled="{Binding HasSelectedSession}" />
+                    <Button Grid.Column="2" Classes="ghostAction" Height="36" Padding="10,0"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Socket_RemoveSession}}"
+                            Command="{Binding RemoveSessionCommand}"
+                            CommandParameter="{Binding SelectedSession}"
+                            IsEnabled="{Binding HasSelectedSession}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 右侧：空态提示或选中会话主工作区 + 脚本抽屉 -->
+        <Panel Grid.Column="1">
+            <!-- 空态引导 -->
+            <Border Classes="serialCard" IsVisible="{Binding !HasSelectedSession}" Padding="36">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                    <TextBlock FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyTitle}}" />
+                    <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyHint}}" />
+                    <Button Classes="primaryAction" HorizontalAlignment="Center" Margin="0,8,0,0"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_AddSession}}"
+                            Command="{Binding AddSessionCommand}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 选中会话工作区 -->
+            <Panel IsVisible="{Binding HasSelectedSession}">
+            <Grid DataContext="{Binding SelectedSession}"
+                  x:DataType="vm:SerialSessionViewModel"
+                  ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <!-- 主收发列 -->
+                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+                    <!-- 1. 顶部锁定参数条 + 硬件信号与分帧运行控制 -->
+                    <Border Grid.Row="0" Classes="serialCard" Padding="16,12">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Border Classes="tagBadge" VerticalAlignment="Center">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PrimaryBrush}"
+                                                   Text="{Binding ParamsSummary}" />
+                                    </Border>
+                                    <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                               Text="{Binding Handshake, Converter={x:Static conv:SerialHandshakeDisplayConverter.Instance}}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Serial_AutoReconnect}}"
+                                              IsChecked="{Binding AutoReconnect, Mode=TwoWay}" VerticalAlignment="Center" />
+                                    <Button Classes="primaryAction" Height="34" Padding="16,0"
+                                            Content="{Binding ToggleButtonText}"
+                                            Command="{Binding ToggleOpenCommand}" />
+                                    <ToggleButton Height="34" Padding="12,0"
+                                                  Content="{l:Localize {x:Static loc:StringsKeys.Socket_PanelScripts}}"
+                                                  IsChecked="{Binding IsScriptDrawerOpen, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <WrapPanel Orientation="Horizontal" ItemHeight="32">
+                                <CheckBox Margin="0,0,12,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_Dtr}}"
+                                          IsChecked="{Binding DtrEnable, Mode=TwoWay}" />
+                                <CheckBox Margin="0,0,12,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_Rts}}"
+                                          IsChecked="{Binding RtsEnable, Mode=TwoWay}"
+                                          IsEnabled="{Binding IsRtsEditable}" />
+                                <Button Margin="0,0,14,0" Classes="ghostAction" Height="28" Padding="10,0"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.Serial_SendBreak}}"
+                                        Command="{Binding SendBreakCommand}"
+                                        IsEnabled="{Binding IsOpen}" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" />
+                                    <ComboBox Width="92" Height="30"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.TextEncodingOptions}"
+                                              SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{l:Localize {x:Static loc:StringsKeys.Serial_FrameMode}}" />
+                                    <ComboBox Width="106" Height="30"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.FrameModeOptions}"
+                                              SelectedItem="{Binding FrameMode, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SerialFrameModeDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                            IsVisible="{Binding IsTimeoutFrameMode}">
+                                    <TextBlock VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{l:Localize {x:Static loc:StringsKeys.Serial_FrameTimeoutMs}}" />
+                                    <NumericUpDown Width="110" Height="30" Minimum="0" Maximum="5000" Increment="10"
+                                                   FormatString="0"
+                                                   Value="{Binding FrameTimeoutMilliseconds, Mode=TwoWay}" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <!-- 2. 通讯日志展示区 -->
+                    <Border Grid.Row="1" Classes="serialCard" Padding="14,12">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ComboBox Width="92" Height="30" Margin="0,0,8,0"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.DirectionFilterOptions}"
+                                              SelectedItem="{Binding DirectionFilter, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SerialDirectionFilterDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBox Width="170" Height="30" Margin="0,0,8,0"
+                                             Text="{Binding SearchText}"
+                                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_SearchPlaceholder}}" />
+                                    <CheckBox Margin="0,0,10,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}"
+                                              IsChecked="{Binding UseHex, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,0,10,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_ShowTimestamp}}"
+                                              IsChecked="{Binding ShowTimestamp, Mode=TwoWay}" />
+                                    <CheckBox Margin="0,0,8,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_PauseScroll}}"
+                                              IsChecked="{Binding PauseAutoScroll, Mode=TwoWay}" />
+                                </WrapPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button Classes="ghostAction" Height="30" Padding="10,0"
+                                            Command="{Binding ToggleFileLoggingCommand}">
+                                        <Panel>
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Serial_FileLoggingStart}}"
+                                                       IsVisible="{Binding !IsFileLogging}" />
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Serial_FileLoggingStop}}"
+                                                       Foreground="{DynamicResource StatusRedBrush}"
+                                                       IsVisible="{Binding IsFileLogging}" />
+                                        </Panel>
+                                    </Button>
+                                    <Button Classes="ghostAction" Height="30" Padding="10,0"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_ExportText}}"
+                                            Command="{Binding ExportTextLogCommand}" />
+                                    <Button Classes="ghostAction" Height="30" Padding="10,0"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_ExportBin}}"
+                                            Command="{Binding ExportBinaryLogCommand}" />
+                                    <Button Classes="ghostAction" Height="30" Padding="10,0"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}"
+                                            Command="{Binding ClearLogsCommand}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <ListBox Grid.Row="1" x:Name="SerialLogList" Classes="serialList"
+                                     ItemsSource="{Binding FilteredLogEntries}">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SerialLogEntry">
+                                        <Border Classes="logRow">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                                                <TextBlock Grid.Column="0" Classes="monoText"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{Binding TimestampText}"
+                                                           IsVisible="{Binding $parent[ListBox].((vm:SerialSessionViewModel)DataContext).ShowTimestamp}" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                                    <TextBlock Classes="monoText" FontWeight="Bold" Text="{Binding DirectionLabel}" />
+                                                    <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center" Text="{Binding ModeTag}" />
+                                                    <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center" Text="{Binding ByteCountText}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Classes="monoText" TextWrapping="Wrap" Text="{Binding Content}" />
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                                                    <Button Classes="ghostAction" Height="22" Padding="6,0" FontSize="11"
+                                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_CopyContent}}"
+                                                            Command="{Binding $parent[ListBox].((vm:SerialSessionViewModel)DataContext).CopyEntryContentCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Classes="ghostAction" Height="22" Padding="6,0" FontSize="11"
+                                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_CopyLine}}"
+                                                            Command="{Binding $parent[ListBox].((vm:SerialSessionViewModel)DataContext).CopyEntryLineCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <!-- 3. 底部发送控制区 -->
+                    <Border Grid.Row="2" Classes="serialCard" Padding="14,12">
+                        <StackPanel Spacing="8">
+                            <WrapPanel Orientation="Horizontal" ItemHeight="30">
+                                <ComboBox Width="136" Height="30" Margin="0,0,8,0"
+                                          ItemsSource="{x:Static vm:SerialSessionViewModel.ChecksumOptions}"
+                                          SelectedItem="{Binding ChecksumMode, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ComboBox Width="108" Height="30" Margin="0,0,8,0"
+                                          ItemsSource="{x:Static vm:SerialSessionViewModel.TerminatorOptions}"
+                                          SelectedItem="{Binding TerminatorMode, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Width="130" Height="30" Margin="0,0,8,0"
+                                         Text="{Binding CustomSuffix}"
+                                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_CustomSuffixPlaceholder}}" />
+                                <ComboBox Width="150" Height="30" Margin="0,0,10,0"
+                                          ItemsSource="{Binding SendHistory}"
+                                          PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Serial_History}}"
+                                          SelectionChanged="OnHistorySelectionChanged" />
+                                <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearAfterSend}}"
+                                          IsChecked="{Binding ClearInputAfterSend, Mode=TwoWay}" />
+                            </WrapPanel>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBox Grid.Column="0" MinHeight="64" MaxHeight="120"
+                                         AcceptsReturn="True" TextWrapping="Wrap"
+                                         FontFamily="Cascadia Mono, Consolas, Menlo, monospace"
+                                         behaviors:HexInputBehavior.IsEnabled="{Binding UseHex}"
+                                         Text="{Binding InputText}"
+                                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
+                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Stretch">
+                                    <Button Classes="primaryAction" Height="34" MinWidth="92"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}"
+                                            Command="{Binding SendCommand}"
+                                            IsEnabled="{Binding IsOpen}" />
+                                    <Button Classes="ghostAction" Height="28" MinWidth="92"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_SendFile}}"
+                                            Command="{Binding SendFileCommand}"
+                                            IsVisible="{Binding !IsSendingFile}"
+                                            IsEnabled="{Binding IsOpen}" />
+                                    <Button Classes="ghostAction" Height="28" MinWidth="92"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Serial_CancelFileSend}}"
+                                            Command="{Binding CancelFileSendCommand}"
+                                            IsVisible="{Binding IsSendingFile}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <ProgressBar Height="6" Minimum="0" Maximum="100"
+                                         Value="{Binding FileSendProgress}"
+                                         IsVisible="{Binding IsSendingFile}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4. 底部统计与硬件引脚状态栏 -->
+                    <Border Grid.Row="3" Classes="serialCard" Padding="14,8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding StatusText}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPinState}" Margin="8,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding CtsHolding, Converter={x:Static conv:PinStateToBrushConverter.Instance}}" />
+                                        <TextBlock FontSize="11.5" Text="CTS" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding DsrHolding, Converter={x:Static conv:PinStateToBrushConverter.Instance}}" />
+                                        <TextBlock FontSize="11.5" Text="DSR" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="7" Height="7" Fill="{Binding CdHolding, Converter={x:Static conv:PinStateToBrushConverter.Instance}}" />
+                                        <TextBlock FontSize="11.5" Text="CD" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{Binding CounterSummary}" />
+                            <Button Grid.Column="2" Classes="ghostAction" Height="26" Padding="8,0" FontSize="11.5"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Serial_ResetCounters}}"
+                                    Command="{Binding ResetCountersCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+                <!-- 右侧：可折叠脚本抽屉（复用快捷指令 / 定时 / 自动回复与 JSON 导入导出） -->
+                <Border Grid.Column="1" Width="320" Classes="serialCard" Padding="14,12"
+                        IsVisible="{Binding IsScriptDrawerOpen}">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                            <TextBlock Grid.Column="0" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                       Text="{l:Localize {x:Static loc:StringsKeys.Socket_PanelScripts}}" />
+                            <Button Grid.Column="1" Classes="ghostAction" Height="28" Padding="8,0" FontSize="12"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Serial_ImportScripts}}"
+                                    Command="{Binding ImportScriptsCommand}" />
+                            <Button Grid.Column="2" Classes="ghostAction" Height="28" Padding="8,0" FontSize="12"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Serial_ExportScripts}}"
+                                    Command="{Binding ExportScriptsCommand}" />
+                        </Grid>
+
+                        <UniformGrid Grid.Row="1" Rows="1" ColumnSpacing="6">
+                            <RadioButton GroupName="SerialDrawerTab" HorizontalAlignment="Stretch"
+                                         Content="{l:Localize {x:Static loc:StringsKeys.Script_TabQuick}}"
+                                         IsChecked="{Binding ActiveDrawerTab, Converter={x:Static conv:EnumEqualsToBoolConverter.Instance}, ConverterParameter=Quick}" />
+                            <RadioButton GroupName="SerialDrawerTab" HorizontalAlignment="Stretch"
+                                         Content="{l:Localize {x:Static loc:StringsKeys.Script_TabManage}}"
+                                         IsChecked="{Binding ActiveDrawerTab, Converter={x:Static conv:EnumEqualsToBoolConverter.Instance}, ConverterParameter=Manage}" />
+                        </UniformGrid>
+
+                        <!-- 快捷指令页签 -->
+                        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="10"
+                              IsVisible="{Binding ActiveDrawerTab, Converter={x:Static conv:EnumEqualsToBoolConverter.Instance}, ConverterParameter=Quick}">
+                            <StackPanel Grid.Row="0" Spacing="6" DataContext="{Binding QuickDraft}" x:DataType="svm:QuickCommandDraftViewModel">
+                                <TextBox Text="{Binding Name}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNameLabel}}" />
+                                <TextBox Text="{Binding Content}"
+                                         behaviors:HexInputBehavior.IsEnabled="{Binding UseHex}"
+                                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding ModeOptions}"
+                                              SelectedItem="{Binding SelectedMode, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="svm:SocketScriptModeOption">
+                                                <TextBlock Text="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.ChecksumOptions}"
+                                              SelectedItem="{Binding ChecksumMode, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource StatusRedBrush}"
+                                           Text="{Binding ErrorMessage}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Button Classes="primaryAction" Height="32" HorizontalAlignment="Stretch"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.Script_AddQuick}}"
+                                        Command="{Binding $parent[Grid].((vm:SerialSessionViewModel)DataContext).AddQuickCommandCommand}" />
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1">
+                                <ItemsControl ItemsSource="{Binding Scripts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="svm:SocketScriptItemViewModel">
+                                            <Border Classes="logRow" Padding="10,8">
+                                                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="4">
+                                                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ModeDisplay}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                                        <ToggleSwitch IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                                      IsVisible="{Binding IsAutomated}"
+                                                                      OnContent="" OffContent="" />
+                                                        <Button Classes="ghostAction" Height="24" Padding="8,0" FontSize="11.5"
+                                                                Content="{l:Localize {x:Static loc:StringsKeys.Socket_SendScript}}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SerialSessionViewModel)DataContext).ExecuteScriptCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Classes="ghostAction" Height="24" Padding="6,0" FontSize="11.5"
+                                                                Content="{l:Localize {x:Static loc:StringsKeys.Main_Edit}}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SerialSessionViewModel)DataContext).BeginEditScriptCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Classes="ghostAction" Height="24" Padding="6,0" FontSize="11.5"
+                                                                Content="{l:Localize {x:Static loc:StringsKeys.Main_Remove}}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SerialSessionViewModel)DataContext).RemoveScriptCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="monoText"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Text="{Binding Content}" TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- 脚本管理表单页签（定时 / 自动回复） -->
+                        <ScrollViewer Grid.Row="2"
+                                      IsVisible="{Binding ActiveDrawerTab, Converter={x:Static conv:EnumEqualsToBoolConverter.Instance}, ConverterParameter=Manage}">
+                            <StackPanel DataContext="{Binding ScriptForm}" x:DataType="svm:SocketScriptFormViewModel" Spacing="8">
+                                <TextBox Text="{Binding Name}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNameLabel}}" />
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Static svm:SocketScriptFormViewModel.ScriptTypeOptions}"
+                                          SelectedItem="{Binding ScriptType, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static conv:SocketScriptTypeDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding ModeOptions}"
+                                          SelectedItem="{Binding SelectedMode, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="svm:SocketScriptModeOption">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Text="{Binding IntervalText}" IsVisible="{Binding IsTimed}" PlaceholderText="1000 (ms)" />
+                                <StackPanel Spacing="6" IsVisible="{Binding IsAutoReply}">
+                                    <ComboBox HorizontalAlignment="Stretch"
+                                              ItemsSource="{x:Static svm:SocketScriptFormViewModel.MatchTypeOptions}"
+                                              SelectedItem="{Binding MatchType, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SocketMatchTypeDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBox Text="{Binding MatchPattern}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Script_ContentMatchLine}}" />
+                                    <TextBox Text="{Binding ReplyDelayText}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Serial_ReplyDelayLabel}}" />
+                                </StackPanel>
+                                <TextBox MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap"
+                                         behaviors:HexInputBehavior.IsEnabled="{Binding UseHex}"
+                                         Text="{Binding Content}"
+                                         PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.ChecksumOptions}"
+                                              SelectedItem="{Binding ChecksumMode, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                                              ItemsSource="{x:Static vm:SerialSessionViewModel.TerminatorOptions}"
+                                              SelectedItem="{Binding TerminatorMode, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource StatusRedBrush}"
+                                           Text="{Binding ErrorMessage}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <UniformGrid Rows="1" ColumnSpacing="8">
+                                    <Button Classes="primaryAction" Height="34" HorizontalAlignment="Stretch"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Confirm}}"
+                                            Command="{Binding SaveCommand}" />
+                                    <Button Classes="ghostAction" Height="34" HorizontalAlignment="Stretch"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Cancel}}"
+                                            Command="{Binding CancelCommand}" />
+                                </UniformGrid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+            </Panel>
+        </Panel>
+    </Grid>
+</UserControl>

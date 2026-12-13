@@ -31,9 +31,15 @@ public sealed class DialogService : IDialogService
         return await dialog.ShowOwnedAsync(owner, () => viewModel.Result);
     }
 
-    public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
-        // 任务 6 实现 SerialSessionDialogWindow 后接入
-        => Task.FromResult<SerialSessionDialogResult?>(null);
+    public async Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
+    {
+        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
+                    ?? throw new InvalidOperationException("主窗口未就绪，无法显示对话框");
+
+        using var overlay = (owner as MainWindow)?.BeginDialogOverlay();
+        var dialog = new SerialSessionDialogWindow { DataContext = viewModel };
+        return await dialog.ShowOwnedAsync(owner, () => viewModel.Result);
+    }
 
     public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
         => PickSaveFilePathAsync(suggestedFileName, "txt", LangStrings.Get("Socket_TextFileType"), ["*.txt"]);

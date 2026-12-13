@@ -1564,7 +1564,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
                     if (MessageDataEncoder.TryParse(script.Content, script.UseHex, TextEncoding, out var raw))
                     {
-                        await SendScriptPayloadAsync(script, raw, LangStrings.Get("Socket_DirTimed")).ConfigureAwait(false);
+                        await SendScriptPayloadAsync(script, raw, LangStrings.Get("Socket_DirAutoSend")).ConfigureAwait(false);
                     }
                 }
             }
