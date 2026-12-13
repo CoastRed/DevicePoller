@@ -1,3 +1,4 @@
+using DevicePoller.Core.Serial;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Messaging;
@@ -545,5 +546,89 @@ public sealed class PollerProjectStoreTests : IDisposable
 
         Assert.Equal(0, message.MatchLength);
 
+    }
+
+    [Fact]
+    public void Save与Load_串口会话配置及脚本字段完整往返()
+    {
+        var project = new PollerProject
+        {
+            SerialSessions =
+            [
+                new SerialSessionConfig
+                {
+                    Name = "温控表485",
+                    Group = "车间A",
+                    Settings = new SerialSessionSettings
+                    {
+                        PortName = "COM3",
+                        BaudRate = 9600,
+                        DataBits = 8,
+                        Parity = SerialPortParity.Even,
+                        StopBits = SerialPortStopBits.One,
+                        Handshake = SerialHandshake.RequestToSend,
+                        DtrEnable = true,
+                        UseHex = true,
+                        TextEncoding = TextEncodingKind.Gbk,
+                        FrameMode = SerialFrameMode.Timeout,
+                        FrameTimeoutMilliseconds = 35,
+                        AutoReconnect = true,
+                        ReconnectIntervalMilliseconds = 1500,
+                        ChecksumMode = SendChecksumMode.Crc16Modbus,
+                        TerminatorMode = SendTerminatorMode.None,
+                    },
+                    PresetMessages =
+                    [
+                        new SocketPresetMessageConfig
+                        {
+                            Name = "应答温度",
+                            Content = "01 03 02 00 FA",
+                            UseHex = true,
+                            ScriptType = DebugScriptType.AutoReply,
+                            Enabled = true,
+                            GroupMatchRules = "1=01, 2=03",
+                            MatchLengthEnabled = true,
+                            MatchLength = 8,
+                            ChecksumMode = SendChecksumMode.Crc16Modbus,
+                            ReplyDelayMilliseconds = 50,
+                        },
+                    ],
+                },
+            ],
+        };
+
+        PollerProjectStore.Save(project, _path);
+        var loaded = PollerProjectStore.Load(_path);
+
+        var session = Assert.Single(loaded.SerialSessions);
+        Assert.Equal("温控表485", session.Name);
+        Assert.Equal("车间A", session.Group);
+        Assert.Equal("COM3", session.Settings.PortName);
+        Assert.Equal(9600, session.Settings.BaudRate);
+        Assert.Equal(SerialPortParity.Even, session.Settings.Parity);
+        Assert.Equal(TextEncodingKind.Gbk, session.Settings.TextEncoding);
+        Assert.Equal(35, session.Settings.FrameTimeoutMilliseconds);
+        Assert.True(session.Settings.AutoReconnect);
+        var script = Assert.Single(session.PresetMessages);
+        Assert.Equal(50, script.ReplyDelayMilliseconds);
+        Assert.Equal("1=01, 2=03", script.GroupMatchRules);
+    }
+
+    [Fact]
+    public void Load_旧版工程缺少SerialSessions字段时默认为空列表()
+    {
+        const string legacyJson = """
+            {
+              "SchemaVersion": 5,
+              "Connections": [],
+              "SocketSessions": []
+            }
+            """;
+        File.WriteAllText(_path, legacyJson);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.NotNull(loaded.SerialSessions);
+        Assert.Empty(loaded.SerialSessions);
     }
 }

@@ -1,5 +1,6 @@
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Messaging;
+using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
 
 
@@ -123,6 +124,9 @@ public sealed class PollerProject
 
     /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
     public List<SocketSessionConfig> SocketSessions { get; set; } = [];
+
+    /// <summary>串口调试会话列表（串口调试页，持久化串口参数与预设脚本）</summary>
+    public List<SerialSessionConfig> SerialSessions { get; set; } = [];
 }
 
 /// <summary>网络调试会话配置（含预设发送消息）</summary>
@@ -195,4 +199,23 @@ public sealed class SocketPresetMessageConfig
 
     /// <summary>发送自定义尾串（脚本级，按模式解析且不参与校验）</summary>
     public string CustomSuffix { get; set; } = string.Empty;
+
+    /// <summary>自动回复延时毫秒（0~5000，仅自动回复脚本使用）</summary>
+    public int ReplyDelayMilliseconds { get; set; }
+}
+
+/// <summary>串口调试会话配置（含预设发送脚本）</summary>
+public sealed class SerialSessionConfig
+{
+    /// <summary>会话显示名</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>所属分组名（空表示未分组）</summary>
+    public string Group { get; set; } = string.Empty;
+
+    /// <summary>串口会话参数</summary>
+    public SerialSessionSettings Settings { get; set; } = new();
+
+    /// <summary>预设发送脚本列表（与网络调试共用模型）</summary>
+    public List<SocketPresetMessageConfig> PresetMessages { get; set; } = [];
 }
