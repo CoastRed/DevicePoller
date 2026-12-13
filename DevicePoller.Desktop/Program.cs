@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using DevicePoller.Desktop.Services;
 using HotAvalonia;
 
 namespace DevicePoller.Desktop;
@@ -10,8 +11,11 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        App.SerialPortEnumeratorFactory = static () => new WindowsSerialPortEnumerator();
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()

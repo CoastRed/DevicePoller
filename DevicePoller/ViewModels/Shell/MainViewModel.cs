@@ -1,25 +1,26 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using RentADeveloper.ResXLocalization;
 using System.IO;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Serial;
 using DevicePoller.Localization;
 using DevicePoller.Navigation;
 using DevicePoller.ViewModels.Base;
 using DevicePoller.ViewModels.Plc;
+using DevicePoller.ViewModels.Serial;
 using DevicePoller.ViewModels.Settings;
 using DevicePoller.ViewModels.Socket;
+using RentADeveloper.ResXLocalization;
 
 namespace DevicePoller.ViewModels.Shell;
 
 /// <summary>
-/// 应用外壳：汉堡菜单导航（PLC 分组 + 无下级的设置直连菜单）
-/// 页面逻辑在 PlcClientViewModel、PlcMonitorViewModel 与 PlcSimulatorViewModel
+/// 应用外壳：汉堡菜单导航（PLC 分组 + 通信调试分组[网络调试/串口调试] + 无下级的设置直连菜单）
 /// </summary>
 public partial class MainViewModel : LocalizationAwareViewModelBase
 {
@@ -44,7 +45,9 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     public static readonly TimeSpan PageTransitionDuration = TimeSpan.FromMilliseconds(200);
 
     private readonly IShellNavigationService? _navigationService;
-    private readonly NavGroupViewModel? _socketGroup;
+    private readonly NavGroupViewModel? _commGroup;
+    private readonly NavItemViewModel? _socketNavItem;
+    private readonly NavItemViewModel? _serialNavItem;
 
     public MainViewModel(
         PlcClientViewModel client,
@@ -53,7 +56,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         ConfigViewModel config,
         PollerProject project,
         SocketDebugViewModel? socketDebug = null,
-        IShellNavigationService? navigationService = null)
+        IShellNavigationService? navigationService = null,
+        SerialDebugViewModel? serialDebug = null)
     {
         Client = client;
         Simulator = simulator;
@@ -61,6 +65,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         Config = config;
         SocketDebug = socketDebug ?? new SocketDebugViewModel(
             new Core.Socket.TouchSocket.TouchSocketSessionFactory(), project);
+        SerialDebug = serialDebug ?? new SerialDebugViewModel(
+            new SystemSerialSessionFactory(), new SystemSerialPortEnumerator(), project);
         _navigationService = navigationService;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
@@ -79,16 +85,23 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         };
         NavItems = new(plcNavItems);
 
-        // 浏览器端无原生 TCP/UDP 能力，隐藏网络调试入口
+        // 浏览器端无原生 TCP/UDP 与串口能力，隐藏整个通信调试分组；移动端保留网络调试、隐藏串口调试
         if (!OperatingSystem.IsBrowser())
         {
-            var socketNavItems = new NavItemViewModel[]
+            var commNavItems = new List<NavItemViewModel>();
+            _socketNavItem = new NavItemViewModel(LangStrings.Get("Main_TabSocket"), LangStrings.Get("Socket_Description"), SocketDebug, 0);
+            commNavItems.Add(_socketNavItem);
+            NavItems.Add(_socketNavItem);
+
+            if (!OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
             {
-                new(LangStrings.Get("Main_TabSocket"), LangStrings.Get("Socket_Description"), SocketDebug, 0),
-            };
-            _socketGroup = new NavGroupViewModel(LangStrings.Get("Main_SocketGroup"), socketNavItems);
-            groups.Add(_socketGroup);
-            NavItems.Add(socketNavItems[0]);
+                _serialNavItem = new NavItemViewModel(LangStrings.Get("Main_TabSerial"), LangStrings.Get("Serial_Description"), SerialDebug, 1);
+                commNavItems.Add(_serialNavItem);
+                NavItems.Add(_serialNavItem);
+            }
+
+            _commGroup = new NavGroupViewModel(LangStrings.Get("Main_CommGroup"), commNavItems);
+            groups.Add(_commGroup);
         }
 
         groups.Add(new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true));
@@ -98,11 +111,13 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         {
             (item.PageHost, item.Navigator) = CreatePageHost(item.Page);
         }
+
         SelectedNavItem = NavItems[0];
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
         Simulator.ProjectChanged += (s, e) => SaveProject();
         SocketDebug.ProjectChanged += (s, e) => SaveProject();
+        SerialDebug.ProjectChanged += (s, e) => SaveProject();
     }
 
     #endregion
@@ -121,8 +136,14 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>网络调试页</summary>
     public SocketDebugViewModel SocketDebug { get; }
 
+    /// <summary>串口调试页</summary>
+    public SerialDebugViewModel SerialDebug { get; }
+
     /// <summary>网络调试导航项（浏览器端不加入导航时为 null）</summary>
-    public NavItemViewModel? SocketDebugNavItem => _socketGroup?.Children[0];
+    public NavItemViewModel? SocketDebugNavItem => _socketNavItem;
+
+    /// <summary>串口调试导航项（浏览器/移动端不加入导航时为 null）</summary>
+    public NavItemViewModel? SerialDebugNavItem => _serialNavItem;
 
     /// <summary>应用配置页</summary>
     public ConfigViewModel Config { get; }
@@ -130,7 +151,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>汉堡菜单一级导航分组</summary>
     public IReadOnlyList<NavGroupViewModel> NavigationGroups { get; }
 
-    /// <summary>全部一级导航项（PLC 子菜单 + 设置直连项）</summary>
+    /// <summary>全部一级导航项（PLC + 通信调试 + 设置直连项）</summary>
     public ObservableCollection<NavItemViewModel> NavItems { get; }
 
     /// <summary>当前选中的导航项</summary>
@@ -215,7 +236,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         }
     }
 
-    /// <summary>保存工程（连接、轮询、监控点位、日志等级）</summary>
+    /// <summary>保存工程（连接、轮询、监控点位、网络与串口会话、日志等级）</summary>
     [RelayCommand]
     private void SaveProject()
     {
@@ -230,9 +251,13 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             MonitorWriteScripts = Monitor.ExportMonitorWriteScripts(),
             Simulator = Simulator.ExportSimulatorConfig(),
             SocketSessions = SocketDebug.ExportSocketSessions(),
+            SerialSessions = SerialDebug.ExportSerialSessions(),
         };
         PollerProjectStore.Save(project, ProjectPath);
     }
+
+    /// <summary>应用退出前安全关闭全部打开的串口与实时落盘文件流</summary>
+    public Task CloseSerialSessionsAsync() => SerialDebug.CloseAllSessionsAsync();
 
     #endregion
 
@@ -254,11 +279,20 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         plcItems[2].Header = LangStrings.Get("Main_TabSimulator");
         plcItems[2].Description = LangStrings.Get("Main_SimulatorDescription");
 
-        if (_socketGroup is { } socketGroup)
+        if (_commGroup is { } commGroup)
         {
-            socketGroup.Header = LangStrings.Get("Main_SocketGroup");
-            socketGroup.Children[0].Header = LangStrings.Get("Main_TabSocket");
-            socketGroup.Children[0].Description = LangStrings.Get("Socket_Description");
+            commGroup.Header = LangStrings.Get("Main_CommGroup");
+            if (_socketNavItem is not null)
+            {
+                _socketNavItem.Header = LangStrings.Get("Main_TabSocket");
+                _socketNavItem.Description = LangStrings.Get("Socket_Description");
+            }
+
+            if (_serialNavItem is not null)
+            {
+                _serialNavItem.Header = LangStrings.Get("Main_TabSerial");
+                _serialNavItem.Description = LangStrings.Get("Serial_Description");
+            }
         }
 
         var settingsItem = settingsGroup.Children[0];

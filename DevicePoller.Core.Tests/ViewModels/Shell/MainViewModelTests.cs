@@ -32,10 +32,15 @@ public sealed class MainViewModelTests
 
         var settingsItem = Assert.Single(settingsGroup.Children);
         Assert.Same(main.Config, settingsItem.Page);
-        Assert.Equal(5, main.NavItems.Count);
+        Assert.Equal(6, main.NavItems.Count);
+        var commGroup = Assert.Single(main.NavigationGroups, item => item.IsSocketGroup);
+        Assert.Equal(LangStrings.Get("Main_CommGroup"), commGroup.Header);
+        Assert.Equal(2, commGroup.Children.Count);
         var socketItem = main.NavItems[3];
+        var serialItem = main.NavItems[4];
         Assert.Same(main.SocketDebug, socketItem.Page);
-        Assert.Same(settingsItem, main.NavItems[4]);
+        Assert.Same(main.SerialDebug, serialItem.Page);
+        Assert.Same(settingsItem, main.NavItems[5]);
 
         Assert.Same(main.NavItems[0].Page, main.SelectedNavItem?.Page);
     }
@@ -103,7 +108,7 @@ public sealed class MainViewModelTests
     public void 选中设置菜单_切换到配置页()
     {
         var main = CreateMain();
-        var settingsItem = main.NavItems[4];
+        var settingsItem = main.NavItems[^1];
 
         main.SelectedNavItem = settingsItem;
 
@@ -127,7 +132,9 @@ public sealed class MainViewModelTests
             Assert.NotEqual(chineseClientTitle, main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_TabClient"), main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_ClientDescription"), main.NavItems[0].Description);
-            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[4].Header);
+            Assert.Equal(LangStrings.Get("Main_CommGroup"), main.NavigationGroups[1].Header);
+            Assert.Equal(LangStrings.Get("Main_TabSerial"), main.SerialDebugNavItem?.Header);
+            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[^1].Header);
         }
         finally
         {
