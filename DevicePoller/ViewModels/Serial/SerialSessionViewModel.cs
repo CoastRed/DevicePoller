@@ -168,6 +168,9 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>列表和顶部栏展示的参数摘要</summary>
     public string ParamsSummary => $"{PortName} · {BaudRate} · {FrameSpec}";
 
+    /// <summary>不含端口名的波特率与帧格式摘要（配合端口徽章展示）</summary>
+    public string BaudSpecDisplay => $"{BaudRate} · {FrameSpec}";
+
     #endregion
 
     #region 静态选项与计算属性
@@ -943,6 +946,49 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>切换抽屉展开/收起</summary>
     [RelayCommand]
     private void ToggleScriptDrawer() => IsScriptDrawerOpen = !IsScriptDrawerOpen;
+
+    /// <summary>按页签名切换脚本抽屉页签（对齐网络调试页交互）</summary>
+    [RelayCommand]
+    private void SetDrawerTab(string? tabName)
+    {
+        if (Enum.TryParse<SocketScriptDrawerTab>(tabName, ignoreCase: true, out var tab))
+        {
+            ActiveDrawerTab = tab;
+        }
+    }
+
+    /// <summary>复制单条日志正文并弹出“已复制”轻提示（对齐网络调试复制按钮）</summary>
+    [RelayCommand]
+    private void CopyLogEntry(SerialLogEntry? entry)
+    {
+        if (entry is null)
+        {
+            return;
+        }
+
+        _clipboardService.SetText(entry.Content);
+        _toastService.ShowSuccess(LangStrings.Get("Socket_Copied"));
+    }
+
+    /// <summary>发送脚本条目（对齐网络调试脚本抽屉命令名）</summary>
+    [RelayCommand]
+    private Task SendScriptAsync(SocketScriptItemViewModel? script) => ExecuteScriptAsync(script);
+
+    /// <summary>快捷指令气泡确认删除（对齐网络调试脚本抽屉命令名）</summary>
+    [RelayCommand]
+    private void DeleteQuickCommand(SocketScriptItemViewModel? script) => RemoveScript(script);
+
+    /// <summary>打开新增脚本表单（对齐网络调试脚本抽屉命令名）</summary>
+    [RelayCommand]
+    private void OpenAddScriptForm() => BeginAddScript();
+
+    /// <summary>编辑脚本条目（对齐网络调试脚本抽屉命令名）</summary>
+    [RelayCommand]
+    private void OpenEditScriptForm(SocketScriptItemViewModel? script) => BeginEditScript(script);
+
+    /// <summary>删除脚本条目（对齐网络调试脚本抽屉命令名）</summary>
+    [RelayCommand]
+    private void DeleteScript(SocketScriptItemViewModel? script) => RemoveScript(script);
 
     /// <summary>新增快捷指令（内联草稿）</summary>
     [RelayCommand]

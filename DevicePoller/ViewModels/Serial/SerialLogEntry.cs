@@ -95,6 +95,9 @@ public sealed partial class SerialLogEntry : ObservableObject
     /// <summary>字节长度显示文本</summary>
     public string ByteCountText => IsSystem ? string.Empty : $"{ByteCount} B";
 
+    /// <summary>是否显示编码与字节元信息（系统事件不显示）</summary>
+    public bool HasModeTag => !IsSystem;
+
     /// <summary>方向显示标签</summary>
     public string DirectionLabel => !string.IsNullOrEmpty(_directionOverride)
         ? _directionOverride

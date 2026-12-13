@@ -1,3 +1,4 @@
+using DevicePoller.ViewModels.Socket;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Serial;
@@ -333,5 +334,58 @@ public sealed class SerialSessionViewModelTests : IDisposable
         await vm.StopFileLoggingAsync();
         var dumped = await File.ReadAllBytesAsync(binDump);
         Assert.Equal(frameCount * chunk.Length, dumped.Length);
+    }
+
+    [Fact]
+    public async Task 脚本抽屉与日志复制命令_与网络调试页交互对齐()
+    {
+        var factory = new StubSerialSessionFactory();
+        var toast = new RecordingToastService();
+        var clipboardText = string.Empty;
+        var clipboard = new InlineClipboard(value => clipboardText = value);
+        await using var vm = new SerialSessionViewModel(
+            factory,
+            CreateConfig(),
+            toast,
+            clipboard,
+            dispatchToUi: static a => a(),
+            uiFlushIntervalMs: 0);
+
+        await vm.OpenSessionAsync();
+
+        // 页签切换命令
+        vm.SetDrawerTabCommand.Execute("Manage");
+        Assert.Equal(SocketScriptDrawerTab.Manage, vm.ActiveDrawerTab);
+        vm.SetDrawerTabCommand.Execute("Quick");
+        Assert.Equal(SocketScriptDrawerTab.Quick, vm.ActiveDrawerTab);
+
+        // 快捷指令新增 → 发送 → 气泡确认删除
+        vm.QuickDraft.Name = "心跳";
+        vm.QuickDraft.Content = "PING";
+        vm.AddQuickCommandCommand.Execute(null);
+        var script = Assert.Single(vm.Scripts);
+
+        await vm.SendScriptCommand.ExecuteAsync(script);
+        Assert.Single(factory.CreatedSessions[0].SentPayloads);
+
+        // 编辑命令切换至脚本管理并加载表单
+        vm.OpenEditScriptFormCommand.Execute(script);
+        Assert.Equal(SocketScriptDrawerTab.Manage, vm.ActiveDrawerTab);
+        Assert.Equal("心跳", vm.ScriptForm.Name);
+
+        // 复制日志命令写入剪贴板并弹轻提示
+        var txLog = vm.LogEntries.Last(e => e.IsOutgoing);
+        vm.CopyLogEntryCommand.Execute(txLog);
+        Assert.Equal("PING", clipboardText);
+        Assert.NotEmpty(toast.Successes);
+
+        // 气泡确认删除命令移除脚本
+        vm.DeleteQuickCommandCommand.Execute(script);
+        Assert.Empty(vm.Scripts);
+    }
+
+    private sealed class InlineClipboard(Action<string> onSet) : IClipboardService
+    {
+        public void SetText(string text) => onSet(text);
     }
 }
