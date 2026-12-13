@@ -25,14 +25,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build (Desktop)
-        run: dotnet build DevicePoller/DevicePoller.Desktop/DevicePoller.Desktop.csproj -c Release
+        run: dotnet build DevicePoller.Desktop/DevicePoller.Desktop.csproj -c Release
 
       - name: Test (Core)
-        run: dotnet test DevicePoller/DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj -c Release
+        run: dotnet test DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj -c Release
 
       - name: Publish (self-contained single file)
         run: >
-          dotnet publish DevicePoller/DevicePoller.Desktop/DevicePoller.Desktop.csproj
+          dotnet publish DevicePoller.Desktop/DevicePoller.Desktop.csproj
           -c Release -r ${{ matrix.rid }} --self-contained true
           -p:PublishSingleFile=true
           -o artifacts/${{ matrix.rid }}

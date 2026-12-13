@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
-using DevicePoller.ViewModels;
+using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.Navigation;
 

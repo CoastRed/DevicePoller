@@ -10,8 +10,6 @@ using DevicePoller.Core.Socket.TouchSocket;
 using DevicePoller.Localization;
 using DevicePoller.Navigation;
 using DevicePoller.Services;
-using DevicePoller.ViewModels;
-using DevicePoller.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RentADeveloper.ResXLocalization;
@@ -19,6 +17,11 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using System.Globalization;
+using DevicePoller.ViewModels.Plc;
+using DevicePoller.ViewModels.Settings;
+using DevicePoller.ViewModels.Shell;
+using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views.Shell;
 
 namespace DevicePoller;
 

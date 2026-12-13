@@ -1,6 +1,5 @@
-using DevicePoller.Core.Configuration;
 using DevicePoller.Services;
-using DevicePoller.ViewModels;
+using DevicePoller.ViewModels.Dialogs;
 
 namespace DevicePoller.Core.Tests.TestDoubles;
 

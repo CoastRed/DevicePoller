@@ -2,7 +2,8 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using DevicePoller.Localization;
-using DevicePoller.ViewModels;
+using DevicePoller.ViewModels.Dialogs;
+using DevicePoller.Views.Dialogs;
 
 namespace DevicePoller.Services;
 
@@ -14,7 +15,7 @@ public sealed class DialogService : IDialogService
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
                     ?? throw new InvalidOperationException("主窗口未就绪，无法显示对话框");
 
-        var dialog = new Views.ConnectionDialogWindow { DataContext = viewModel };
+        var dialog = new ConnectionDialogWindow { DataContext = viewModel };
         await dialog.ShowDialog(owner);
         return viewModel.Result;
     }
@@ -24,7 +25,7 @@ public sealed class DialogService : IDialogService
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
                     ?? throw new InvalidOperationException("主窗口未就绪，无法显示对话框");
 
-        var dialog = new Views.SocketSessionDialogWindow { DataContext = viewModel };
+        var dialog = new SocketSessionDialogWindow { DataContext = viewModel };
         await dialog.ShowDialog(owner);
         return viewModel.Result;
     }
@@ -55,6 +56,6 @@ public sealed class DialogService : IDialogService
             return Task.FromResult(false);
         }
 
-        return Views.ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
+        return ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
     }
 }

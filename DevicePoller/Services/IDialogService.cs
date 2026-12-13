@@ -1,5 +1,5 @@
-using DevicePoller.Core.Configuration;
-using DevicePoller.ViewModels;
+
+using DevicePoller.ViewModels.Dialogs;
 
 namespace DevicePoller.Services;
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Modbus.Simulator;
 
 namespace DevicePoller.Core.Configuration;
 

@@ -12,7 +12,7 @@ $root = Split-Path -Parent $PSScriptRoot
 
 foreach ($rid in $Runtimes) {
     Write-Host "publish $rid ..." -ForegroundColor Cyan
-    dotnet publish (Join-Path $root "DevicePoller/DevicePoller.Desktop/DevicePoller.Desktop.csproj") `
+    dotnet publish (Join-Path $root "DevicePoller.Desktop/DevicePoller.Desktop.csproj") `
         -c $Configuration -r $rid --self-contained true `
         -p:PublishSingleFile=true `
         -o (Join-Path $root "publish/$rid")
