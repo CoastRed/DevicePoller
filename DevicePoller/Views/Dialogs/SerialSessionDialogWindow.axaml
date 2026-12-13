@@ -7,12 +7,12 @@
         xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="580"
+        mc:Ignorable="d" d:DesignWidth="528" d:DesignHeight="440"
         x:Class="DevicePoller.Views.Dialogs.SerialSessionDialogWindow"
         x:DataType="vm:SerialSessionDialogViewModel"
         Classes="dialogWindow"
         Title="{l:Localize {x:Static loc:StringsKeys.Serial_DialogTitle}}"
-        Width="560">
+        Width="528">
     <Border Margin="24" Classes="modalDialog">
         <Grid RowDefinitions="Auto,*,Auto">
             <!-- 顶部色带（可按住拖动，与网络调试弹窗视觉统一） -->
@@ -28,10 +28,10 @@
                 </Grid>
             </Border>
 
-            <!-- 表单内容：核心连接参数创建后锁定 -->
+            <!-- 表单内容：核心连接参数创建后锁定，文本编码可在通讯中随时切换 -->
             <StackPanel Grid.Row="1" Spacing="10" Margin="22,20,22,18">
-                <!-- 会话名与分组 -->
-                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                <!-- 会话名：留空自动命名 -->
+                <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNameLabel}}" />
                     <TextBox Grid.Column="1" x:Name="NameInput" Classes="dialogInput"
@@ -39,33 +39,24 @@
                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNamePlaceholder}}" />
                 </Grid>
 
-                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
-                    <TextBlock Grid.Column="0" Classes="dialogLabel"
-                               Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogGroupLabel}}" />
-                    <TextBox Grid.Column="1" Classes="dialogInput"
-                             Text="{Binding Group}"
-                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Serial_DialogGroupPlaceholder}}" />
-                </Grid>
-
-                <!-- 串口选择 + 手动输入 + 刷新 -->
-                <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="10">
+                <!-- 串口号：单一可编辑下拉框（下拉选已检测端口，也可直接手动输入）+ 刷新 -->
+                <Grid ColumnDefinitions="84,*,Auto" ColumnSpacing="10">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogPortLabel}}" />
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <ComboBox HorizontalAlignment="Stretch"
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <ComboBox Classes="dialogInput mono" IsEditable="True"
+                                  HorizontalAlignment="Stretch"
+                                  Classes.invalid="{Binding HasPortError}"
                                   ItemsSource="{Binding AvailablePorts}"
                                   SelectedItem="{Binding SelectedPort, Mode=TwoWay}"
-                                  IsVisible="{Binding !HasNoAvailablePorts}">
+                                  Text="{Binding PortName, Mode=TwoWay}"
+                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Serial_DialogPortPlaceholder}}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="serial:SerialPortInfo">
                                     <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <TextBox Classes="dialogInput mono"
-                                 Classes.invalid="{Binding HasPortError}"
-                                 Text="{Binding PortName}"
-                                 PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Serial_DialogPortPlaceholder}}" />
                         <TextBlock FontSize="11"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogNoPortsHint}}"
@@ -76,28 +67,28 @@
                             Command="{Binding RefreshPortsCommand}" />
                 </Grid>
 
-                <!-- 波特率（标准预设 + 自定义输入） -->
-                <Grid ColumnDefinitions="100,*,*" ColumnSpacing="10">
+                <!-- 波特率：单一可编辑下拉框（下拉选标准档位，也可直接手输自定义波特率） -->
+                <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogBaudRateLabel}}" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="1" Classes="dialogInput mono" IsEditable="True"
+                              HorizontalAlignment="Stretch"
+                              Classes.invalid="{Binding HasBaudRateError}"
                               ItemsSource="{x:Static vm:SerialSessionDialogViewModel.StandardBaudRateOptions}"
-                              SelectedItem="{Binding BaudRateText, Mode=TwoWay}" />
-                    <TextBox Grid.Column="2" Classes="dialogInput mono"
-                             Classes.invalid="{Binding HasBaudRateError}"
-                             Text="{Binding BaudRateText}" PlaceholderText="115200" />
+                              Text="{Binding BaudRateText, Mode=TwoWay}"
+                              PlaceholderText="115200" />
                 </Grid>
 
                 <!-- 数据位 & 校验位 -->
-                <Grid ColumnDefinitions="100,*,100,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="84,*,60,*" ColumnSpacing="10">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogDataBitsLabel}}" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="1" Classes="dialogInput" HorizontalAlignment="Stretch"
                               ItemsSource="{x:Static vm:SerialSessionDialogViewModel.DataBitsOptions}"
                               SelectedItem="{Binding DataBits, Mode=TwoWay}" />
                     <TextBlock Grid.Column="2" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogParityLabel}}" />
-                    <ComboBox Grid.Column="3" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="3" Classes="dialogInput" HorizontalAlignment="Stretch"
                               ItemsSource="{x:Static vm:SerialSessionDialogViewModel.ParityOptions}"
                               SelectedItem="{Binding Parity, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
@@ -109,10 +100,10 @@
                 </Grid>
 
                 <!-- 停止位 & 流控 -->
-                <Grid ColumnDefinitions="100,*,100,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="84,*,60,*" ColumnSpacing="10">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogStopBitsLabel}}" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="1" Classes="dialogInput" HorizontalAlignment="Stretch"
                               ItemsSource="{x:Static vm:SerialSessionDialogViewModel.StopBitsOptions}"
                               SelectedItem="{Binding StopBits, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
@@ -123,7 +114,7 @@
                     </ComboBox>
                     <TextBlock Grid.Column="2" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogHandshakeLabel}}" />
-                    <ComboBox Grid.Column="3" HorizontalAlignment="Stretch"
+                    <ComboBox Grid.Column="3" Classes="dialogInput" HorizontalAlignment="Stretch"
                               ItemsSource="{x:Static vm:SerialSessionDialogViewModel.HandshakeOptions}"
                               SelectedItem="{Binding Handshake, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
@@ -134,23 +125,8 @@
                     </ComboBox>
                 </Grid>
 
-                <!-- 初始文本编码（UTF-8 / GBK / ASCII） -->
-                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
-                    <TextBlock Grid.Column="0" Classes="dialogLabel"
-                               Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                              ItemsSource="{x:Static vm:SerialSessionDialogViewModel.TextEncodingOptions}"
-                              SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </Grid>
-
-                <!-- 初始硬件信号与断线自动重连 -->
-                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                <!-- 初始选项（打开后仍可在主工作区随时调整） -->
+                <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                     <TextBlock Grid.Column="0" Classes="dialogLabel"
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogSignalsLabel}}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">

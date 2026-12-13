@@ -5,6 +5,9 @@ namespace DevicePoller.Core.Serial;
 /// <summary>系统可用串口信息</summary>
 public sealed record SerialPortInfo(string PortName, string DisplayName)
 {
+    /// <summary>供可编辑下拉框选中时回填纯端口名</summary>
+    public override string ToString() => PortName;
+
     /// <summary>仅包含端口名的快捷构造</summary>
     public static SerialPortInfo FromPortName(string portName) => new(portName, portName);
 }

@@ -513,7 +513,7 @@
   <data name="Serial_DialogGroupLabel" xml:space="preserve"><value>分组</value></data>
   <data name="Serial_DialogGroupPlaceholder" xml:space="preserve"><value>可选分组名</value></data>
   <data name="Serial_DialogEncodingLabel" xml:space="preserve"><value>文本编码</value></data>
-  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>硬件信号</value></data>
+  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>初始选项</value></data>
   <data name="Serial_AutoReconnect" xml:space="preserve"><value>断线自动重连</value></data>
   <data name="Serial_Dtr" xml:space="preserve"><value>DTR</value></data>
   <data name="Serial_Rts" xml:space="preserve"><value>RTS</value></data>
@@ -535,11 +535,11 @@
   <data name="Serial_ReplyDelayLabel" xml:space="preserve"><value>回复延时(ms)</value></data>
   <data name="Serial_CopyContent" xml:space="preserve"><value>复制报文</value></data>
   <data name="Serial_CopyLine" xml:space="preserve"><value>复制整行</value></data>
-  <data name="Serial_ParityNone" xml:space="preserve"><value>无校验 (None)</value></data>
-  <data name="Serial_ParityOdd" xml:space="preserve"><value>奇校验 (Odd)</value></data>
-  <data name="Serial_ParityEven" xml:space="preserve"><value>偶校验 (Even)</value></data>
-  <data name="Serial_ParityMark" xml:space="preserve"><value>标记 (Mark)</value></data>
-  <data name="Serial_ParitySpace" xml:space="preserve"><value>空格 (Space)</value></data>
+  <data name="Serial_ParityNone" xml:space="preserve"><value>无校验</value></data>
+  <data name="Serial_ParityOdd" xml:space="preserve"><value>奇校验</value></data>
+  <data name="Serial_ParityEven" xml:space="preserve"><value>偶校验</value></data>
+  <data name="Serial_ParityMark" xml:space="preserve"><value>标记</value></data>
+  <data name="Serial_ParitySpace" xml:space="preserve"><value>空格</value></data>
   <data name="Serial_StopOne" xml:space="preserve"><value>1 位</value></data>
   <data name="Serial_StopOnePointFive" xml:space="preserve"><value>1.5 位</value></data>
   <data name="Serial_StopTwo" xml:space="preserve"><value>2 位</value></data>

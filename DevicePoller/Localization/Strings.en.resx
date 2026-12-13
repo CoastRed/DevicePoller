@@ -513,7 +513,7 @@
   <data name="Serial_DialogGroupLabel" xml:space="preserve"><value>Group</value></data>
   <data name="Serial_DialogGroupPlaceholder" xml:space="preserve"><value>Optional group</value></data>
   <data name="Serial_DialogEncodingLabel" xml:space="preserve"><value>Encoding</value></data>
-  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>Signals</value></data>
+  <data name="Serial_DialogSignalsLabel" xml:space="preserve"><value>Initial Options</value></data>
   <data name="Serial_AutoReconnect" xml:space="preserve"><value>Auto Reconnect</value></data>
   <data name="Serial_Dtr" xml:space="preserve"><value>DTR</value></data>
   <data name="Serial_Rts" xml:space="preserve"><value>RTS</value></data>
