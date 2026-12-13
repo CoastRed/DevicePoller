@@ -2,8 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- 全局脚本编辑器样式：监控页一键写入脚本 -->
     <Style Selector="Border.scriptDialog">
-        <Setter Property="Padding" Value="24" />
-        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="16" />
     </Style>
     <Style Selector="TextBlock.scriptTitle">
         <Setter Property="FontSize" Value="22" />

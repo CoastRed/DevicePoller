@@ -6,76 +6,127 @@
         xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="440"
-        d:DesignHeight="480"
+        mc:Ignorable="d" d:DesignWidth="528" d:DesignHeight="380"
         x:Class="DevicePoller.Views.Dialogs.SocketSessionDialogWindow"
         x:DataType="vm:SocketSessionDialogViewModel"
+        Classes="dialogWindow"
         Title="{l:Localize {x:Static loc:StringsKeys.Socket_AddSession}}"
-        Width="440"
-        Height="460"
-        CanResize="False"
-        WindowStartupLocation="CenterOwner">
+        Width="528">
+    <Border Margin="24" Classes="modalDialog">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- 顶部色带（可按住拖动，无右上角关闭按钮） -->
+            <Border Grid.Row="0" Classes="dialogBand"
+                    PointerPressed="OnTitleBandPointerPressed">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Grid.Column="0" Classes="dialogBadge">
+                        <Path Classes="dialogBadgeIcon"
+                              Data="M16,16 H22 V22 H16 Z M2,16 H8 V22 H2 Z M9,2 H15 V8 H9 Z M5,16 V12 H19 V16 M12,12 V8" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="dialogTitle"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Socket_AddSession}}" />
+                </Grid>
+            </Border>
 
-    <Grid ColumnDefinitions="130,260"
-          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-          RowSpacing="10"
-          Margin="16">
+            <!-- 表单内容：按 TCP/UDP 分组显隐，避免隐藏行产生多余间距 -->
+            <StackPanel Grid.Row="1" Spacing="10" Margin="22,20,22,20">
+                <!-- 类型（三段分段切换） -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Socket_Kind}}" />
+                    <ListBox Grid.Column="1" Classes="dialogSegment"
+                             ItemsSource="{x:Static vm:SocketSessionDialogViewModel.KindOptions}"
+                             SelectedItem="{Binding Kind, Mode=TwoWay}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" ColumnSpacing="4" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static conv:SocketKindDisplayConverter.Instance}}" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
 
-        <!-- 会话名：可留空，创建时自动补默认名 -->
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogName}}" VerticalAlignment="Center" />
-        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_DefaultSessionName}}" Width="260" />
+                <!-- 会话名：留空自动命名 -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNameLabel}}" />
+                    <TextBox Grid.Column="1" x:Name="NameInput" Classes="dialogInput"
+                             Text="{Binding Name}"
+                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_DialogNamePlaceholder}}" />
+                </Grid>
 
-        <!-- 类型 -->
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Kind}}" VerticalAlignment="Center" />
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static vm:SocketSessionDialogViewModel.KindOptions}"
-                  SelectedItem="{Binding Kind}" Width="260">
-            <ComboBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Converter={x:Static conv:SocketKindDisplayConverter.Instance}}" />
-                </DataTemplate>
-            </ComboBox.ItemTemplate>
-        </ComboBox>
+                <!-- TCP 参数区 -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsTcp}">
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogHostLabel}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Text="{Binding Host}" PlaceholderText="127.0.0.1" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogPortLabel}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Classes.invalid="{Binding HasPortError}"
+                                 Text="{Binding Port}" PlaceholderText="8080" />
+                    </Grid>
+                </StackPanel>
 
-        <!-- TCP：主机地址 -->
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogHost}}" VerticalAlignment="Center"
-                   IsVisible="{Binding IsTcp}" />
-        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Host}" PlaceholderText="127.0.0.1"
-                 IsVisible="{Binding IsTcp}" Width="260" />
+                <!-- UDP 参数区 -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsUdp}">
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogLocalPortLabel}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Classes.invalid="{Binding HasLocalPortError}"
+                                 Text="{Binding LocalPort}" PlaceholderText="8080" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogRemoteHostLabel}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Text="{Binding RemoteHost}" PlaceholderText="127.0.0.1" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogRemotePortLabel}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Classes.invalid="{Binding HasRemotePortError}"
+                                 Text="{Binding RemotePort}" PlaceholderText="8080" />
+                    </Grid>
+                </StackPanel>
 
-        <!-- TCP：端口 -->
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogPort}}" VerticalAlignment="Center"
-                   IsVisible="{Binding IsTcp}" />
-        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Port}" PlaceholderText="8080"
-                 IsVisible="{Binding IsTcp}" Width="260" />
+                <!-- 错误提示条 -->
+                <Border Classes="dialogAlert" Margin="0,4,0,0" IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform"
+                              Stroke="{DynamicResource StatusRedBrush}" StrokeThickness="1.8"
+                              StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"
+                              VerticalAlignment="Center"
+                              Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M12,8 V12 M12,16 H12.01" />
+                        <TextBlock Grid.Column="1" Classes="dialogAlertText" Text="{Binding ErrorMessage}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
 
-        <!-- UDP：本地端口 -->
-        <TextBlock Grid.Row="4" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogLocalPort}}" VerticalAlignment="Center"
-                   IsVisible="{Binding IsUdp}" />
-        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding LocalPort}" PlaceholderText="8080"
-                 IsVisible="{Binding IsUdp}" Width="260" />
-
-        <!-- UDP：目标地址 -->
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogRemoteHost}}" VerticalAlignment="Center"
-                   IsVisible="{Binding IsUdp}" />
-        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding RemoteHost}" PlaceholderText="127.0.0.1"
-                 IsVisible="{Binding IsUdp}" Width="260" />
-
-        <!-- UDP：目标端口 -->
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Socket_DialogRemotePort}}" VerticalAlignment="Center"
-                   IsVisible="{Binding IsUdp}" />
-        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding RemotePort}" PlaceholderText="8080"
-                 IsVisible="{Binding IsUdp}" Width="260" />
-
-        <!-- 错误信息 -->
-        <TextBlock Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Text="{Binding ErrorMessage}"
-                   Foreground="{DynamicResource StatusRedBrush}" TextWrapping="Wrap"
-                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-        <!-- 按钮 -->
-        <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
-                    Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Confirm}}" Command="{Binding ConfirmCommand}" />
-            <Button Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Cancel}}" Command="{Binding CancelCommand}" />
-        </StackPanel>
-    </Grid>
+            <!-- 统一底栏：主操作在左、取消在右 -->
+            <Border Grid.Row="2" Classes="dialogFooter">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="dialogHint"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Dialog_ShortcutConfirmCancel}}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <Button Classes="primaryAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Confirm}}"
+                                Command="{Binding ConfirmCommand}" />
+                        <Button x:Name="CancelButton" Classes="ghostAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Cancel}}"
+                                Command="{Binding CancelCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
 </Window>

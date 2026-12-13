@@ -10,14 +10,21 @@ namespace DevicePoller.ViewModels.Dialogs;
 public sealed record ConnectionDialogResult(string Name, string Group, ModbusConnectionSettings Settings);
 
 /// <summary>
-/// 新建连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
+/// 新建/编辑连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
 /// 地址留空提交时自动使用默认值
 /// </summary>
 public sealed partial class ConnectionDialogViewModel : ViewModelBase
 {
     #region 字段与构造
+
     // 现有分组列表（下拉可选项，来自全部连接）
     private readonly IReadOnlyList<string> _existingGroups;
+
+    /// <summary>是否为编辑既有连接模式</summary>
+    public bool IsEditMode { get; }
+
+    /// <summary>弹窗标题（新建连接 / 编辑连接）</summary>
+    public string DialogTitle => LangStrings.Get(IsEditMode ? "Dialog_EditConnection" : "Main_AddConnection");
 
     /// <summary>确认后携带的结果（取消时为 null）</summary>
     public ConnectionDialogResult? Result { get; private set; }
@@ -30,13 +37,24 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
 
     /// <summary>新建连接：携带现有分组列表供下拉选择</summary>
     public ConnectionDialogViewModel(string defaultName, IReadOnlyList<string> existingGroups)
-        : this(defaultName, new ModbusConnectionSettings(), string.Empty, existingGroups)
+        : this(defaultName, new ModbusConnectionSettings(), string.Empty, existingGroups, isEditMode: false)
     {
     }
 
     /// <summary>编辑连接：预填既有参数与分组</summary>
     public ConnectionDialogViewModel(string defaultName, ModbusConnectionSettings settings, string group, IReadOnlyList<string> existingGroups)
+        : this(defaultName, settings, group, existingGroups, isEditMode: true)
     {
+    }
+
+    private ConnectionDialogViewModel(
+        string defaultName,
+        ModbusConnectionSettings settings,
+        string group,
+        IReadOnlyList<string> existingGroups,
+        bool isEditMode)
+    {
+        IsEditMode = isEditMode;
         Name = defaultName;
         Group = group ?? string.Empty;
         _existingGroups = existingGroups ?? [];
@@ -62,7 +80,7 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Group { get; set; } = string.Empty;
 
-    /// <summary>传输类型显示名（下拉，默认 Modbus Tcp）</summary>
+    /// <summary>传输类型显示名（分段切换，默认 Modbus Tcp）</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Transport))]
     [NotifyPropertyChangedFor(nameof(IsTcp))]
@@ -98,9 +116,26 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     public partial string TimeoutMilliseconds { get; set; } = "1000";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; set; } = string.Empty;
 
-    /// <summary>ComboBox 选项：传输类型显示名</summary>
+    /// <summary>名称输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasNameError { get; set; }
+
+    /// <summary>端口输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasPortError { get; set; }
+
+    /// <summary>波特率输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasBaudRateError { get; set; }
+
+    /// <summary>超时输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasTimeoutError { get; set; }
+
+    /// <summary>选项：传输类型显示名</summary>
     public static string[] TransportDisplayOptions { get; } = ModbusTransportDisplay.All;
 
     /// <summary>ComboBox 选项：校验位</summary>
@@ -128,6 +163,9 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;
 
+    /// <summary>是否存在校验错误提示</summary>
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
     #endregion
 
     #region 命令
@@ -135,17 +173,23 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [RelayCommand]
     private void Confirm()
     {
-        ErrorMessage = string.Empty;
+        ClearErrors();
 
         if (string.IsNullOrWhiteSpace(Name))
         {
+            HasNameError = true;
             ErrorMessage = LangStrings.Get("Dialog_NameRequired");
             return;
         }
 
-        if (!int.TryParse(Port, out var portValue) || !int.TryParse(BaudRate, out var baudValue)
-            || !int.TryParse(TimeoutMilliseconds, out var timeoutValue))
+        var portOk = int.TryParse(Port, out var portValue);
+        var baudOk = int.TryParse(BaudRate, out var baudValue);
+        var timeoutOk = int.TryParse(TimeoutMilliseconds, out var timeoutValue);
+        if (!portOk || !baudOk || !timeoutOk)
         {
+            HasPortError = !portOk;
+            HasBaudRateError = !baudOk;
+            HasTimeoutError = !timeoutOk;
             ErrorMessage = LangStrings.Get("Status_InvalidParams");
             return;
         }
@@ -171,6 +215,27 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel()
         => CancelRequested?.Invoke(this, EventArgs.Empty);
+
+    #endregion
+
+    #region 私有辅助
+
+    private void ClearErrors()
+    {
+        ErrorMessage = string.Empty;
+        HasNameError = false;
+        HasPortError = false;
+        HasBaudRateError = false;
+        HasTimeoutError = false;
+    }
+
+    partial void OnNameChanged(string value) => HasNameError = false;
+
+    partial void OnPortChanged(string value) => HasPortError = false;
+
+    partial void OnBaudRateChanged(string value) => HasBaudRateError = false;
+
+    partial void OnTimeoutMillisecondsChanged(string value) => HasTimeoutError = false;
 
     #endregion
 }

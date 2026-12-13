@@ -470,4 +470,18 @@
   <data name="Socket_LogExportFailed" xml:space="preserve"><value>Failed to export communication log</value></data>
   <data name="Socket_TextFileType" xml:space="preserve"><value>Text files</value></data>
   <data name="Socket_LogExportFileName" xml:space="preserve"><value>CommLog_{0}_{1}.txt</value></data>
+  <data name="Dialog_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Dialog_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Dialog_DeleteIrreversible" xml:space="preserve"><value>This action cannot be undone</value></data>
+  <data name="Dialog_ShortcutConfirmCancel" xml:space="preserve"><value>Enter OK · Esc Cancel</value></data>
+  <data name="Dialog_ShortcutEscClose" xml:space="preserve"><value>Esc Close</value></data>
+  <data name="Dialog_ShortcutEscCancel" xml:space="preserve"><value>Esc Cancel</value></data>
+  <data name="Dialog_EditConnection" xml:space="preserve"><value>Edit Connection</value></data>
+  <data name="Socket_DialogNameLabel" xml:space="preserve"><value>Session Name</value></data>
+  <data name="Socket_DialogNamePlaceholder" xml:space="preserve"><value>Auto-numbered if empty</value></data>
+  <data name="Socket_DialogHostLabel" xml:space="preserve"><value>Host</value></data>
+  <data name="Socket_DialogPortLabel" xml:space="preserve"><value>Port</value></data>
+  <data name="Socket_DialogLocalPortLabel" xml:space="preserve"><value>Local Port</value></data>
+  <data name="Socket_DialogRemoteHostLabel" xml:space="preserve"><value>Target Host</value></data>
+  <data name="Socket_DialogRemotePortLabel" xml:space="preserve"><value>Target Port</value></data>
 </root>

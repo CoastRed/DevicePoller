@@ -68,14 +68,20 @@ public sealed class SocketSessionDialogViewModelTests
     }
 
     [Fact]
-    public void Confirm_端口非数字时提示错误且不产生结果()
+    public void Confirm_端口非数字时提示错误并标红字段_切换类型后自动清除()
     {
         var viewModel = new SocketSessionDialogViewModel { Kind = SocketSessionKind.TcpClient, Port = "abc" };
 
         viewModel.ConfirmCommand.Execute(null);
 
         Assert.Null(viewModel.Result);
+        Assert.True(viewModel.HasError);
+        Assert.True(viewModel.HasPortError);
         Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
-    }
 
+        viewModel.Kind = SocketSessionKind.Udp;
+
+        Assert.False(viewModel.HasError);
+        Assert.False(viewModel.HasPortError);
+    }
 }

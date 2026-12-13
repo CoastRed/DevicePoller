@@ -7,13 +7,10 @@ using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Dialogs;
 
-/// <summary>对话框结果：会话名与已填充默认值的参数</summary>
+/// <summary>新建网络调试会话弹窗结果</summary>
 public sealed record SocketSessionDialogResult(string Name, SocketSessionSettings Settings);
 
-/// <summary>
-/// 新建网络调试会话对话框：类型默认 TCP 客户端、地址与端口均可留空
-/// 留空提交时自动使用默认值（客户端 127.0.0.1、服务端 0.0.0.0、端口 8080）
-/// </summary>
+/// <summary>新建网络调试会话对话框：按类型（TCP 服务端 / 客户端 / UDP）动态切换参数区，留空自动填默认值</summary>
 public sealed partial class SocketSessionDialogViewModel : ViewModelBase
 {
     #region 字段与构造
@@ -57,10 +54,22 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     [ObservableProperty]
     public partial string RemotePort { get; set; }
 
-
     /// <summary>校验错误信息</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; set; }
+
+    /// <summary>TCP 端口输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasPortError { get; set; }
+
+    /// <summary>UDP 本地端口输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasLocalPortError { get; set; }
+
+    /// <summary>UDP 目标端口输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasRemotePortError { get; set; }
 
     public SocketSessionDialogViewModel()
     {
@@ -78,7 +87,7 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
 
     #region 计算属性与选项
 
-    /// <summary>会话类型选项（下拉数据源）</summary>
+    /// <summary>会话类型选项（分段切换数据源）</summary>
     public static IReadOnlyList<SocketSessionKind> KindOptions { get; } =
         [SocketSessionKind.TcpServer, SocketSessionKind.TcpClient, SocketSessionKind.Udp];
 
@@ -88,6 +97,9 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     /// <summary>UDP 参数区显隐</summary>
     public bool IsUdp => Kind == SocketSessionKind.Udp;
 
+    /// <summary>是否存在校验错误提示</summary>
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
     #endregion
 
     #region 命令
@@ -96,7 +108,7 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     [RelayCommand]
     private void Confirm()
     {
-        ErrorMessage = string.Empty;
+        ClearErrors();
 
         var settings = Kind switch
         {
@@ -127,6 +139,7 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
         var port = ParseOrDefault(Port, 8080);
         if (port is null)
         {
+            HasPortError = true;
             ErrorMessage = LangStrings.Get("Socket_DialogInvalidNumber");
             return null;
         }
@@ -144,6 +157,8 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
         var remotePort = ParseOrDefault(RemotePort, 8080);
         if (localPort is null || remotePort is null)
         {
+            HasLocalPortError = localPort is null;
+            HasRemotePortError = remotePort is null;
             ErrorMessage = LangStrings.Get("Socket_DialogInvalidNumber");
             return null;
         }
@@ -161,6 +176,22 @@ public sealed partial class SocketSessionDialogViewModel : ViewModelBase
     /// <summary>解析可空整数（空白返回默认值，非法返回 null）</summary>
     private static int? ParseOrDefault(string text, int defaultValue)
         => string.IsNullOrWhiteSpace(text) ? defaultValue : int.TryParse(text.Trim(), out var value) ? value : null;
+
+    private void ClearErrors()
+    {
+        ErrorMessage = string.Empty;
+        HasPortError = false;
+        HasLocalPortError = false;
+        HasRemotePortError = false;
+    }
+
+    partial void OnKindChanged(SocketSessionKind value) => ClearErrors();
+
+    partial void OnPortChanged(string value) => HasPortError = false;
+
+    partial void OnLocalPortChanged(string value) => HasLocalPortError = false;
+
+    partial void OnRemotePortChanged(string value) => HasRemotePortError = false;
 
     #endregion
 }

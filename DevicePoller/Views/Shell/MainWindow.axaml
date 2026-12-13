@@ -11,5 +11,12 @@
         Width="1600" Height="800"
         MinWidth="1400" MinHeight="800"
         WindowStartupLocation="CenterScreen">
+    <Panel>
         <views:MainView />
+        <!-- 独立无边框弹窗弹出时的主窗口半透明蒙版 -->
+        <Border x:Name="DialogBackdrop"
+                Classes="modalOverlay"
+                IsVisible="False"
+                IsHitTestVisible="True" />
+    </Panel>
 </Window>

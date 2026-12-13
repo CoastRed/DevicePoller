@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using DevicePoller.ViewModels.Plc;
 
@@ -13,6 +14,7 @@ public partial class PlcSimulatorView : UserControl
     {
         InitializeComponent();
         SidebarToggle.IsCheckedChanged += (_, _) => UpdateSidebarState();
+        KeyDown += OnViewKeyDown;
         UpdateSidebarState();
     }
 
@@ -40,6 +42,32 @@ public partial class PlcSimulatorView : UserControl
             _sidebarCloseTimer?.Stop();
         };
         _sidebarCloseTimer.Start();
+    }
+
+    /// <summary>底栏关闭按钮收起一键写入脚本弹框</summary>
+    private void OnCloseWriteScriptDialogClick(object? sender, RoutedEventArgs e)
+        => WriteScriptDialogToggle.IsChecked = false;
+
+    /// <summary>按 Esc 收起已打开的页面内弹框</summary>
+    private void OnViewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (DataContext is PlcSimulatorViewModel { IsPointScriptDialogOpen: true, SelectedScriptPoint: { } editor })
+        {
+            e.Handled = true;
+            editor.CancelCommand.Execute(null);
+            return;
+        }
+
+        if (WriteScriptDialogToggle.IsChecked == true)
+        {
+            e.Handled = true;
+            WriteScriptDialogToggle.IsChecked = false;
+        }
     }
 
     /// <summary>分组卡片展开/收起点击层（直接指针事件，不依赖按钮模板）</summary>
