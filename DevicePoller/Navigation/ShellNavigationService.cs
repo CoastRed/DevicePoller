@@ -1,4 +1,3 @@
-using DevicePoller.ViewModels;
 
 namespace DevicePoller.Navigation;
 

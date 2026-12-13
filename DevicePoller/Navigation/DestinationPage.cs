@@ -1,5 +1,6 @@
 using Avalonia.Controls;
-using DevicePoller.ViewModels;
+using Avalonia.Media;
+using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.Navigation;
 
@@ -14,8 +15,10 @@ public sealed class DestinationPage : ContentPage
     /// <summary>压栈时透传的导航参数,供 INavigationAware.OnNavigatedTo 使用</summary>
     public object? Parameter { get; init; }
 
+    /// <summary>默认透明背景：覆盖 ContentPage 主题底色，让内容宿主层透明</summary>
     public DestinationPage(ViewModelBase viewModel)
     {
+        Background = Brushes.Transparent;
         DataContext = viewModel;
         Content = viewModel;
         NavigationPage.SetHasNavigationBar(this, false);

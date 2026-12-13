@@ -1,0 +1,230 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 全局弹框样式：独立无边框弹窗与页面内蒙版弹层共用 -->
+    <!-- 悬浮层宿主透明，圆角由内容绘制 -->
+    <Style Selector="PopupRoot">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- 全屏 / 页面级半透明模态蒙版 -->
+    <Style Selector="Border.modalOverlay">
+        <Setter Property="Background" Value="#730F172A" />
+        <Setter Property="ZIndex" Value="100" />
+    </Style>
+
+    <!-- 独立无边框透明弹窗窗口基线 -->
+    <Style Selector="Window.dialogWindow">
+        <Setter Property="WindowDecorations" Value="None" />
+        <Setter Property="TransparencyLevelHint" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CanResize" Value="False" />
+        <Setter Property="ShowInTaskbar" Value="False" />
+        <Setter Property="WindowStartupLocation" Value="CenterOwner" />
+        <Setter Property="SizeToContent" Value="Height" />
+    </Style>
+
+    <!-- 统一弹框卡片外壳（无原生外框，自绘圆角与投影） -->
+    <Style Selector="Border.modalDialog">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="BoxShadow" Value="0 16 44 0 #4D0F172A" />
+    </Style>
+
+    <!-- 顶部色带（普通操作：浅蓝渐变；危险操作加 .danger 类：浅红渐变） -->
+    <Style Selector="Border.dialogBand">
+        <Setter Property="Background" Value="{DynamicResource DialogBandBrush}" />
+        <Setter Property="Padding" Value="22,16" />
+        <Setter Property="CornerRadius" Value="15,15,0,0" />
+    </Style>
+    <Style Selector="Border.dialogBand.danger">
+        <Setter Property="Background" Value="{DynamicResource DialogDangerBandBrush}" />
+    </Style>
+
+    <!-- 色带左侧图标徽章 -->
+    <Style Selector="Border.dialogBadge">
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource DialogBadgeOnBandBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Path.dialogBadgeIcon">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="StrokeThickness" Value="1.85" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.dialogBand.danger Path.dialogBadgeIcon">
+        <Setter Property="Stroke" Value="{DynamicResource StatusRedBrush}" />
+    </Style>
+
+    <!-- 弹框标题、副标题与正文 -->
+    <Style Selector="TextBlock.dialogTitle">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.dialogSubtitle">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.dialogMessage">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="24" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.dialogLabel">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 弹框表单输入框与下拉框统一高度 -->
+    <Style Selector="TextBox.dialogInput">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.dialogInput.mono">
+        <Setter Property="FontFamily" Value="Consolas, monospace" />
+        <Setter Property="FontSize" Value="13.5" />
+    </Style>
+    <Style Selector="TextBox.dialogInput.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource StatusRedBrush}" />
+        <Setter Property="BorderThickness" Value="1.3" />
+    </Style>
+    <Style Selector="ComboBox.dialogInput">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- 分段切换控件（传输类型 / 会话类型） -->
+    <Style Selector="ListBox.dialogSegment">
+        <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.dialogSegment ListBoxItem">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ListBoxItem">
+                <Border x:Name="SegmentPill"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="9"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.dialogSegment ListBoxItem:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ListBox.dialogSegment ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="ListBox.dialogSegment ListBoxItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
+    <!-- 校验错误提示条 -->
+    <Style Selector="Border.dialogAlert">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,9" />
+    </Style>
+    <Style Selector="TextBlock.dialogAlertText">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource StatusRedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 统一底栏（1px 顶部分割线 + 左侧提示 + 右侧按钮组） -->
+    <Style Selector="Border.dialogFooter">
+        <Setter Property="BorderBrush" Value="{DynamicResource GridLineBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="22,14" />
+    </Style>
+    <Style Selector="TextBlock.dialogHint">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.dialogFooter Button.primaryAction">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="MinWidth" Value="92" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Border.dialogFooter Button.dangerAction">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="MinWidth" Value="92" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Border.dialogFooter Button.ghostAction">
+        <Setter Property="Height" Value="38" />
+        <Setter Property="MinWidth" Value="92" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+
+    <!-- 快捷指令删除气泡（Popup 内容在独立弹出层，必须用全局样式） -->
+    <Style Selector="Border.quickConfirmBubble">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="BoxShadow" Value="0 10 30 0 #330F172A" />
+    </Style>
+    <Style Selector="Border.quickConfirmBubble TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+</Styles>

@@ -1,4 +1,5 @@
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Socket;
 
 
 namespace DevicePoller.Core.Configuration;
@@ -118,4 +119,79 @@ public sealed class PollerProject
 
     /// <summary>主题配置</summary>
     public ThemeSettings Theme { get; set; } = new();
+
+    /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
+    public List<SocketSessionConfig> SocketSessions { get; set; } = [];
+}
+
+/// <summary>网络调试会话配置（含预设发送消息）</summary>
+public sealed class SocketSessionConfig
+{
+    /// <summary>会话显示名</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>所属分组名（空表示未分组）</summary>
+    public string Group { get; set; } = string.Empty;
+
+    /// <summary>会话参数</summary>
+    public SocketSessionSettings Settings { get; set; } = new();
+
+    /// <summary>预设发送消息列表</summary>
+    public List<SocketPresetMessageConfig> PresetMessages { get; set; } = [];
+}
+
+/// <summary>网络调试预设发送消息（脚本条目）</summary>
+public sealed class SocketPresetMessageConfig
+{
+    /// <summary>消息显示名</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>消息内容（按 UseHex 决定编码解析方式）</summary>
+    public string Content { get; set; } = string.Empty;
+
+    /// <summary>内容按十六进制解析</summary>
+    public bool UseHex { get; set; }
+
+    /// <summary>脚本类型（旧配置缺字段默认手动脚本）</summary>
+    public SocketScriptType ScriptType { get; set; } = SocketScriptType.Manual;
+
+    /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>定时发送间隔毫秒（定时脚本专用，最小 100）</summary>
+    public int IntervalMilliseconds { get; set; }
+
+    /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
+    public SocketMatchType MatchType { get; set; } = SocketMatchType.Prefix;
+
+    /// <summary>自动回复匹配内容（自动回复脚本专用，空为未配置）</summary>
+
+    public string MatchPattern { get; set; } = string.Empty;
+
+
+
+    /// <summary>自动回复分组匹配规则（十六进制脚本专用，如 "1=01, 3=03"，空为未配置）</summary>
+
+    public string GroupMatchRules { get; set; } = string.Empty;
+
+
+
+    /// <summary>是否启用自动回复数据长度匹配（十六进制脚本专用）</summary>
+
+    public bool MatchLengthEnabled { get; set; }
+
+
+
+    /// <summary>自动回复数据长度匹配值（字节数精确相等）</summary>
+
+    public int MatchLength { get; set; }
+
+    /// <summary>发送附加校验模式（脚本级）</summary>
+    public SendChecksumMode ChecksumMode { get; set; }
+
+    /// <summary>发送附加结束符模式（脚本级）</summary>
+    public SendTerminatorMode TerminatorMode { get; set; }
+
+    /// <summary>发送自定义尾串（脚本级，按模式解析且不参与校验）</summary>
+    public string CustomSuffix { get; set; } = string.Empty;
 }

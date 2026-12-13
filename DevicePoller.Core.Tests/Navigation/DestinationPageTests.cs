@@ -1,8 +1,8 @@
 using Avalonia.Animation;
 using Avalonia.Controls;
 using DevicePoller.Navigation;
-using DevicePoller.ViewModels;
 using Xunit;
+using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.Core.Tests.Navigation;
 

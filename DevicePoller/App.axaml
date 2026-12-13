@@ -21,8 +21,10 @@
     <Application.Styles>
         <semi:SemiTheme />
         <StyleInclude Source="avares://Semi.Avalonia.DataGrid/Index.axaml" />
-        <StyleInclude Source="avares://DevicePoller/Themes/ModalStyles.axaml" />
-        <StyleInclude Source="avares://DevicePoller/Themes/ScriptEditorStyles.axaml" />
-        <StyleInclude Source="avares://DevicePoller/Themes/CommonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/ModalStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/ScriptEditorStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/CommonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller/Styles/WindowChromeStyles.axaml" />
     </Application.Styles>
 </Application>

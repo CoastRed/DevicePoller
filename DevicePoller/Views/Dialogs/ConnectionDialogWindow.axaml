@@ -1,0 +1,167 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DevicePoller.ViewModels.Dialogs"
+        xmlns:conv="using:DevicePoller.Converters"
+        xmlns:loc="using:DevicePoller.Localization"
+        xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="528" d:DesignHeight="500"
+        x:Class="DevicePoller.Views.Dialogs.ConnectionDialogWindow"
+        x:DataType="vm:ConnectionDialogViewModel"
+        Classes="dialogWindow"
+        Title="{Binding DialogTitle}"
+        Width="528">
+    <Border Margin="24" Classes="modalDialog">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- 顶部色带（可按住拖动，无右上角关闭按钮） -->
+            <Border Grid.Row="0" Classes="dialogBand"
+                    PointerPressed="OnTitleBandPointerPressed">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Grid.Column="0" Classes="dialogBadge">
+                        <Path Classes="dialogBadgeIcon"
+                              Data="M12,22 V17 M9,8 V2 M15,8 V2 M18,8 V13 A4,4 0 0 1 14,17 H10 A4,4 0 0 1 6,13 V8 Z" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="dialogTitle" Text="{Binding DialogTitle}" />
+                </Grid>
+            </Border>
+
+            <!-- 表单内容：按协议分组显隐，避免隐藏行产生多余 RowSpacing 空白 -->
+            <StackPanel Grid.Row="1" Spacing="10" Margin="22,20,22,20">
+                <!-- 传输类型（分段切换） -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" />
+                    <ListBox Grid.Column="1" Classes="dialogSegment"
+                             ItemsSource="{x:Static vm:ConnectionDialogViewModel.TransportDisplayOptions}"
+                             SelectedItem="{Binding TransportDisplay, Mode=TwoWay}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" ColumnSpacing="4" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+                </Grid>
+
+                <!-- 名称 -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Conn_Name}}" />
+                    <TextBox Grid.Column="1" x:Name="NameInput"
+                             Classes="dialogInput" Classes.invalid="{Binding HasNameError}"
+                             Text="{Binding Name}" />
+                </Grid>
+
+                <!-- 分组：可手输新分组，也可下拉选择现有分组；留空表示未分组 -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Conn_Group}}" />
+                    <ComboBox Grid.Column="1" Classes="dialogInput" IsEditable="True"
+                              Text="{Binding Group}"
+                              ItemsSource="{Binding GroupOptions}"
+                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Group_Ungrouped}}" />
+                </Grid>
+
+                <!-- TCP 参数区 -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsTcp}">
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Text="{Binding Host}" PlaceholderText="127.0.0.1" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_Port}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Classes.invalid="{Binding HasPortError}"
+                                 Text="{Binding Port}" PlaceholderText="502" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- RTU 参数区 -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsRtu}">
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_SerialPort}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Text="{Binding PortName}" PlaceholderText="COM1" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_BaudRate}}" />
+                        <TextBox Grid.Column="1" Classes="dialogInput mono"
+                                 Classes.invalid="{Binding HasBaudRateError}"
+                                 Text="{Binding BaudRate}" PlaceholderText="9600" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_Parity}}" />
+                        <ComboBox Grid.Column="1" Classes="dialogInput"
+                                  ItemsSource="{x:Static vm:ConnectionDialogViewModel.ParityOptions}"
+                                  SelectedItem="{Binding Parity}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                        <TextBlock Grid.Column="0" Classes="dialogLabel"
+                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_StopBits}}" />
+                        <ComboBox Grid.Column="1" Classes="dialogInput"
+                                  ItemsSource="{x:Static vm:ConnectionDialogViewModel.StopBitsOptions}"
+                                  SelectedItem="{Binding StopBits}" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- 超时 -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" />
+                    <TextBox Grid.Column="1" Classes="dialogInput mono"
+                             Classes.invalid="{Binding HasTimeoutError}"
+                             Text="{Binding TimeoutMilliseconds}" PlaceholderText="1000" />
+                </Grid>
+
+                <!-- 数据排列 -->
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dialogLabel"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" />
+                    <ComboBox Grid.Column="1" Classes="dialogInput"
+                              ItemsSource="{x:Static vm:ConnectionDialogViewModel.WordOrderOptions}"
+                              SelectedItem="{Binding WordOrder}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static conv:WordOrderDisplayConverter.Instance}, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+
+                <!-- 错误提示条 -->
+                <Border Classes="dialogAlert" Margin="0,4,0,0" IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform"
+                              Stroke="{DynamicResource StatusRedBrush}" StrokeThickness="1.8"
+                              StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"
+                              VerticalAlignment="Center"
+                              Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M12,8 V12 M12,16 H12.01" />
+                        <TextBlock Grid.Column="1" Classes="dialogAlertText" Text="{Binding ErrorMessage}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- 统一底栏：主操作在左、取消在右 -->
+            <Border Grid.Row="2" Classes="dialogFooter">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="dialogHint"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Dialog_ShortcutConfirmCancel}}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <Button Classes="primaryAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Confirm}}"
+                                Command="{Binding ConfirmCommand}" />
+                        <Button x:Name="CancelButton" Classes="ghostAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Cancel}}"
+                                Command="{Binding CancelCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

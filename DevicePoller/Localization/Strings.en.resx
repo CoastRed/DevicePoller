@@ -322,4 +322,166 @@
   <data name="Mon_PointMissing" xml:space="preserve"><value>Point missing</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>Unnamed</value></data>
   <data name="Mon_SlaveUnit" xml:space="preserve"><value>Unit {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="Main_SocketGroup" xml:space="preserve"><value>Network</value></data>
+  <data name="Main_TabSocket" xml:space="preserve"><value>Network Debug</value></data>
+  <data name="Socket_Description" xml:space="preserve"><value>TCP/UDP debugging with data tracing</value></data>
+  <data name="Socket_Sessions" xml:space="preserve"><value>Sessions</value></data>
+  <data name="Socket_AddSession" xml:space="preserve"><value>New Session</value></data>
+  <data name="Socket_RemoveSession" xml:space="preserve"><value>Delete</value></data>
+  <data name="Socket_DefaultSessionName" xml:space="preserve"><value>Session {0}</value></data>
+  <data name="Socket_SessionCount" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="Socket_Kind" xml:space="preserve"><value>Type</value></data>
+  <data name="Socket_KindTcpServer" xml:space="preserve"><value>TCP Server</value></data>
+  <data name="Socket_KindTcpClient" xml:space="preserve"><value>TCP Client</value></data>
+  <data name="Socket_KindUdp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Socket_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="Socket_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Socket_LocalPort" xml:space="preserve"><value>Local Port</value></data>
+  <data name="Socket_RemoteHost" xml:space="preserve"><value>Target Host</value></data>
+  <data name="Socket_RemotePort" xml:space="preserve"><value>Target Port</value></data>
+  <data name="Socket_UseHex" xml:space="preserve"><value>HEX Mode</value></data>
+  <data name="Socket_InputPlaceholder" xml:space="preserve"><value>Enter content to send…</value></data>
+  <data name="Socket_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Socket_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Socket_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Socket_SendScript" xml:space="preserve"><value>Send</value></data>
+  <data name="Socket_ClearAfterSend" xml:space="preserve"><value>Clear After Send</value></data>
+  <data name="Socket_CustomSuffixPlaceholder" xml:space="preserve"><value>Custom suffix</value></data>
+  <data name="Socket_LogCustomSuffixInvalid" xml:space="preserve"><value>Invalid custom suffix</value></data>
+  <data name="SendChecksum_None" xml:space="preserve"><value>None</value></data>
+  <data name="SendChecksum_Crc16Modbus" xml:space="preserve"><value>CRC16 Modbus</value></data>
+  <data name="SendChecksum_Crc16Ccitt" xml:space="preserve"><value>CRC16 CCITT</value></data>
+  <data name="SendChecksum_Crc16X25" xml:space="preserve"><value>CRC16 X25</value></data>
+  <data name="SendChecksum_Sum8" xml:space="preserve"><value>SUM8</value></data>
+  <data name="SendChecksum_XorBcc" xml:space="preserve"><value>XOR</value></data>
+  <data name="SendChecksum_Lrc" xml:space="preserve"><value>LRC</value></data>
+  <data name="SendTerminator_None" xml:space="preserve"><value>None</value></data>
+  <data name="SendTerminator_Cr" xml:space="preserve"><value>\r</value></data>
+  <data name="SendTerminator_Lf" xml:space="preserve"><value>\n</value></data>
+  <data name="SendTerminator_Crlf" xml:space="preserve"><value>\r\n</value></data>
+  <data name="Socket_PanelScripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Socket_AddScript" xml:space="preserve"><value>Add script</value></data>
+  <data name="Socket_EditScript" xml:space="preserve"><value>Edit</value></data>
+  <data name="Socket_DeleteScript" xml:space="preserve"><value>Delete</value></data>
+  <data name="Socket_DeleteScriptConfirm" xml:space="preserve"><value>Delete script "{0}"?</value></data>
+  <data name="Socket_DirAutoReply" xml:space="preserve"><value>AUTO</value></data>
+  <data name="Socket_DirAutoSend" xml:space="preserve"><value>AUTO</value></data>
+  <data name="Script_DialogTitle" xml:space="preserve"><value>Script Editor</value></data>
+  <data name="Script_TabQuick" xml:space="preserve"><value>Quick commands</value></data>
+  <data name="Script_TabManage" xml:space="preserve"><value>Script manager</value></data>
+  <data name="Script_QuickEmpty" xml:space="preserve"><value>No quick commands yet. Create manual scripts in the script manager.</value></data>
+  <data name="Script_ListEmpty" xml:space="preserve"><value>No scripts yet. Use the button above to create one.</value></data>
+  <data name="Script_AddQuick" xml:space="preserve"><value>Add quick command</value></data>
+  <data name="Script_FieldMode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Script_ErrorName" xml:space="preserve"><value>Please enter a command name</value></data>
+  <data name="Script_DeleteQuickConfirm" xml:space="preserve"><value>Delete this quick command?</value></data>
+  <data name="Script_TypeManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Script_TypeTimed" xml:space="preserve"><value>Timed</value></data>
+  <data name="Script_TypeAutoReply" xml:space="preserve"><value>Auto reply</value></data>
+  <data name="Script_MatchPrefix" xml:space="preserve"><value>Prefix</value></data>
+  <data name="Script_MatchFull" xml:space="preserve"><value>Full</value></data>
+  <data name="Script_MatchContains" xml:space="preserve"><value>Contains</value></data>
+  <data name="Script_FieldType" xml:space="preserve"><value>Type</value></data>
+  <data name="Script_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Script_FieldEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Script_FieldContent" xml:space="preserve"><value>Content</value></data>
+  <data name="Script_FieldInterval" xml:space="preserve"><value>Interval (ms)</value></data>
+  <data name="Script_FieldMatchType" xml:space="preserve"><value>Match rule</value></data>
+  <data name="Script_FieldMatchPattern" xml:space="preserve"><value>Match pattern</value></data>
+  <data name="Script_ErrorInterval" xml:space="preserve"><value>Interval must be a number >= 100</value></data>
+  <data name="Script_ErrorPattern" xml:space="preserve"><value>Match pattern is required</value></data>
+  <data name="Script_ErrorContent" xml:space="preserve"><value>Content is required</value></data>
+  <data name="Socket_ClearLog" xml:space="preserve"><value>Clear</value></data>
+  <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
+  <data name="Socket_StatusStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Socket_LogConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Socket_LogDisconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Socket_ServerStop" xml:space="preserve"><value>Close</value></data>
+  <data name="Socket_LogServerStarted" xml:space="preserve"><value>Listening started</value></data>
+  <data name="Socket_LogServerStopped" xml:space="preserve"><value>Listening closed</value></data>
+  <data name="Socket_LogClientConnected" xml:space="preserve"><value>Client {0} connected</value></data>
+  <data name="Socket_LogClientDisconnected" xml:space="preserve"><value>Client {0} disconnected</value></data>
+  <data name="Socket_CopyEntry" xml:space="preserve"><value>Copy entry</value></data>
+  <data name="Socket_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Socket_LogHexInvalid" xml:space="preserve"><value>Invalid HEX format</value></data>
+  <data name="Socket_LogNotStarted" xml:space="preserve"><value>Session not started</value></data>
+  <data name="Socket_Clients" xml:space="preserve"><value>Target Client</value></data>
+  <data name="Socket_AllClients" xml:space="preserve"><value>All Clients</value></data>
+  <data name="Socket_UdpTarget" xml:space="preserve"><value>Send Target</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>Communication Log</value></data>
+  <data name="Socket_DialogName" xml:space="preserve"><value>Session Name (optional)</value></data>
+  <data name="Socket_DialogHost" xml:space="preserve"><value>Host (optional)</value></data>
+  <data name="Socket_DialogPort" xml:space="preserve"><value>Port (optional)</value></data>
+  <data name="Socket_DialogLocalPort" xml:space="preserve"><value>Local Port (optional)</value></data>
+  <data name="Socket_DialogRemoteHost" xml:space="preserve"><value>Target Host (optional)</value></data>
+  <data name="Socket_DialogRemotePort" xml:space="preserve"><value>Target Port (optional)</value></data>
+  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>Port must be a number</value></data>
+  <data name="Socket_ParametersLocked" xml:space="preserve"><value>Connection parameters are locked after creation</value></data>
+  <data name="Socket_StatusListening" xml:space="preserve"><value>Listening</value></data>
+  <data name="Socket_StatusConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Socket_StatusBound" xml:space="preserve"><value>Bound</value></data>
+  <data name="Socket_LogConnectFailed" xml:space="preserve"><value>Connect failed</value></data>
+  <data name="Socket_TagIncoming" xml:space="preserve"><value>RX</value></data>
+  <data name="Socket_TagOutgoing" xml:space="preserve"><value>TX</value></data>
+  <data name="Socket_TagHex" xml:space="preserve"><value>HEX</value></data>
+  <data name="Socket_TagText" xml:space="preserve"><value>TXT</value></data>
+  <data name="Socket_EmptyTitle" xml:space="preserve"><value>No Session Selected</value></data>
+  <data name="Socket_EmptyHint" xml:space="preserve"><value>Create or select a session to start debugging</value></data>
+  <data name="Script_FieldGroupRules" xml:space="preserve"><value>Group Rules</value></data>
+  <data name="Script_FieldMatchLength" xml:space="preserve"><value>Length Match</value></data>
+  <data name="Script_ErrorMatchRules" xml:space="preserve"><value>Configure at least one match rule</value></data>
+  <data name="Script_ErrorGroupRules" xml:space="preserve"><value>Invalid group match rules (e.g. 1=01, 3=03)</value></data>
+  <data name="Script_ErrorMatchLength" xml:space="preserve"><value>Match length must be a positive integer</value></data>
+  <data name="Socket_LogReplyTemplateInvalid" xml:space="preserve"><value>Reply template render failed, reply skipped</value></data>
+  <data name="Script_FieldByteRules" xml:space="preserve"><value>Byte Rules</value></data>
+  <data name="Script_ByteRulesHint" xml:space="preserve"><value>Group = byte position in received data (group 1 = first byte)</value></data>
+  <data name="Script_AddByteRule" xml:space="preserve"><value>+ Add byte rule</value></data>
+  <data name="Script_GroupFormat" xml:space="preserve"><value>Group {0}</value></data>
+  <data name="Script_GroupPrefix" xml:space="preserve"><value>Group </value></data>
+  <data name="Script_GroupSuffix" xml:space="preserve"><value></value></data>
+  <data name="Script_SegmentReference" xml:space="preserve"><value>From received</value></data>
+  <data name="Script_SegmentLiteral" xml:space="preserve"><value>Fixed bytes</value></data>
+  <data name="Script_AddReferenceSegment" xml:space="preserve"><value>+ Add received byte</value></data>
+  <data name="Script_AddLiteralSegment" xml:space="preserve"><value>+ Add fixed bytes</value></data>
+  <data name="Script_TrialTitle" xml:space="preserve"><value>Trial Preview</value></data>
+  <data name="Script_TrialHint" xml:space="preserve"><value>Paste sample data to preview matching and reply</value></data>
+  <data name="Script_SampleData" xml:space="preserve"><value>Sample data</value></data>
+  <data name="Script_MatchSuccess" xml:space="preserve"><value>Matched</value></data>
+  <data name="Script_MatchFailed" xml:space="preserve"><value>Not matched</value></data>
+  <data name="Script_SampleHint" xml:space="preserve"><value>Enter sample data to preview match and reply</value></data>
+  <data name="Script_SampleInvalid" xml:space="preserve"><value>Sample data is not valid hex</value></data>
+  <data name="Script_ContentMatchLine" xml:space="preserve"><value>Content match</value></data>
+  <data name="Script_LengthMatchLine" xml:space="preserve"><value>Length = {0} bytes</value></data>
+  <data name="Script_ConditionIncomplete" xml:space="preserve"><value>Group {0} rule incomplete</value></data>
+  <data name="Script_ReplyPreviewTitle" xml:space="preserve"><value>Reply Preview</value></data>
+  <data name="Script_ReplyPreviewHint" xml:space="preserve"><value>Add segments to preview the reply</value></data>
+  <data name="Script_SegmentIncomplete" xml:space="preserve"><value>Segments incomplete, cannot build reply</value></data>
+  <data name="Script_SegmentOutOfRange" xml:space="preserve"><value>Referenced group is out of sample range</value></data>
+  <data name="Script_SegmentExampleFormat" xml:space="preserve"><value>e.g. {0}</value></data>
+  <data name="Script_ReplySuffixNote" xml:space="preserve"><value>Checksum and terminator are appended when sending</value></data>
+  <data name="Script_ErrorByteRule" xml:space="preserve"><value>Byte rule incomplete (index must be a positive integer, value two hex digits)</value></data>
+  <data name="Script_ErrorSegment" xml:space="preserve"><value>Reply segments incomplete (check reference index and fixed bytes)</value></data>
+  <data name="Script_SendExtras" xml:space="preserve"><value>Send extras</value></data>
+  <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>Includes extras: checksum {0} · terminator {1}</value></data>
+  <data name="Script_DragSortHint" xml:space="preserve"><value>Hold the ≡ handle and drag to reorder</value></data>
+  <data name="Socket_LogExport" xml:space="preserve"><value>Export</value></data>
+  <data name="Socket_LogExportEmpty" xml:space="preserve"><value>No communication content to export</value></data>
+  <data name="Socket_LogExported" xml:space="preserve"><value>Communication log exported</value></data>
+  <data name="Socket_LogExportFailed" xml:space="preserve"><value>Failed to export communication log</value></data>
+  <data name="Socket_TextFileType" xml:space="preserve"><value>Text files</value></data>
+  <data name="Socket_LogExportFileName" xml:space="preserve"><value>CommLog_{0}_{1}.txt</value></data>
+  <data name="Dialog_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Dialog_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Dialog_DeleteIrreversible" xml:space="preserve"><value>This action cannot be undone</value></data>
+  <data name="Dialog_ShortcutConfirmCancel" xml:space="preserve"><value>Enter OK · Esc Cancel</value></data>
+  <data name="Dialog_ShortcutEscClose" xml:space="preserve"><value>Esc Close</value></data>
+  <data name="Dialog_ShortcutEscCancel" xml:space="preserve"><value>Esc Cancel</value></data>
+  <data name="Dialog_EditConnection" xml:space="preserve"><value>Edit Connection</value></data>
+  <data name="Socket_DialogNameLabel" xml:space="preserve"><value>Session Name</value></data>
+  <data name="Socket_DialogNamePlaceholder" xml:space="preserve"><value>Auto-numbered if empty</value></data>
+  <data name="Socket_DialogHostLabel" xml:space="preserve"><value>Host</value></data>
+  <data name="Socket_DialogPortLabel" xml:space="preserve"><value>Port</value></data>
+  <data name="Socket_DialogLocalPortLabel" xml:space="preserve"><value>Local Port</value></data>
+  <data name="Socket_DialogRemoteHostLabel" xml:space="preserve"><value>Target Host</value></data>
+  <data name="Socket_DialogRemotePortLabel" xml:space="preserve"><value>Target Port</value></data>
 </root>

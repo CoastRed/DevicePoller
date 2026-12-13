@@ -1,5 +1,6 @@
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Socket;
 using Xunit;
 
 namespace DevicePoller.Core.Tests.Configuration;
@@ -307,5 +308,241 @@ public sealed class PollerProjectStoreTests : IDisposable
         var loaded = PollerProjectStore.Load(_path);
 
         Assert.Empty(loaded.Simulator.Servers);
+    }
+
+    [Fact]
+    public void Save与Load_往返保留网络调试会话配置()
+    {
+        var project = new PollerProject
+        {
+            SocketSessions =
+            [
+                new SocketSessionConfig
+                {
+                    Name = "设备A",
+                    Group = "测试组",
+                    Settings = new SocketSessionSettings
+                    {
+                        Kind = SocketSessionKind.TcpServer,
+                        Host = "0.0.0.0",
+                        Port = 9000,
+                        UseHex = true,
+                        ChecksumMode = SendChecksumMode.Crc16Modbus,
+                        TerminatorMode = SendTerminatorMode.Crlf,
+                        CustomSuffix = "AA 55",
+                    },
+                    PresetMessages = [new SocketPresetMessageConfig
+                    {
+                        Name = "心跳",
+                        Content = "01 02",
+                        UseHex = true,
+                        ScriptType = SocketScriptType.Timed,
+                        Enabled = true,
+                        IntervalMilliseconds = 1000,
+                    }],
+                },
+                new SocketSessionConfig
+                {
+                    Name = "设备B",
+                    Settings = new SocketSessionSettings
+                    {
+                        Kind = SocketSessionKind.Udp,
+                        LocalHost = "127.0.0.1",
+                        LocalPort = 9001,
+                        RemoteHost = "192.168.1.10",
+                        RemotePort = 9002,
+                    },
+                },
+            ],
+        };
+
+        PollerProjectStore.Save(project, _path);
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Equal(2, loaded.SocketSessions.Count);
+        var first = loaded.SocketSessions[0];
+        Assert.Equal("设备A", first.Name);
+        Assert.Equal("测试组", first.Group);
+        Assert.Equal(SocketSessionKind.TcpServer, first.Settings.Kind);
+        Assert.Equal("0.0.0.0", first.Settings.Host);
+        Assert.Equal(9000, first.Settings.Port);
+        Assert.True(first.Settings.UseHex);
+        Assert.Equal(SendChecksumMode.Crc16Modbus, first.Settings.ChecksumMode);
+        Assert.Equal(SendTerminatorMode.Crlf, first.Settings.TerminatorMode);
+        Assert.Equal("AA 55", first.Settings.CustomSuffix);
+        var message = Assert.Single(first.PresetMessages);
+        Assert.Equal("心跳", message.Name);
+        Assert.Equal("01 02", message.Content);
+        Assert.True(message.UseHex);
+        Assert.Equal(SocketScriptType.Timed, message.ScriptType);
+        Assert.True(message.Enabled);
+        Assert.Equal(1000, message.IntervalMilliseconds);
+
+        var second = loaded.SocketSessions[1];
+        Assert.Equal(SocketSessionKind.Udp, second.Settings.Kind);
+        Assert.Equal(9002, second.Settings.RemotePort);
+
+        // 枚举序列化为字符串，便于手工编辑
+        var json = File.ReadAllText(_path);
+        Assert.Contains("TcpServer", json);
+        Assert.Contains("Udp", json);
+    }
+
+    [Fact]
+    public void Load_旧版工程缺网络调试区段时回退为空会话列表()
+    {
+        const string legacyJson = """
+            {
+              "SchemaVersion": 5,
+              "Connections": [],
+              "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false }
+            }
+            """;
+        File.WriteAllText(_path, legacyJson);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+        Assert.Empty(loaded.SocketSessions);
+    }
+
+
+    [Fact]
+
+    public void Save与Load_往返保留自动回复匹配增强字段()
+
+    {
+
+        var project = new PollerProject
+
+        {
+
+            SocketSessions =
+
+            [
+
+                new SocketSessionConfig
+
+                {
+
+                    Name = "设备A",
+
+                    PresetMessages = [new SocketPresetMessageConfig
+
+                    {
+
+                        Name = "应答",
+
+                        Content = "{1} {2} 05 06",
+
+                        UseHex = true,
+
+                        ScriptType = SocketScriptType.AutoReply,
+
+                        Enabled = true,
+
+                        MatchType = SocketMatchType.Prefix,
+
+                        MatchPattern = "01",
+
+                        GroupMatchRules = "1=01, 3=03",
+
+                        MatchLengthEnabled = true,
+
+                        MatchLength = 4,
+
+                    }],
+
+                },
+
+            ],
+
+        };
+
+
+
+        PollerProjectStore.Save(project, _path);
+
+        var loaded = PollerProjectStore.Load(_path);
+
+
+
+        var message = Assert.Single(loaded.SocketSessions[0].PresetMessages);
+
+        Assert.Equal(SocketScriptType.AutoReply, message.ScriptType);
+
+        Assert.Equal("1=01, 3=03", message.GroupMatchRules);
+
+        Assert.True(message.MatchLengthEnabled);
+
+        Assert.Equal(4, message.MatchLength);
+
+    }
+
+
+
+    [Fact]
+
+    public void Load_旧版脚本缺匹配增强字段时使用默认值()
+
+    {
+
+        const string legacyJson = """
+
+            {
+
+              "SchemaVersion": 5,
+
+              "Connections": [],
+
+              "Log": { "MinimumLevel": "Information", "HexValuesEnabled": false },
+
+              "SocketSessions": [
+
+                {
+
+                  "Name": "设备A",
+
+                  "PresetMessages": [
+
+                    {
+
+                      "Name": "应答",
+
+                      "Content": "01",
+
+                      "UseHex": true,
+
+                      "ScriptType": "AutoReply",
+
+                      "Enabled": true
+
+                    }
+
+                  ]
+
+                }
+
+              ]
+
+            }
+
+            """;
+
+        File.WriteAllText(_path, legacyJson);
+
+
+
+        var loaded = PollerProjectStore.Load(_path);
+
+
+
+        var message = Assert.Single(loaded.SocketSessions[0].PresetMessages);
+
+        Assert.Equal(string.Empty, message.GroupMatchRules);
+
+        Assert.False(message.MatchLengthEnabled);
+
+        Assert.Equal(0, message.MatchLength);
+
     }
 }

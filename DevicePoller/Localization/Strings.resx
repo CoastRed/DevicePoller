@@ -322,4 +322,166 @@
   <data name="Mon_PointMissing" xml:space="preserve"><value>点位不存在</value></data>
   <data name="Mon_PointUnnamed" xml:space="preserve"><value>未命名</value></data>
   <data name="Mon_SlaveUnit" xml:space="preserve"><value>从站 {0}</value></data>  <data name="Config_Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="Main_SocketGroup" xml:space="preserve"><value>网络调试</value></data>
+  <data name="Main_TabSocket" xml:space="preserve"><value>网络调试</value></data>
+  <data name="Socket_Description" xml:space="preserve"><value>TCP/UDP 连接调试与数据收发</value></data>
+  <data name="Socket_Sessions" xml:space="preserve"><value>会话</value></data>
+  <data name="Socket_AddSession" xml:space="preserve"><value>新建会话</value></data>
+  <data name="Socket_RemoveSession" xml:space="preserve"><value>删除</value></data>
+  <data name="Socket_DefaultSessionName" xml:space="preserve"><value>会话 {0}</value></data>
+  <data name="Socket_SessionCount" xml:space="preserve"><value>{0} 个会话</value></data>
+  <data name="Socket_Kind" xml:space="preserve"><value>类型</value></data>
+  <data name="Socket_KindTcpServer" xml:space="preserve"><value>TCP 服务端</value></data>
+  <data name="Socket_KindTcpClient" xml:space="preserve"><value>TCP 客户端</value></data>
+  <data name="Socket_KindUdp" xml:space="preserve"><value>UDP</value></data>
+  <data name="Socket_Host" xml:space="preserve"><value>主机地址</value></data>
+  <data name="Socket_Port" xml:space="preserve"><value>端口</value></data>
+  <data name="Socket_LocalPort" xml:space="preserve"><value>本地端口</value></data>
+  <data name="Socket_RemoteHost" xml:space="preserve"><value>目标地址</value></data>
+  <data name="Socket_RemotePort" xml:space="preserve"><value>目标端口</value></data>
+  <data name="Socket_UseHex" xml:space="preserve"><value>十六进制模式</value></data>
+  <data name="Socket_InputPlaceholder" xml:space="preserve"><value>输入发送内容…</value></data>
+  <data name="Socket_Start" xml:space="preserve"><value>启动</value></data>
+  <data name="Socket_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Socket_Send" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_SendScript" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_ClearAfterSend" xml:space="preserve"><value>发送后清除输入</value></data>
+  <data name="Socket_CustomSuffixPlaceholder" xml:space="preserve"><value>自定义尾串</value></data>
+  <data name="Socket_LogCustomSuffixInvalid" xml:space="preserve"><value>自定义尾串格式错误</value></data>
+  <data name="SendChecksum_None" xml:space="preserve"><value>无校验</value></data>
+  <data name="SendChecksum_Crc16Modbus" xml:space="preserve"><value>CRC16 Modbus</value></data>
+  <data name="SendChecksum_Crc16Ccitt" xml:space="preserve"><value>CRC16 CCITT</value></data>
+  <data name="SendChecksum_Crc16X25" xml:space="preserve"><value>CRC16 X25</value></data>
+  <data name="SendChecksum_Sum8" xml:space="preserve"><value>累加和</value></data>
+  <data name="SendChecksum_XorBcc" xml:space="preserve"><value>异或校验</value></data>
+  <data name="SendChecksum_Lrc" xml:space="preserve"><value>LRC</value></data>
+  <data name="SendTerminator_None" xml:space="preserve"><value>无结束符</value></data>
+  <data name="SendTerminator_Cr" xml:space="preserve"><value>\r</value></data>
+  <data name="SendTerminator_Lf" xml:space="preserve"><value>\n</value></data>
+  <data name="SendTerminator_Crlf" xml:space="preserve"><value>\r\n</value></data>
+  <data name="Socket_PanelScripts" xml:space="preserve"><value>脚本</value></data>
+  <data name="Socket_AddScript" xml:space="preserve"><value>新增脚本</value></data>
+  <data name="Socket_EditScript" xml:space="preserve"><value>编辑</value></data>
+  <data name="Socket_DeleteScript" xml:space="preserve"><value>删除</value></data>
+  <data name="Socket_DeleteScriptConfirm" xml:space="preserve"><value>确认删除脚本「{0}」？</value></data>
+  <data name="Socket_DirAutoReply" xml:space="preserve"><value>自动回复</value></data>
+  <data name="Socket_DirAutoSend" xml:space="preserve"><value>自动发送</value></data>
+  <data name="Script_DialogTitle" xml:space="preserve"><value>编辑脚本</value></data>
+  <data name="Script_TabQuick" xml:space="preserve"><value>快捷指令</value></data>
+  <data name="Script_TabManage" xml:space="preserve"><value>脚本管理</value></data>
+  <data name="Script_QuickEmpty" xml:space="preserve"><value>暂无快捷指令，可在脚本管理中新建手动脚本</value></data>
+  <data name="Script_ListEmpty" xml:space="preserve"><value>暂无脚本，点击上方按钮新建</value></data>
+  <data name="Script_AddQuick" xml:space="preserve"><value>添加快捷指令</value></data>
+  <data name="Script_FieldMode" xml:space="preserve"><value>模式</value></data>
+  <data name="Script_ErrorName" xml:space="preserve"><value>请输入指令名称</value></data>
+  <data name="Script_DeleteQuickConfirm" xml:space="preserve"><value>确认删除该快捷指令？</value></data>
+  <data name="Script_TypeManual" xml:space="preserve"><value>手动</value></data>
+  <data name="Script_TypeTimed" xml:space="preserve"><value>定时</value></data>
+  <data name="Script_TypeAutoReply" xml:space="preserve"><value>自动回复</value></data>
+  <data name="Script_MatchPrefix" xml:space="preserve"><value>前缀匹配</value></data>
+  <data name="Script_MatchFull" xml:space="preserve"><value>完整匹配</value></data>
+  <data name="Script_MatchContains" xml:space="preserve"><value>包含匹配</value></data>
+  <data name="Script_FieldType" xml:space="preserve"><value>类型</value></data>
+  <data name="Script_FieldName" xml:space="preserve"><value>名称</value></data>
+  <data name="Script_FieldEnabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Script_FieldContent" xml:space="preserve"><value>内容</value></data>
+  <data name="Script_FieldInterval" xml:space="preserve"><value>发送间隔毫秒</value></data>
+  <data name="Script_FieldMatchType" xml:space="preserve"><value>匹配规则</value></data>
+  <data name="Script_FieldMatchPattern" xml:space="preserve"><value>匹配内容</value></data>
+  <data name="Script_ErrorInterval" xml:space="preserve"><value>发送间隔必须是不小于 100 的数字</value></data>
+  <data name="Script_ErrorPattern" xml:space="preserve"><value>匹配内容不能为空</value></data>
+  <data name="Script_ErrorContent" xml:space="preserve"><value>内容不能为空</value></data>
+  <data name="Socket_ClearLog" xml:space="preserve"><value>清空</value></data>
+  <data name="Socket_SearchPlaceholder" xml:space="preserve"><value>搜索内容</value></data>
+  <data name="Socket_StatusStopped" xml:space="preserve"><value>未运行</value></data>
+  <data name="Socket_LogConnected" xml:space="preserve"><value>连接建立</value></data>
+  <data name="Socket_LogDisconnected" xml:space="preserve"><value>连接断开</value></data>
+  <data name="Socket_ServerStop" xml:space="preserve"><value>关闭</value></data>
+  <data name="Socket_LogServerStarted" xml:space="preserve"><value>监听已启动</value></data>
+  <data name="Socket_LogServerStopped" xml:space="preserve"><value>监听已关闭</value></data>
+  <data name="Socket_LogClientConnected" xml:space="preserve"><value>客户端 {0} 连接成功</value></data>
+  <data name="Socket_LogClientDisconnected" xml:space="preserve"><value>客户端 {0} 断开连接</value></data>
+  <data name="Socket_CopyEntry" xml:space="preserve"><value>复制本条消息</value></data>
+  <data name="Socket_Copied" xml:space="preserve"><value>已复制</value></data>
+  <data name="Socket_LogHexInvalid" xml:space="preserve"><value>十六进制格式错误</value></data>
+  <data name="Socket_LogNotStarted" xml:space="preserve"><value>会话未启动</value></data>
+  <data name="Socket_Clients" xml:space="preserve"><value>目标客户端</value></data>
+  <data name="Socket_AllClients" xml:space="preserve"><value>全部客户端</value></data>
+  <data name="Socket_UdpTarget" xml:space="preserve"><value>发送目标</value></data>
+  <data name="Socket_LogTitle" xml:space="preserve"><value>通讯内容区</value></data>
+  <data name="Socket_DialogName" xml:space="preserve"><value>会话名称（可留空）</value></data>
+  <data name="Socket_DialogHost" xml:space="preserve"><value>主机地址（可留空）</value></data>
+  <data name="Socket_DialogPort" xml:space="preserve"><value>端口（可留空）</value></data>
+  <data name="Socket_DialogLocalPort" xml:space="preserve"><value>本地端口（可留空）</value></data>
+  <data name="Socket_DialogRemoteHost" xml:space="preserve"><value>目标地址（可留空）</value></data>
+  <data name="Socket_DialogRemotePort" xml:space="preserve"><value>目标端口（可留空）</value></data>
+  <data name="Socket_DialogInvalidNumber" xml:space="preserve"><value>端口必须是数字</value></data>
+  <data name="Socket_ParametersLocked" xml:space="preserve"><value>连接参数创建时已确定，不可更改</value></data>
+  <data name="Socket_StatusListening" xml:space="preserve"><value>监听中</value></data>
+  <data name="Socket_StatusConnected" xml:space="preserve"><value>已连接</value></data>
+  <data name="Socket_StatusBound" xml:space="preserve"><value>已绑定</value></data>
+  <data name="Socket_LogConnectFailed" xml:space="preserve"><value>连接失败</value></data>
+  <data name="Socket_TagIncoming" xml:space="preserve"><value>接收</value></data>
+  <data name="Socket_TagOutgoing" xml:space="preserve"><value>发送</value></data>
+  <data name="Socket_TagHex" xml:space="preserve"><value>十六进制</value></data>
+  <data name="Socket_TagText" xml:space="preserve"><value>文本</value></data>
+  <data name="Socket_EmptyTitle" xml:space="preserve"><value>尚未选择会话</value></data>
+  <data name="Socket_EmptyHint" xml:space="preserve"><value>新建或从左侧选择一个会话开始调试</value></data>
+  <data name="Script_FieldGroupRules" xml:space="preserve"><value>分组匹配</value></data>
+  <data name="Script_FieldMatchLength" xml:space="preserve"><value>匹配长度</value></data>
+  <data name="Script_ErrorMatchRules" xml:space="preserve"><value>至少配置一种匹配规则</value></data>
+  <data name="Script_ErrorGroupRules" xml:space="preserve"><value>分组匹配规则格式错误（示例 1=01, 3=03）</value></data>
+  <data name="Script_ErrorMatchLength" xml:space="preserve"><value>匹配长度必须为正整数</value></data>
+  <data name="Socket_LogReplyTemplateInvalid" xml:space="preserve"><value>回复模板渲染失败，本次未回复</value></data>
+  <data name="Script_FieldByteRules" xml:space="preserve"><value>指定字节</value></data>
+  <data name="Script_ByteRulesHint" xml:space="preserve"><value>组 = 收到数据中的第几个字节（第 1 组即首字节）</value></data>
+  <data name="Script_AddByteRule" xml:space="preserve"><value>+ 添加字节条件</value></data>
+  <data name="Script_GroupFormat" xml:space="preserve"><value>第 {0} 组</value></data>
+  <data name="Script_GroupPrefix" xml:space="preserve"><value>第 </value></data>
+  <data name="Script_GroupSuffix" xml:space="preserve"><value> 组</value></data>
+  <data name="Script_SegmentReference" xml:space="preserve"><value>引用收到的</value></data>
+  <data name="Script_SegmentLiteral" xml:space="preserve"><value>固定内容</value></data>
+  <data name="Script_AddReferenceSegment" xml:space="preserve"><value>+ 引用收到的组</value></data>
+  <data name="Script_AddLiteralSegment" xml:space="preserve"><value>+ 固定内容</value></data>
+  <data name="Script_TrialTitle" xml:space="preserve"><value>试算预览</value></data>
+  <data name="Script_TrialHint" xml:space="preserve"><value>粘贴一条示例数据，实时查看匹配与回复</value></data>
+  <data name="Script_SampleData" xml:space="preserve"><value>示例数据</value></data>
+  <data name="Script_MatchSuccess" xml:space="preserve"><value>匹配成功</value></data>
+  <data name="Script_MatchFailed" xml:space="preserve"><value>未匹配</value></data>
+  <data name="Script_SampleHint" xml:space="preserve"><value>输入示例数据后显示匹配与回复预览</value></data>
+  <data name="Script_SampleInvalid" xml:space="preserve"><value>示例数据不是有效的十六进制</value></data>
+  <data name="Script_ContentMatchLine" xml:space="preserve"><value>内容匹配</value></data>
+  <data name="Script_LengthMatchLine" xml:space="preserve"><value>长度 = {0} 字节</value></data>
+  <data name="Script_ConditionIncomplete" xml:space="preserve"><value>第 {0} 组条件未填完整</value></data>
+  <data name="Script_ReplyPreviewTitle" xml:space="preserve"><value>回复预览</value></data>
+  <data name="Script_ReplyPreviewHint" xml:space="preserve"><value>添加片段后显示回复预览</value></data>
+  <data name="Script_SegmentIncomplete" xml:space="preserve"><value>片段配置不完整，无法生成回复</value></data>
+  <data name="Script_SegmentOutOfRange" xml:space="preserve"><value>引用的组超出示例数据范围</value></data>
+  <data name="Script_SegmentExampleFormat" xml:space="preserve"><value>示例：{0}</value></data>
+  <data name="Script_ReplySuffixNote" xml:space="preserve"><value>发送时自动附加校验码与结束符</value></data>
+  <data name="Script_ErrorByteRule" xml:space="preserve"><value>字节条件配置不完整（序号需为正整数，值需为两位十六进制）</value></data>
+  <data name="Script_ErrorSegment" xml:space="preserve"><value>回复片段配置不完整（检查引用序号与固定内容）</value></data>
+  <data name="Script_SendExtras" xml:space="preserve"><value>发送附加</value></data>
+  <data name="Script_ReplyExtrasFormat" xml:space="preserve"><value>已含附加：校验码 {0} · 结束符 {1}</value></data>
+  <data name="Script_DragSortHint" xml:space="preserve"><value>按住行首 ≡ 上下拖动调整顺序</value></data>
+  <data name="Socket_LogExport" xml:space="preserve"><value>导出</value></data>
+  <data name="Socket_LogExportEmpty" xml:space="preserve"><value>当前没有可导出的通讯内容</value></data>
+  <data name="Socket_LogExported" xml:space="preserve"><value>通讯内容已导出</value></data>
+  <data name="Socket_LogExportFailed" xml:space="preserve"><value>导出通讯内容失败</value></data>
+  <data name="Socket_TextFileType" xml:space="preserve"><value>文本文件</value></data>
+  <data name="Socket_LogExportFileName" xml:space="preserve"><value>通讯记录_{0}_{1}.txt</value></data>
+  <data name="Dialog_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Dialog_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Dialog_DeleteIrreversible" xml:space="preserve"><value>删除后无法恢复</value></data>
+  <data name="Dialog_ShortcutConfirmCancel" xml:space="preserve"><value>Enter 确定 · Esc 取消</value></data>
+  <data name="Dialog_ShortcutEscClose" xml:space="preserve"><value>Esc 关闭</value></data>
+  <data name="Dialog_ShortcutEscCancel" xml:space="preserve"><value>Esc 取消</value></data>
+  <data name="Dialog_EditConnection" xml:space="preserve"><value>编辑连接</value></data>
+  <data name="Socket_DialogNameLabel" xml:space="preserve"><value>会话名称</value></data>
+  <data name="Socket_DialogNamePlaceholder" xml:space="preserve"><value>留空自动命名</value></data>
+  <data name="Socket_DialogHostLabel" xml:space="preserve"><value>主机地址</value></data>
+  <data name="Socket_DialogPortLabel" xml:space="preserve"><value>端口</value></data>
+  <data name="Socket_DialogLocalPortLabel" xml:space="preserve"><value>本地端口</value></data>
+  <data name="Socket_DialogRemoteHostLabel" xml:space="preserve"><value>目标地址</value></data>
+  <data name="Socket_DialogRemotePortLabel" xml:space="preserve"><value>目标端口</value></data>
 </root>

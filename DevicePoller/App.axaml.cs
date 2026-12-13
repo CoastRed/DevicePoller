@@ -1,22 +1,27 @@
-using System;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Socket;
+using DevicePoller.Core.Socket.TouchSocket;
+using DevicePoller.Localization;
 using DevicePoller.Navigation;
 using DevicePoller.Services;
-using DevicePoller.ViewModels;
-using DevicePoller.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using RentADeveloper.ResXLocalization;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using System.Globalization;
-using DevicePoller.Localization;
-using RentADeveloper.ResXLocalization;
-using Microsoft.Extensions.Logging;
+using DevicePoller.ViewModels.Plc;
+using DevicePoller.ViewModels.Settings;
+using DevicePoller.ViewModels.Shell;
+using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views.Shell;
 
 namespace DevicePoller;
 
@@ -54,11 +59,16 @@ public partial class App : Application
             builder.ClearProviders();
             builder.AddSerilog(dispose: true);
         });
+        serviceCollection.AddSingleton<ISocketSessionFactory>(new TouchSocketSessionFactory());
         serviceCollection.AddSingleton<IProtocolClientFactory>(serviceProvider =>
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
                 project.Log.HexValuesEnabled));
         serviceCollection.AddSingleton<IDialogService, DialogService>();
+        serviceCollection.AddSingleton<ToastService>();
+        serviceCollection.AddSingleton<IToastService>(serviceProvider => serviceProvider.GetRequiredService<ToastService>());
+        serviceCollection.AddSingleton<ClipboardService>();
+        serviceCollection.AddSingleton<IClipboardService>(serviceProvider => serviceProvider.GetRequiredService<ClipboardService>());
         serviceCollection.AddSingleton<NavRouteRegistry>();
         serviceCollection.AddSingleton<IShellNavigationService, ShellNavigationService>();
         serviceCollection.AddSingleton<IThemeService, ThemeService>();
@@ -66,6 +76,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
         serviceCollection.AddSingleton<ConfigViewModel>();
+        serviceCollection.AddSingleton<SocketDebugViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
 
@@ -80,6 +91,8 @@ public partial class App : Application
             {
                 DataContext = mainViewModel,
             };
+            services.GetRequiredService<ToastService>().Install(desktop.MainWindow);
+            services.GetRequiredService<ClipboardService>().Install(desktop.MainWindow);
             desktop.ShutdownRequested += (s, e) =>
             {
                 // 退出前保存工程（连接、轮询、日志等级）
@@ -95,6 +108,14 @@ public partial class App : Application
             singleViewPlatform.MainView = new MainView
             {
                 DataContext = mainViewModel,
+            };
+            singleViewPlatform.MainView.AttachedToVisualTree += (s, e) =>
+            {
+                if (s is Visual visual && TopLevel.GetTopLevel(visual) is { } host)
+                {
+                    services.GetRequiredService<ToastService>().Install(host);
+                    services.GetRequiredService<ClipboardService>().Install(host);
+                }
             };
         }
 

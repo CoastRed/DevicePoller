@@ -47,4 +47,19 @@
     <SolidColorBrush x:Key="IndicatorBorderBrush" Color="#3B82F6" />
     <SolidColorBrush x:Key="SelectionTextBrush" Color="#93C5FD" />
     <SolidColorBrush x:Key="GridLineBrush" Color="#334155" />
+    <LinearGradientBrush x:Key="DialogBandBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#1B2E52" Offset="0" />
+        <GradientStop Color="#14213A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DialogDangerBandBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#3C1516" Offset="0" />
+        <GradientStop Color="#2A0F10" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="DialogBadgeOnBandBrush" Color="#14FFFFFF" />
+    <LinearGradientBrush x:Key="DangerGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#F87171" Offset="0" />
+        <GradientStop Color="#EF4444" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#7F1D1D" />
+    <SolidColorBrush x:Key="OnDangerBrush" Color="#450A0A" />
 </ResourceDictionary>
