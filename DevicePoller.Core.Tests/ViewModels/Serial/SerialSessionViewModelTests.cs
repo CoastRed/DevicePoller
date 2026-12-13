@@ -295,4 +295,43 @@ public sealed class SerialSessionViewModelTests : IDisposable
         Assert.Single(vm.Scripts);
         Assert.Equal("读版本", vm.Scripts[0].Name);
     }
+
+    [Fact]
+    public async Task 高频十万字节吞吐_统计精确且UI裁剪在上限内同时实时落盘零丢字节()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var binDump = Path.Combine(_tempDir, "stress_100k.bin");
+        var factory = new StubSerialSessionFactory();
+        await using var vm = new SerialSessionViewModel(
+            factory,
+            CreateConfig(),
+            dispatchToUi: static a => a(),
+            maxLogCount: SerialSessionViewModel.DefaultMaxLogCount,
+            uiFlushIntervalMs: 0);
+
+        await vm.OpenSessionAsync();
+        await vm.StartFileLoggingAsync(binDump);
+
+        var stub = factory.CreatedSessions[0];
+        var chunk = new byte[20];
+        for (var i = 0; i < chunk.Length; i++)
+        {
+            chunk[i] = (byte)(i + 1);
+        }
+
+        // 连续推送 5,200 帧 × 20 字节 = 104,000 字节（超过 5,000 条 UI 上限）
+        const int frameCount = 5200;
+        for (var i = 0; i < frameCount; i++)
+        {
+            stub.SimulateReceive(chunk);
+        }
+
+        Assert.Equal(frameCount, vm.RxFrames);
+        Assert.Equal(frameCount * chunk.Length, vm.RxBytes);
+        Assert.Equal(SerialSessionViewModel.DefaultMaxLogCount, vm.LogEntries.Count);
+
+        await vm.StopFileLoggingAsync();
+        var dumped = await File.ReadAllBytesAsync(binDump);
+        Assert.Equal(frameCount * chunk.Length, dumped.Length);
+    }
 }
