@@ -93,6 +93,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         Name = string.Empty;
         Content = string.Empty;
         IntervalText = string.Empty;
+        ReplyDelayText = string.Empty;
         MatchPattern = string.Empty;
         MatchLengthText = string.Empty;
         SampleDataText = string.Empty;
@@ -135,6 +136,10 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>定时发送间隔毫秒（文本输入，仅定时脚本可见）</summary>
     [ObservableProperty]
     public partial string IntervalText { get; set; }
+
+    /// <summary>自动回复延时毫秒（文本输入，0~5000，留空为 0）</summary>
+    [ObservableProperty]
+    public partial string ReplyDelayText { get; set; }
 
     /// <summary>自动回复匹配规则类型（仅自动回复脚本可见）</summary>
     [ObservableProperty]
@@ -651,6 +656,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         Enabled = false;
         Content = string.Empty;
         IntervalText = string.Empty;
+        ReplyDelayText = string.Empty;
         MatchType = DebugMatchType.Prefix;
         MatchPattern = string.Empty;
         MatchLengthEnabled = false;
@@ -674,6 +680,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         Enabled = source.Enabled;
         Content = source.Content;
         IntervalText = source.IntervalMilliseconds.ToString(CultureInfo.InvariantCulture);
+        ReplyDelayText = source.ReplyDelayMilliseconds > 0 ? source.ReplyDelayMilliseconds.ToString(CultureInfo.InvariantCulture) : string.Empty;
         MatchType = source.MatchType;
         MatchPattern = source.MatchPattern;
         MatchLengthEnabled = source.MatchLengthEnabled;
@@ -729,6 +736,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         target.ChecksumMode = ChecksumMode;
         target.TerminatorMode = TerminatorMode;
         target.CustomSuffix = CustomSuffix;
+        target.ReplyDelayMilliseconds = int.TryParse(ReplyDelayText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var delayMs) ? Math.Clamp(delayMs, 0, DebugPresetMessageSerializer.MaxReplyDelayMilliseconds) : 0;
     }
 
     /// <summary>编辑片段转 Core 片段（序号非法时按 0 输出，由保存校验拦截）</summary>

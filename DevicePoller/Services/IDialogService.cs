@@ -1,4 +1,3 @@
-
 using DevicePoller.ViewModels.Dialogs;
 
 namespace DevicePoller.Services;
@@ -15,7 +14,20 @@ public interface IDialogService
     /// <summary>显示新建网络调试会话对话框；返回 null 表示用户取消</summary>
     Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel);
 
-    /// <summary>弹出保存文件对话框；返回选择的本地路径，取消返回 null</summary>
+    /// <summary>显示新建串口调试会话对话框；返回 null 表示用户取消</summary>
+    Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel);
+
+    /// <summary>弹出保存文件对话框（默认文本文件）；返回选择的本地路径，取消返回 null</summary>
     Task<string?> PickSaveFilePathAsync(string suggestedFileName);
 
+    /// <summary>弹出自定义类型保存文件对话框；返回选择的本地路径，取消返回 null</summary>
+    Task<string?> PickSaveFilePathAsync(
+        string suggestedFileName,
+        string defaultExtension,
+        string fileTypeLabel,
+        IReadOnlyList<string> patterns)
+        => PickSaveFilePathAsync(suggestedFileName);
+
+    /// <summary>弹出打开文件对话框；返回选择的本地路径，取消返回 null</summary>
+    Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null);
 }

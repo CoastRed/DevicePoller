@@ -59,6 +59,10 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     public partial string CustomSuffix { get; set; } = string.Empty;
 
+    /// <summary>自动回复延时毫秒（0~5000，仅自动回复脚本专用）</summary>
+    [ObservableProperty]
+    public partial int ReplyDelayMilliseconds { get; set; }
+
 
 
     /// <summary>自动回复分组匹配规则（十六进制脚本专用，如 "1=01, 3=03"）</summary>
@@ -137,6 +141,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
             ChecksumMode = config.ChecksumMode,
             TerminatorMode = config.TerminatorMode,
             CustomSuffix = config.CustomSuffix,
+            ReplyDelayMilliseconds = config.ReplyDelayMilliseconds,
         };
 
     /// <summary>导出为工程配置</summary>
@@ -156,6 +161,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         ChecksumMode = ChecksumMode,
         TerminatorMode = TerminatorMode,
         CustomSuffix = CustomSuffix,
+        ReplyDelayMilliseconds = ReplyDelayMilliseconds,
     };
 
     /// <summary>从对话框结果值拷贝</summary>
@@ -175,6 +181,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         ChecksumMode = source.ChecksumMode;
         TerminatorMode = source.TerminatorMode;
         CustomSuffix = source.CustomSuffix;
+        ReplyDelayMilliseconds = source.ReplyDelayMilliseconds;
     }
 
     partial void OnEnabledChanged(bool value) => EnabledChanged?.Invoke(this, EventArgs.Empty);

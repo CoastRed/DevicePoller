@@ -100,7 +100,13 @@ public sealed class SocketDebugViewModelTests
         public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
             => Task.FromResult(result);
 
+        public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
+            => Task.FromResult<SerialSessionDialogResult?>(null);
+
         public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+            => Task.FromResult<string?>(null);
+
+        public Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null)
             => Task.FromResult<string?>(null);
     }
 }
