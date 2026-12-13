@@ -583,4 +583,8 @@
   <data name="Serial_ToastExported" xml:space="preserve"><value>Exported: {0}</value></data>
   <data name="Serial_ToastScriptsExported" xml:space="preserve"><value>Exported {0} scripts</value></data>
   <data name="Serial_ToastScriptsImported" xml:space="preserve"><value>Imported {0} scripts</value></data>
+  <data name="Serial_TooltipDtr" xml:space="preserve"><value>Data Terminal Ready (RS-232 control line, often triggers MCU reset or bootloader)</value></data>
+  <data name="Serial_TooltipRts" xml:space="preserve"><value>Request To Send (RS-232 control line; managed by driver when RTS/CTS is enabled)</value></data>
+  <data name="Serial_TooltipBreak" xml:space="preserve"><value>Send a ~100ms Break signal for device wake-up or bus frame sync</value></data>
+  <data name="Serial_ErrDeleteWhileActive" xml:space="preserve"><value>Serial port is active; close it before deleting the session</value></data>
 </root>

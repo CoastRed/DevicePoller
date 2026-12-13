@@ -55,16 +55,11 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="8" Margin="0,12,0,0">
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,12,0,0">
                         <Button Grid.Column="0" Classes="sidebarAction" HorizontalAlignment="Stretch"
                                 Content="{l:Localize {x:Static loc:StringsKeys.Serial_AddSession}}"
                                 Command="{Binding AddSessionCommand}" />
-                        <Button Grid.Column="1" Classes="sidebarAction" Padding="10,0"
-                                Content="{l:Localize {x:Static loc:StringsKeys.Serial_DuplicateSession}}"
-                                Command="{Binding DuplicateSessionCommand}"
-                                CommandParameter="{Binding SelectedSession}"
-                                IsEnabled="{Binding HasSelectedSession}" />
-                        <Button Grid.Column="2" Classes="sidebarAction" HorizontalAlignment="Stretch"
+                        <Button Grid.Column="1" Classes="sidebarAction" HorizontalAlignment="Stretch"
                                 Content="{l:Localize {x:Static loc:StringsKeys.Socket_RemoveSession}}"
                                 Command="{Binding RemoveSessionCommand}"
                                 CommandParameter="{Binding SelectedSession}"
@@ -150,12 +145,15 @@
                                                Value="{Binding FrameTimeoutMilliseconds, Mode=TwoWay}" />
                             </StackPanel>
                             <CheckBox Margin="0,0,12,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_Dtr}}"
-                                      IsChecked="{Binding DtrEnable, Mode=TwoWay}" VerticalAlignment="Center" />
+                                      IsChecked="{Binding DtrEnable, Mode=TwoWay}" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Serial_TooltipDtr}}" />
                             <CheckBox Margin="0,0,12,0" Content="{l:Localize {x:Static loc:StringsKeys.Serial_Rts}}"
-                                      IsChecked="{Binding RtsEnable, Mode=TwoWay}" IsEnabled="{Binding IsRtsEditable}" VerticalAlignment="Center" />
+                                      IsChecked="{Binding RtsEnable, Mode=TwoWay}" IsEnabled="{Binding IsRtsEditable}" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Serial_TooltipRts}}" />
                             <Button Margin="0,0,14,0" Classes="softAction" Height="28" Padding="10,0" VerticalAlignment="Center"
                                     Content="{l:Localize {x:Static loc:StringsKeys.Serial_SendBreak}}"
-                                    Command="{Binding SendBreakCommand}" IsEnabled="{Binding IsOpen}" />
+                                    Command="{Binding SendBreakCommand}" IsEnabled="{Binding IsOpen}"
+                                    ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Serial_TooltipBreak}}" />
                             <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Serial_AutoReconnect}}"
                                       IsChecked="{Binding AutoReconnect, Mode=TwoWay}" VerticalAlignment="Center" />
                         </WrapPanel>
@@ -188,9 +186,6 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <CheckBox Margin="0,0,8,0" VerticalAlignment="Center"
-                                          Content="{l:Localize {x:Static loc:StringsKeys.Serial_ShowTimestamp}}"
-                                          IsChecked="{Binding ShowTimestamp, Mode=TwoWay}" />
                                 <CheckBox Margin="0,0,8,0" VerticalAlignment="Center"
                                           Content="{l:Localize {x:Static loc:StringsKeys.Serial_PauseScroll}}"
                                           IsChecked="{Binding PauseAutoScroll, Mode=TwoWay}" />
@@ -231,8 +226,7 @@
                                             Classes.sys="{Binding IsSystem}">
                                         <StackPanel Spacing="4">
                                             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-                                                <TextBlock Grid.Column="0" Classes="logMeta" Text="{Binding TimestampText}" VerticalAlignment="Center"
-                                                           IsVisible="{Binding $parent[ListBox].((vm:SerialSessionViewModel)DataContext).ShowTimestamp}" />
+                                                <TextBlock Grid.Column="0" Classes="logMeta" Text="{Binding TimestampText}" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" VerticalAlignment="Center" />
                                                     <TextBlock Classes="logTag" Text="{Binding ModeTag}" IsVisible="{Binding HasModeTag}" VerticalAlignment="Center" />

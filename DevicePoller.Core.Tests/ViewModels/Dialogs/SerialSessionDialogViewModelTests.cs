@@ -1,4 +1,3 @@
-using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Serial;
 using DevicePoller.Core.Tests.TestDoubles;
@@ -55,7 +54,6 @@ public sealed class SerialSessionDialogViewModelTests
         var vm = new SerialSessionDialogViewModel(new StubSerialPortEnumerator())
         {
             Name = "温控表",
-            Group = "产线1",
             PortName = "/dev/ttyUSB0",
             BaudRateText = "500000",
             DataBits = 7,
@@ -74,34 +72,11 @@ public sealed class SerialSessionDialogViewModelTests
         Assert.True(confirmed);
         Assert.NotNull(vm.Result);
         Assert.Equal("温控表", vm.Result.Name);
-        Assert.Equal("产线1", vm.Result.Group);
         Assert.Equal("/dev/ttyUSB0", vm.Result.Settings.PortName);
         Assert.Equal(500000, vm.Result.Settings.BaudRate);
         Assert.Equal(TextEncodingKind.Gbk, vm.Result.Settings.TextEncoding);
         Assert.False(vm.Result.Settings.RtsEnable);
         Assert.False(vm.IsRtsEditable);
         Assert.True(vm.Result.Settings.AutoReconnect);
-    }
-
-    [Fact]
-    public void 复制已有会话预填参数与预设脚本副本()
-    {
-        var source = new SerialSessionConfig
-        {
-            Name = "传感器A",
-            Group = "机台2",
-            Settings = new SerialSessionSettings { PortName = "COM7", BaudRate = 9600, TextEncoding = TextEncodingKind.Gbk },
-            PresetMessages = [new SocketPresetMessageConfig { Name = "读值", Content = "01 03", UseHex = true }],
-        };
-
-        var vm = new SerialSessionDialogViewModel(new StubSerialPortEnumerator(), copyFrom: source);
-        vm.ConfirmCommand.Execute(null);
-
-        Assert.NotNull(vm.Result);
-        Assert.Contains("传感器A", vm.Result.Name);
-        Assert.Equal("COM7", vm.Result.Settings.PortName);
-        Assert.Equal(9600, vm.Result.Settings.BaudRate);
-        Assert.Single(vm.Result.PresetMessages);
-        Assert.NotSame(source.PresetMessages[0], vm.Result.PresetMessages[0]);
     }
 }

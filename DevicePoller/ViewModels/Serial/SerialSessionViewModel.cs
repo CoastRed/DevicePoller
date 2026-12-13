@@ -289,10 +289,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [ObservableProperty]
     public partial int FrameTimeoutMilliseconds { get; set; }
 
-    /// <summary>是否显示毫秒时间戳</summary>
-    [ObservableProperty]
-    public partial bool ShowTimestamp { get; set; } = true;
-
     /// <summary>是否暂停日志自动滚动</summary>
     [ObservableProperty]
     public partial bool PauseAutoScroll { get; set; }
@@ -451,7 +447,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
     partial void OnTextEncodingChanged(TextEncodingKind value)
     {
-        RefreshAllLogFormats();
+        // 切换文本编码仅作用于后续新收发数据，历史记录保留当初编码不变
         RaiseProjectChanged();
     }
 
@@ -1751,7 +1747,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     {
         foreach (var entry in LogEntries)
         {
-            entry.RefreshFormat(UseHex, TextEncoding);
+            entry.RefreshFormat(UseHex, entry.TextEncoding);
         }
 
         if (HasSearchText)

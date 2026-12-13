@@ -83,25 +83,18 @@ public partial class SerialDebugViewModel : LocalizationAwareViewModelBase
         await CreateSessionFromDialogAsync(dialogViewModel);
     }
 
-    /// <summary>以已有会话为模板复制参数和脚本新建会话</summary>
+    /// <summary>删除串口会话（打开中或重连中先提示关闭，关闭后二次确认删除）</summary>
     [RelayCommand]
-    private async Task DuplicateSessionAsync(SerialSessionViewModel? source)
+    private async Task RemoveSessionAsync(SerialSessionViewModel? session)
     {
-        if (source is null)
+        if (session is null)
         {
             return;
         }
 
-        var dialogViewModel = new SerialSessionDialogViewModel(_portEnumerator, source.ToConfig());
-        await CreateSessionFromDialogAsync(dialogViewModel);
-    }
-
-    /// <summary>删除串口会话（打开中或重连中的会话禁止删除，删除前二次确认）</summary>
-    [RelayCommand]
-    private async Task RemoveSessionAsync(SerialSessionViewModel? session)
-    {
-        if (session is null || session.IsActive)
+        if (session.IsActive)
         {
+            _toastService.ShowError(LangStrings.Get("Serial_ErrDeleteWhileActive"));
             return;
         }
 

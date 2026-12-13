@@ -17,14 +17,13 @@ public sealed record SerialSessionDialogResult(
     SerialSessionSettings Settings,
     IReadOnlyList<SocketPresetMessageConfig> PresetMessages);
 
-/// <summary>新建串口调试会话对话框（创建后锁定连接核心参数，支持复制已有会话预填）</summary>
+/// <summary>新建串口调试会话对话框（创建后锁定连接核心参数）</summary>
 public sealed partial class SerialSessionDialogViewModel : ViewModelBase
 {
     #region 字段与构造
 
     private readonly ISerialPortEnumerator _portEnumerator;
-    private readonly IReadOnlyList<SocketPresetMessageConfig> _initialPresets;
-
+    
     /// <summary>确认后携带的结果（取消时为 null）</summary>
     public SerialSessionDialogResult? Result { get; private set; }
 
@@ -34,35 +33,13 @@ public sealed partial class SerialSessionDialogViewModel : ViewModelBase
     /// <summary>取消请求关闭</summary>
     public event EventHandler? CancelRequested;
 
-    public SerialSessionDialogViewModel(
-        ISerialPortEnumerator? portEnumerator = null,
-        SerialSessionConfig? copyFrom = null)
+    public SerialSessionDialogViewModel(ISerialPortEnumerator? portEnumerator = null)
     {
         _portEnumerator = portEnumerator ?? new SystemSerialPortEnumerator();
-        _initialPresets = copyFrom?.PresetMessages
-            .Select(static preset => new SocketPresetMessageConfig
-            {
-                Name = preset.Name,
-                Content = preset.Content,
-                UseHex = preset.UseHex,
-                ScriptType = preset.ScriptType,
-                Enabled = preset.Enabled,
-                IntervalMilliseconds = preset.IntervalMilliseconds,
-                MatchType = preset.MatchType,
-                MatchPattern = preset.MatchPattern,
-                GroupMatchRules = preset.GroupMatchRules,
-                MatchLengthEnabled = preset.MatchLengthEnabled,
-                MatchLength = preset.MatchLength,
-                ChecksumMode = preset.ChecksumMode,
-                TerminatorMode = preset.TerminatorMode,
-                CustomSuffix = preset.CustomSuffix,
-                ReplyDelayMilliseconds = preset.ReplyDelayMilliseconds,
-            })
-            .ToArray() ?? [];
 
-        var initialSettings = copyFrom?.Settings ?? new SerialSessionSettings();
-        Name = string.IsNullOrWhiteSpace(copyFrom?.Name) ? string.Empty : copyFrom.Name + " - 副本";
-        Group = copyFrom?.Group ?? string.Empty;
+        var initialSettings = new SerialSessionSettings();
+        Name = string.Empty;
+        Group = string.Empty;
         PortName = initialSettings.PortName;
         BaudRateText = initialSettings.BaudRate.ToString(CultureInfo.InvariantCulture);
         DataBits = initialSettings.DataBits;
@@ -267,7 +244,7 @@ public sealed partial class SerialSessionDialogViewModel : ViewModelBase
             return;
         }
 
-        Result = new SerialSessionDialogResult(Name.Trim(), Group.Trim(), settings, _initialPresets);
+        Result = new SerialSessionDialogResult(Name.Trim(), Group.Trim(), settings, []);
         ConfirmRequested?.Invoke(this, EventArgs.Empty);
     }
 

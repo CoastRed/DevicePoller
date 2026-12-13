@@ -131,10 +131,12 @@
                                Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogSignalsLabel}}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Serial_Dtr}}"
-                                  IsChecked="{Binding DtrEnable, Mode=TwoWay}" />
+                                  IsChecked="{Binding DtrEnable, Mode=TwoWay}"
+                                  ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Serial_TooltipDtr}}" />
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Serial_Rts}}"
                                   IsChecked="{Binding RtsEnable, Mode=TwoWay}"
-                                  IsEnabled="{Binding IsRtsEditable}" />
+                                  IsEnabled="{Binding IsRtsEditable}"
+                                  ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Serial_TooltipRts}}" />
                         <CheckBox Content="{l:Localize {x:Static loc:StringsKeys.Serial_AutoReconnect}}"
                                   IsChecked="{Binding AutoReconnect, Mode=TwoWay}" />
                     </StackPanel>

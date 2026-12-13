@@ -89,7 +89,7 @@ public sealed class SerialSessionViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task GBK文本收发与切换HEX和UTF8实时重渲染历史日志()
+    public async Task GBK文本收发_切换文本编码不重解码历史记录()
     {
         var factory = new StubSerialSessionFactory();
         var config = CreateConfig(c => c.Settings = c.Settings with { UseHex = false, TextEncoding = TextEncodingKind.Gbk });
@@ -104,13 +104,23 @@ public sealed class SerialSessionViewModelTests : IDisposable
 
         // 模拟设备回复 GBK 字节
         factory.CreatedSessions[0].SimulateReceive(expectedGbk);
+        var txEntry = vm.LogEntries.Last(e => e.IsOutgoing);
         var rxEntry = vm.LogEntries.Last(e => e.IsIncoming);
+        Assert.Equal("温度正常", txEntry.Content);
         Assert.Equal("温度正常", rxEntry.Content);
         Assert.Equal("GBK", rxEntry.ModeTag);
 
-        // 实时切换为 HEX 模式，历史日志同步重渲染
-        vm.UseHex = true;
-        Assert.Equal(MessageDataEncoder.ToHexText(expectedGbk), rxEntry.Content);
+        // 切换文本编码为 UTF-8 后，历史收发记录不被重新解码，仍保留原始 GBK 解码结果
+        vm.TextEncoding = TextEncodingKind.Utf8;
+        Assert.Equal("温度正常", txEntry.Content);
+        Assert.Equal("温度正常", rxEntry.Content);
+        Assert.Equal("GBK", rxEntry.ModeTag);
+
+        // 后续新收发按 UTF-8 生效
+        vm.InputText = "湿度";
+        await vm.SendCommand.ExecuteAsync(null);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes("湿度"), factory.CreatedSessions[0].SentPayloads[1]);
+        Assert.Equal("UTF-8", vm.LogEntries.Last(e => e.IsOutgoing).ModeTag);
     }
 
     [Fact]
