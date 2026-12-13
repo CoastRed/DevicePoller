@@ -1,7 +1,7 @@
-using DevicePoller.Core.Socket;
+using DevicePoller.Core.Messaging;
 using Xunit;
 
-namespace DevicePoller.Core.Tests.Socket;
+namespace DevicePoller.Core.Tests.Messaging;
 
 public sealed class SendSuffixBuilderTests
 {

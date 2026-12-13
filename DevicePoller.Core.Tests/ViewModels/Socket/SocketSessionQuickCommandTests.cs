@@ -1,5 +1,6 @@
 using System.Text;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
@@ -25,7 +26,7 @@ public sealed class SocketSessionQuickCommandTests
 
         var script = Assert.Single(viewModel.Scripts);
         Assert.Equal("快捷1", script.Name);
-        Assert.Equal(SocketScriptType.Manual, script.ScriptType);
+        Assert.Equal(DebugScriptType.Manual, script.ScriptType);
         Assert.Equal(SendChecksumMode.Sum8, script.ChecksumMode);
         Assert.Equal(SendTerminatorMode.Crlf, script.TerminatorMode);
         Assert.Equal(string.Empty, viewModel.QuickDraft.Name);

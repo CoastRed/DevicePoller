@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
 using DevicePoller.Services;
@@ -503,7 +504,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             Name = QuickDraft.Name.Trim(),
             Content = QuickDraft.Content,
             UseHex = QuickDraft.UseHex,
-            ScriptType = SocketScriptType.Manual,
+            ScriptType = DebugScriptType.Manual,
             Enabled = true,
             ChecksumMode = QuickDraft.ChecksumMode,
             TerminatorMode = QuickDraft.TerminatorMode,
@@ -698,7 +699,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!SocketDataEncoder.TryParse(InputText, UseHex, out var data))
+        if (!MessageDataEncoder.TryParse(InputText, UseHex, out var data))
         {
             _toastService.ShowError(LangStrings.Get("Socket_LogHexInvalid"));
             return;
@@ -725,7 +726,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), SocketDataEncoder.ToDisplayText(sendData, UseHex));
+        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), MessageDataEncoder.ToDisplayText(sendData, UseHex));
         if (ClearInputAfterSend)
         {
             InputText = string.Empty;
@@ -735,7 +736,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     /// <summary>底层接收数据回调（IO 线程，调度回 UI 线程展示）</summary>
     private void OnSessionDataReceived(object? sender, SocketDataReceivedEventArgs e)
     {
-        var content = SocketDataEncoder.ToDisplayText(e.Data, UseHex);
+        var content = MessageDataEncoder.ToDisplayText(e.Data, UseHex);
         Dispatcher.UIThread.Post(() =>
         {
             AddLog(false, e.RemoteEndPoint, content);
@@ -895,7 +896,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
     private void SyncTimedScript(SocketScriptItemViewModel script)
     {
         var run = _timedRuns.FirstOrDefault(r => r.Script == script);
-        var shouldRun = script.Enabled && script.ScriptType == SocketScriptType.Timed && IsRunning;
+        var shouldRun = script.Enabled && script.ScriptType == DebugScriptType.Timed && IsRunning;
         if (shouldRun)
         {
             // 重启以应用可能被编辑的间隔
@@ -928,14 +929,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         foreach (var script in Scripts)
         {
-            if (!script.Enabled || script.ScriptType != SocketScriptType.AutoReply)
+            if (!script.Enabled || script.ScriptType != DebugScriptType.AutoReply)
             {
                 continue;
             }
 
             // 内容匹配规则：配置了才参与，空内容视为未配置
             if (!string.IsNullOrWhiteSpace(script.MatchPattern)
-                && !SocketScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
+                && !MessageScriptMatcher.Matches(e.Data, script.UseHex, script.MatchType, script.MatchPattern))
             {
                 continue;
             }
@@ -944,13 +945,13 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             if (script.UseHex)
             {
                 if (!string.IsNullOrWhiteSpace(script.GroupMatchRules)
-                    && (!SocketScriptMatcher.TryParseGroupRules(script.GroupMatchRules, out var groupRules)
-                        || !SocketScriptMatcher.MatchesGroups(e.Data, groupRules)))
+                    && (!MessageScriptMatcher.TryParseGroupRules(script.GroupMatchRules, out var groupRules)
+                        || !MessageScriptMatcher.MatchesGroups(e.Data, groupRules)))
                 {
                     continue;
                 }
 
-                if (script.MatchLengthEnabled && !SocketScriptMatcher.MatchesLength(e.Data, script.MatchLengthValue))
+                if (script.MatchLengthEnabled && !MessageScriptMatcher.MatchesLength(e.Data, script.MatchLengthValue))
                 {
                     continue;
                 }
@@ -960,13 +961,13 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             byte[] replyData;
             if (script.UseHex)
             {
-                if (!SocketReplyTemplate.TryRender(script.Content, e.Data, out replyData))
+                if (!MessageReplyTemplate.TryRender(script.Content, e.Data, out replyData))
                 {
                     AddSystemLog(LangStrings.Get("Socket_LogReplyTemplateInvalid"));
                     continue;
                 }
             }
-            else if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out replyData)
+            else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, out replyData)
                 || replyData.Length == 0)
             {
                 continue;
@@ -994,7 +995,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
             // 自动回复模板已渲染为字节，直接使用
             data = preparedData;
         }
-        else if (!SocketDataEncoder.TryParse(script.Content, script.UseHex, out data))
+        else if (!MessageDataEncoder.TryParse(script.Content, script.UseHex, out data))
         {
             // 内容无法按脚本自身模式解析（如十六进制模式下内容为普通文本）时明确提示
             if (showError)
@@ -1028,7 +1029,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase
 
         // 发送与日志展示均按脚本自身模式，而非当前会话模式；直接显示完整发送内容
         var directionKey = isAutoReply ? "Socket_DirAutoReply" : "Socket_DirAutoSend";
-        AddScriptLog(remote, SocketDataEncoder.ToDisplayText(sendData, script.UseHex), directionKey, script.UseHex);
+        AddScriptLog(remote, MessageDataEncoder.ToDisplayText(sendData, script.UseHex), directionKey, script.UseHex);
     }
 
     /// <summary>追加一条脚本自动发送日志（专属方向标签与样式）</summary>

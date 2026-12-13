@@ -1,7 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DevicePoller.Core.Configuration;
-using DevicePoller.Core.Socket;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
 
@@ -31,7 +31,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>脚本类型</summary>
     [ObservableProperty]
-    public partial SocketScriptType ScriptType { get; set; }
+    public partial DebugScriptType ScriptType { get; set; }
 
     /// <summary>定时发送间隔毫秒（定时脚本专用）</summary>
     [ObservableProperty]
@@ -39,7 +39,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
     [ObservableProperty]
-    public partial SocketMatchType MatchType { get; set; }
+    public partial DebugMatchType MatchType { get; set; }
 
     /// <summary>自动回复匹配内容（自动回复脚本专用）</summary>
     [ObservableProperty]
@@ -106,13 +106,13 @@ public partial class SocketScriptItemViewModel : ObservableObject
     }
 
     /// <summary>是否为自动化脚本（定时或自动回复，手动脚本无启用开关）</summary>
-    public bool IsAutomated => ScriptType != SocketScriptType.Manual;
+    public bool IsAutomated => ScriptType != DebugScriptType.Manual;
 
     /// <summary>类型显示文本（创建时语言定格）</summary>
     public string TypeDisplay => LangStrings.Get(ScriptType switch
     {
-        SocketScriptType.Timed => "Script_TypeTimed",
-        SocketScriptType.AutoReply => "Script_TypeAutoReply",
+        DebugScriptType.Timed => "Script_TypeTimed",
+        DebugScriptType.AutoReply => "Script_TypeAutoReply",
         _ => "Script_TypeManual",
     });
 

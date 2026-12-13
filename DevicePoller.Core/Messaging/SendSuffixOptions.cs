@@ -1,4 +1,4 @@
-namespace DevicePoller.Core.Socket;
+namespace DevicePoller.Core.Messaging;
 
 /// <summary>发送附加校验模式（校验只对用户原始输入计算）</summary>
 public enum SendChecksumMode

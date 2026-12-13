@@ -1,4 +1,5 @@
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 
 
@@ -153,7 +154,7 @@ public sealed class SocketPresetMessageConfig
     public bool UseHex { get; set; }
 
     /// <summary>脚本类型（旧配置缺字段默认手动脚本）</summary>
-    public SocketScriptType ScriptType { get; set; } = SocketScriptType.Manual;
+    public DebugScriptType ScriptType { get; set; } = DebugScriptType.Manual;
 
     /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
     public bool Enabled { get; set; }
@@ -162,7 +163,7 @@ public sealed class SocketPresetMessageConfig
     public int IntervalMilliseconds { get; set; }
 
     /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
-    public SocketMatchType MatchType { get; set; } = SocketMatchType.Prefix;
+    public DebugMatchType MatchType { get; set; } = DebugMatchType.Prefix;
 
     /// <summary>自动回复匹配内容（自动回复脚本专用，空为未配置）</summary>
 

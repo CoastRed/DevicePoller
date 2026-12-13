@@ -4,7 +4,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
-using DevicePoller.Core.Socket;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
 
@@ -30,7 +30,7 @@ public sealed partial class ReplySegmentViewModel : ViewModelBase
 {
     /// <summary>片段类型</summary>
     [ObservableProperty]
-    public partial SocketReplySegmentKind Kind { get; set; }
+    public partial MessageReplySegmentKind Kind { get; set; }
 
     /// <summary>引用的组序号输入（仅引用类型）</summary>
     [ObservableProperty]
@@ -45,13 +45,13 @@ public sealed partial class ReplySegmentViewModel : ViewModelBase
     public partial string ExampleText { get; set; } = string.Empty;
 
     /// <summary>是否为引用类型</summary>
-    public bool IsReference => Kind == SocketReplySegmentKind.Reference;
+    public bool IsReference => Kind == MessageReplySegmentKind.Reference;
 
     /// <summary>是否为固定内容类型</summary>
-    public bool IsLiteral => Kind == SocketReplySegmentKind.Literal;
+    public bool IsLiteral => Kind == MessageReplySegmentKind.Literal;
 
     /// <summary>类型变化后刷新输入显隐</summary>
-    partial void OnKindChanged(SocketReplySegmentKind value)
+    partial void OnKindChanged(MessageReplySegmentKind value)
     {
         OnPropertyChanged(nameof(IsReference));
         OnPropertyChanged(nameof(IsLiteral));
@@ -64,16 +64,16 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     #region 字段与构造
 
     /// <summary>脚本类型选项（手动脚本仅由快捷指令创建）</summary>
-    public static IReadOnlyList<SocketScriptType> ScriptTypeOptions { get; } =
-        [SocketScriptType.Timed, SocketScriptType.AutoReply];
+    public static IReadOnlyList<DebugScriptType> ScriptTypeOptions { get; } =
+        [DebugScriptType.Timed, DebugScriptType.AutoReply];
 
     /// <summary>匹配规则类型选项</summary>
-    public static IReadOnlyList<SocketMatchType> MatchTypeOptions { get; } =
-        [SocketMatchType.Prefix, SocketMatchType.Full, SocketMatchType.Contains];
+    public static IReadOnlyList<DebugMatchType> MatchTypeOptions { get; } =
+        [DebugMatchType.Prefix, DebugMatchType.Full, DebugMatchType.Contains];
 
     /// <summary>回复片段类型选项</summary>
-    public static IReadOnlyList<SocketReplySegmentKind> SegmentKindOptions { get; } =
-        [SocketReplySegmentKind.Reference, SocketReplySegmentKind.Literal];
+    public static IReadOnlyList<MessageReplySegmentKind> SegmentKindOptions { get; } =
+        [MessageReplySegmentKind.Reference, MessageReplySegmentKind.Literal];
 
     /// <summary>保存请求（宿主校验并落库）</summary>
     public event EventHandler? SaveRequested;
@@ -122,7 +122,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
 
     /// <summary>脚本类型（新建默认定时）</summary>
     [ObservableProperty]
-    public partial SocketScriptType ScriptType { get; set; } = SocketScriptType.Timed;
+    public partial DebugScriptType ScriptType { get; set; } = DebugScriptType.Timed;
 
     /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
     [ObservableProperty]
@@ -138,7 +138,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
 
     /// <summary>自动回复匹配规则类型（仅自动回复脚本可见）</summary>
     [ObservableProperty]
-    public partial SocketMatchType MatchType { get; set; }
+    public partial DebugMatchType MatchType { get; set; }
 
     /// <summary>自动回复匹配内容（仅自动回复脚本可见，空为未配置）</summary>
     [ObservableProperty]
@@ -182,10 +182,10 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     public bool UseHex => SelectedMode?.UseHex ?? false;
 
     /// <summary>是否为定时脚本（控制间隔输入显隐）</summary>
-    public bool IsTimed => ScriptType == SocketScriptType.Timed;
+    public bool IsTimed => ScriptType == DebugScriptType.Timed;
 
     /// <summary>是否为自动回复脚本（控制规则输入显隐）</summary>
-    public bool IsAutoReply => ScriptType == SocketScriptType.AutoReply;
+    public bool IsAutoReply => ScriptType == DebugScriptType.AutoReply;
 
     /// <summary>是否显示十六进制增强匹配输入（自动回复且十六进制模式）</summary>
     public bool ShowHexMatchExtras => IsAutoReply && UseHex;
@@ -198,11 +198,11 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
 
     /// <summary>示例数据是否为有效十六进制（非空且可解析）</summary>
     public bool HasSample
-        => !string.IsNullOrWhiteSpace(SampleDataText) && SocketDataEncoder.TryParseHex(SampleDataText, out _);
+        => !string.IsNullOrWhiteSpace(SampleDataText) && MessageDataEncoder.TryParseHex(SampleDataText, out _);
 
     /// <summary>示例数据是否命中全部匹配规则</summary>
     public bool IsSampleMatched
-        => HasSample && SocketDataEncoder.TryParseHex(SampleDataText, out var sample) && EvaluateSample(sample).Matched;
+        => HasSample && MessageDataEncoder.TryParseHex(SampleDataText, out var sample) && EvaluateSample(sample).Matched;
 
     /// <summary>示例数据未命中（用于失败状态显示）</summary>
     public bool IsSampleNotMatched => HasSample && !IsSampleMatched;
@@ -217,7 +217,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
                 return LangStrings.Get("Script_SampleHint");
             }
 
-            return SocketDataEncoder.TryParseHex(SampleDataText, out var sample)
+            return MessageDataEncoder.TryParseHex(SampleDataText, out var sample)
                 ? EvaluateSample(sample).Detail
                 : LangStrings.Get("Script_SampleInvalid");
         }
@@ -233,7 +233,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
                 return LangStrings.Get("Script_SampleHint");
             }
 
-            if (!SocketDataEncoder.TryParseHex(SampleDataText, out var sample))
+            if (!MessageDataEncoder.TryParseHex(SampleDataText, out var sample))
             {
                 return LangStrings.Get("Script_SampleInvalid");
             }
@@ -263,21 +263,21 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
                 }
 
                 var literal = segment.LiteralText.Trim();
-                if (literal.Length == 0 || !SocketDataEncoder.TryParseHex(literal, out var literalBytes))
+                if (literal.Length == 0 || !MessageDataEncoder.TryParseHex(literal, out var literalBytes))
                 {
                     return LangStrings.Get("Script_SegmentIncomplete");
                 }
 
-                builder.Append(' ').Append(SocketDataEncoder.ToHexText(literalBytes));
+                builder.Append(' ').Append(MessageDataEncoder.ToHexText(literalBytes));
             }
 
-            if (!SocketDataEncoder.TryParseHex(builder.ToString(), out var data)
+            if (!MessageDataEncoder.TryParseHex(builder.ToString(), out var data)
                 || !SendSuffixBuilder.TryBuild(data, ChecksumMode, TerminatorMode, CustomSuffix, useHex: true, out var final, out _))
             {
                 return LangStrings.Get("Script_SegmentIncomplete");
             }
 
-            return SocketDataEncoder.ToHexText(final);
+            return MessageDataEncoder.ToHexText(final);
         }
     }
 
@@ -308,7 +308,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     }
 
     /// <summary>类型变化后刷新联动输入显隐</summary>
-    partial void OnScriptTypeChanged(SocketScriptType value)
+    partial void OnScriptTypeChanged(DebugScriptType value)
     {
         OnPropertyChanged(nameof(IsTimed));
         OnPropertyChanged(nameof(IsAutoReply));
@@ -333,7 +333,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     partial void OnMatchPatternChanged(string value) => RefreshPreview();
 
     /// <summary>匹配类型变化后刷新试算</summary>
-    partial void OnMatchTypeChanged(SocketMatchType value) => RefreshPreview();
+    partial void OnMatchTypeChanged(DebugMatchType value) => RefreshPreview();
 
     /// <summary>长度开关变化后刷新试算</summary>
     partial void OnMatchLengthEnabledChanged(bool value) => RefreshPreview();
@@ -368,12 +368,12 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>添加引用收到的组的片段</summary>
     [RelayCommand]
     private void AddReferenceSegment()
-        => ReplySegments.Add(CreateSegment(SocketReplySegmentKind.Reference, string.Empty, string.Empty));
+        => ReplySegments.Add(CreateSegment(MessageReplySegmentKind.Reference, string.Empty, string.Empty));
 
     /// <summary>添加固定内容片段</summary>
     [RelayCommand]
     private void AddLiteralSegment()
-        => ReplySegments.Add(CreateSegment(SocketReplySegmentKind.Literal, string.Empty, string.Empty));
+        => ReplySegments.Add(CreateSegment(MessageReplySegmentKind.Literal, string.Empty, string.Empty));
 
     /// <summary>删除回复片段</summary>
     [RelayCommand]
@@ -438,7 +438,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     }
 
     /// <summary>创建回复片段行并挂接变化刷新</summary>
-    private ReplySegmentViewModel CreateSegment(SocketReplySegmentKind kind, string indexText, string literal)
+    private ReplySegmentViewModel CreateSegment(MessageReplySegmentKind kind, string indexText, string literal)
     {
         var segment = new ReplySegmentViewModel
         {
@@ -465,7 +465,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>按示例数据刷新每个引用片段的示例提示</summary>
     private void UpdateSegmentExamples()
     {
-        var sample = SocketDataEncoder.TryParseHex(SampleDataText, out var data) ? data : null;
+        var sample = MessageDataEncoder.TryParseHex(SampleDataText, out var data) ? data : null;
         foreach (var segment in ReplySegments)
         {
             var example = segment.IsReference
@@ -490,7 +490,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
 
         if (!string.IsNullOrWhiteSpace(MatchPattern))
         {
-            var pass = SocketScriptMatcher.Matches(sample, useHex: true, MatchType, MatchPattern);
+            var pass = MessageScriptMatcher.Matches(sample, useHex: true, MatchType, MatchPattern);
             matched &= pass;
             lines.Add(LangStrings.Get("Script_ContentMatchLine") + " " + Mark(pass));
         }
@@ -540,7 +540,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
             return false;
         }
 
-        if (!SocketDataEncoder.TryParseHex(rule.ValueText.Trim(), out var bytes) || bytes.Length != 1)
+        if (!MessageDataEncoder.TryParseHex(rule.ValueText.Trim(), out var bytes) || bytes.Length != 1)
         {
             return false;
         }
@@ -552,7 +552,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     /// <summary>回复片段是否配置完整</summary>
     private static bool IsSegmentValid(ReplySegmentViewModel segment) => segment.IsReference
         ? int.TryParse(segment.GroupIndexText.Trim(), out var index) && index >= 1
-        : !string.IsNullOrWhiteSpace(segment.LiteralText) && SocketDataEncoder.TryParseHex(segment.LiteralText, out _);
+        : !string.IsNullOrWhiteSpace(segment.LiteralText) && MessageDataEncoder.TryParseHex(segment.LiteralText, out _);
 
     /// <summary>把字节条件列表序列化为分组规则字符串（如 "1=01, 3=03"）</summary>
     private string FormatByteRules()
@@ -646,12 +646,12 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     public void ResetToNew()
     {
         Name = string.Empty;
-        ScriptType = SocketScriptType.Timed;
+        ScriptType = DebugScriptType.Timed;
         SelectedMode = ModeOptions[0];
         Enabled = false;
         Content = string.Empty;
         IntervalText = string.Empty;
-        MatchType = SocketMatchType.Prefix;
+        MatchType = DebugMatchType.Prefix;
         MatchPattern = string.Empty;
         MatchLengthEnabled = false;
         MatchLengthText = string.Empty;
@@ -685,7 +685,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         ErrorMessage = string.Empty;
 
         ByteRules.Clear();
-        if (SocketScriptMatcher.TryParseGroupRules(source.GroupMatchRules, out var rules))
+        if (MessageScriptMatcher.TryParseGroupRules(source.GroupMatchRules, out var rules))
         {
             foreach (var rule in rules)
             {
@@ -696,9 +696,9 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         }
 
         ReplySegments.Clear();
-        if (source.ScriptType == SocketScriptType.AutoReply && source.UseHex)
+        if (source.ScriptType == DebugScriptType.AutoReply && source.UseHex)
         {
-            foreach (var segment in SocketReplyTemplate.ParseSegments(source.Content))
+            foreach (var segment in MessageReplyTemplate.ParseSegments(source.Content))
             {
                 ReplySegments.Add(CreateSegment(
                     segment.Kind,
@@ -718,7 +718,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         target.UseHex = UseHex;
         target.Enabled = Enabled;
         target.Content = UseHex && IsAutoReply
-            ? SocketReplyTemplate.FormatSegments(ReplySegments.Select(ToCoreSegment))
+            ? MessageReplyTemplate.FormatSegments(ReplySegments.Select(ToCoreSegment))
             : Content;
         target.IntervalMilliseconds = IntervalMillisecondsValue;
         target.MatchType = MatchType;
@@ -732,7 +732,7 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
     }
 
     /// <summary>编辑片段转 Core 片段（序号非法时按 0 输出，由保存校验拦截）</summary>
-    private static SocketReplySegment ToCoreSegment(ReplySegmentViewModel segment) => new(
+    private static MessageReplySegment ToCoreSegment(ReplySegmentViewModel segment) => new(
         segment.Kind,
         int.TryParse(segment.GroupIndexText.Trim(), out var index) ? index : 0,
         segment.LiteralText);

@@ -1,7 +1,7 @@
-namespace DevicePoller.Core.Socket;
+namespace DevicePoller.Core.Messaging;
 
-/// <summary>网络调试脚本类型</summary>
-public enum SocketScriptType
+/// <summary>通信调试脚本类型（Socket 与串口共享）</summary>
+public enum DebugScriptType
 {
     /// <summary>手动脚本（仅面板内手动发送）</summary>
     Manual,
@@ -13,8 +13,8 @@ public enum SocketScriptType
     AutoReply,
 }
 
-/// <summary>自动回复匹配规则类型</summary>
-public enum SocketMatchType
+/// <summary>自动回复匹配规则类型（Socket 与串口共享）</summary>
+public enum DebugMatchType
 {
     /// <summary>前缀匹配</summary>
     Prefix,

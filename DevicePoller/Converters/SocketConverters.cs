@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
 
@@ -114,11 +115,11 @@ public sealed class SocketScriptTypeDisplayConverter : IValueConverter
 
     /// <summary>枚举值转本地化文本</summary>
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is SocketScriptType type
+        => value is DebugScriptType type
             ? LangStrings.Get(type switch
             {
-                SocketScriptType.Timed => "Script_TypeTimed",
-                SocketScriptType.AutoReply => "Script_TypeAutoReply",
+                DebugScriptType.Timed => "Script_TypeTimed",
+                DebugScriptType.AutoReply => "Script_TypeAutoReply",
                 _ => "Script_TypeManual",
             })
             : BindingOperations.DoNothing;
@@ -136,11 +137,11 @@ public sealed class SocketMatchTypeDisplayConverter : IValueConverter
 
     /// <summary>枚举值转本地化文本</summary>
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is SocketMatchType type
+        => value is DebugMatchType type
             ? LangStrings.Get(type switch
             {
-                SocketMatchType.Full => "Script_MatchFull",
-                SocketMatchType.Contains => "Script_MatchContains",
+                DebugMatchType.Full => "Script_MatchFull",
+                DebugMatchType.Contains => "Script_MatchContains",
                 _ => "Script_MatchPrefix",
             })
             : BindingOperations.DoNothing;
@@ -199,8 +200,8 @@ public sealed class SocketReplySegmentKindDisplayConverter : IValueConverter
 
     /// <summary>枚举值转本地化文本</summary>
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is SocketReplySegmentKind kind
-            ? LangStrings.Get(kind == SocketReplySegmentKind.Reference
+        => value is MessageReplySegmentKind kind
+            ? LangStrings.Get(kind == MessageReplySegmentKind.Reference
                 ? "Script_SegmentReference"
                 : "Script_SegmentLiteral")
             : BindingOperations.DoNothing;

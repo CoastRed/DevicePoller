@@ -1,5 +1,6 @@
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using Xunit;
 
@@ -336,7 +337,7 @@ public sealed class PollerProjectStoreTests : IDisposable
                         Name = "心跳",
                         Content = "01 02",
                         UseHex = true,
-                        ScriptType = SocketScriptType.Timed,
+                        ScriptType = DebugScriptType.Timed,
                         Enabled = true,
                         IntervalMilliseconds = 1000,
                     }],
@@ -374,7 +375,7 @@ public sealed class PollerProjectStoreTests : IDisposable
         Assert.Equal("心跳", message.Name);
         Assert.Equal("01 02", message.Content);
         Assert.True(message.UseHex);
-        Assert.Equal(SocketScriptType.Timed, message.ScriptType);
+        Assert.Equal(DebugScriptType.Timed, message.ScriptType);
         Assert.True(message.Enabled);
         Assert.Equal(1000, message.IntervalMilliseconds);
 
@@ -436,11 +437,11 @@ public sealed class PollerProjectStoreTests : IDisposable
 
                         UseHex = true,
 
-                        ScriptType = SocketScriptType.AutoReply,
+                        ScriptType = DebugScriptType.AutoReply,
 
                         Enabled = true,
 
-                        MatchType = SocketMatchType.Prefix,
+                        MatchType = DebugMatchType.Prefix,
 
                         MatchPattern = "01",
 
@@ -468,7 +469,7 @@ public sealed class PollerProjectStoreTests : IDisposable
 
         var message = Assert.Single(loaded.SocketSessions[0].PresetMessages);
 
-        Assert.Equal(SocketScriptType.AutoReply, message.ScriptType);
+        Assert.Equal(DebugScriptType.AutoReply, message.ScriptType);
 
         Assert.Equal("1=01, 3=03", message.GroupMatchRules);
 

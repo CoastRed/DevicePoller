@@ -1,3 +1,5 @@
+using DevicePoller.Core.Messaging;
+
 namespace DevicePoller.Core.Socket;
 
 /// <summary>网络调试会话参数（TCP 监听/连接与 UDP 共用一份，按 Kind 取用）</summary>

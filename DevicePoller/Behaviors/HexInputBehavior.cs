@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using DevicePoller.Core.Socket;
+using DevicePoller.Core.Messaging;
 
 namespace DevicePoller.Behaviors;
 
@@ -53,7 +53,7 @@ public static class HexInputBehavior
     private static void Format(TextBox box)
     {
         var text = box.Text ?? string.Empty;
-        var formatted = SocketDataEncoder.FormatHexText(text);
+        var formatted = MessageDataEncoder.FormatHexText(text);
         if (formatted == text)
         {
             return;
