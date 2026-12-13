@@ -587,4 +587,5 @@
   <data name="Serial_TooltipRts" xml:space="preserve"><value>请求发送（RS-232 控制线；启用 RTS/CTS 硬件流控时由驱动接管）</value></data>
   <data name="Serial_TooltipBreak" xml:space="preserve"><value>发送约 100ms 持续低电平 Break 信号，用于特定设备唤醒或总线帧同步</value></data>
   <data name="Serial_ErrDeleteWhileActive" xml:space="preserve"><value>串口正在运行中，请先关闭串口后再删除会话</value></data>
+  <data name="Serial_ErrNoScriptsToExport" xml:space="preserve"><value>当前没有可导出的快捷指令或脚本</value></data>
 </root>

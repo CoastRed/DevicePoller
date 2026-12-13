@@ -441,7 +441,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
     partial void OnUseHexChanged(bool value)
     {
-        RefreshAllLogFormats();
+        // 切换十六进制/文本模式仅作用于后续新收发数据，历史记录保留当初模式不变
         RaiseProjectChanged();
     }
 
@@ -1083,6 +1083,12 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [RelayCommand]
     private async Task ExportScriptsAsync()
     {
+        if (Scripts.Count == 0)
+        {
+            _toastService.ShowError(LangStrings.Get("Serial_ErrNoScriptsToExport"));
+            return;
+        }
+
         var suggested = $"{SanitizeFileName(Name)}_scripts.json";
         var path = await _dialogService.PickSaveFilePathAsync(
             suggested,
@@ -1740,19 +1746,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             {
                 FilteredLogEntries.RemoveAt(0);
             }
-        }
-    }
-
-    private void RefreshAllLogFormats()
-    {
-        foreach (var entry in LogEntries)
-        {
-            entry.RefreshFormat(UseHex, entry.TextEncoding);
-        }
-
-        if (HasSearchText)
-        {
-            RebuildFilteredLogs();
         }
     }
 

@@ -121,6 +121,18 @@ public sealed class SerialSessionViewModelTests : IDisposable
         await vm.SendCommand.ExecuteAsync(null);
         Assert.Equal(System.Text.Encoding.UTF8.GetBytes("湿度"), factory.CreatedSessions[0].SentPayloads[1]);
         Assert.Equal("UTF-8", vm.LogEntries.Last(e => e.IsOutgoing).ModeTag);
+
+        // 切换为十六进制模式后，历史记录内容与模式均不变，仅后续新收发按十六进制生效
+        vm.UseHex = true;
+        Assert.Equal("温度正常", txEntry.Content);
+        Assert.Equal("温度正常", rxEntry.Content);
+        Assert.False(rxEntry.UseHex);
+        Assert.Equal("GBK", rxEntry.ModeTag);
+
+        factory.CreatedSessions[0].SimulateReceive([0xAA, 0x55]);
+        var hexRx = vm.LogEntries.Last(e => e.IsIncoming);
+        Assert.True(hexRx.UseHex);
+        Assert.Equal("AA 55", hexRx.Content);
     }
 
     [Fact]
@@ -397,5 +409,27 @@ public sealed class SerialSessionViewModelTests : IDisposable
     private sealed class InlineClipboard(Action<string> onSet) : IClipboardService
     {
         public void SetText(string text) => onSet(text);
+    }
+
+    [Fact]
+    public async Task ExportScripts_无快捷指令和脚本时仅提示不弹窗不导出()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var exportPath = Path.Combine(_tempDir, "should_not_exist.json");
+        var factory = new StubSerialSessionFactory();
+        var toast = new RecordingToastService();
+        var dialog = new NullDialogService { SaveFilePath = exportPath };
+        await using var vm = new SerialSessionViewModel(
+            factory,
+            CreateConfig(),
+            toast,
+            dialogService: dialog,
+            dispatchToUi: static a => a(),
+            uiFlushIntervalMs: 0);
+
+        await vm.ExportScriptsCommand.ExecuteAsync(null);
+
+        Assert.False(File.Exists(exportPath));
+        Assert.Single(toast.Errors);
     }
 }

@@ -138,19 +138,6 @@ public sealed partial class SerialLogEntry : ObservableObject
 
     #region 格式化与导出
 
-    /// <summary>切换全局展示编码后刷新本条展示文本（系统消息与固定脚本模式保持安全渲染）</summary>
-    public void RefreshFormat(bool useHex, TextEncodingKind textEncoding)
-    {
-        if (IsSystem)
-        {
-            return;
-        }
-
-        UseHex = useHex;
-        TextEncoding = textEncoding;
-        Content = BuildContent(useHex, textEncoding);
-    }
-
     /// <summary>导出为单行文本日志</summary>
     public string FormatExportLine() => IsSystem
         ? $"[{TimestampText}] [{DirectionLabel}] {Content}"
