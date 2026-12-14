@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -25,13 +24,13 @@ public sealed class ThemeService : IThemeService
 {
     #region 字段与构造
 
-    /// <summary>主题定义；IsDark 决定 Semi 原生控件的明暗变体</summary>
-    private sealed record ThemeDefinition(string Name, Uri Source, bool IsDark);
+    /// <summary>主题定义；Factory 按类型直接实例化编译好的主题字典（AOT 安全），IsDark 决定 Semi 原生控件的明暗变体</summary>
+    private sealed record ThemeDefinition(string Name, Func<ResourceDictionary> Factory, bool IsDark);
 
     private static readonly Dictionary<string, ThemeDefinition> Themes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Light"] = new("Light", new Uri("avares://DevicePoller/Themes/Light.axaml"), IsDark: false),
-        ["Dark"] = new("Dark", new Uri("avares://DevicePoller/Themes/Dark.axaml"), IsDark: true),
+        ["Light"] = new("Light", static () => new global::DevicePoller.Themes.Light(), IsDark: false),
+        ["Dark"] = new("Dark", static () => new global::DevicePoller.Themes.Dark(), IsDark: true),
     };
 
     private const string SystemTheme = "System";
@@ -128,7 +127,7 @@ public sealed class ThemeService : IThemeService
             }
         }
 
-        var themeDictionary = (ResourceDictionary)AvaloniaXamlLoader.Load(definition.Source);
+        var themeDictionary = definition.Factory();
         if (index >= 0)
         {
             dictionaries.Insert(index, themeDictionary);

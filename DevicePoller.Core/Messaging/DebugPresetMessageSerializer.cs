@@ -1,26 +1,21 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using DevicePoller.Core.Configuration;
 
 namespace DevicePoller.Core.Messaging;
 
-/// <summary>通信调试预设脚本集 JSON 序列化器（用于脚本导入导出）</summary>
+/// <summary>通信调试预设脚本集 JSON 序列化器（用于脚本导入导出，复用工程源生成上下文保证 AOT 安全）</summary>
 public static class DebugPresetMessageSerializer
 {
     /// <summary>自动回复最大允许延时毫秒数</summary>
     public const int MaxReplyDelayMilliseconds = 5000;
 
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() },
-    };
+    private static PollerProjectJsonContext Options => PollerProjectJsonContext.Default;
 
     /// <summary>把脚本列表导出为格式化 JSON 文本</summary>
     public static string Serialize(IEnumerable<SocketPresetMessageConfig> scripts)
     {
         ArgumentNullException.ThrowIfNull(scripts);
-        return JsonSerializer.Serialize(scripts.ToArray(), Options);
+        return JsonSerializer.Serialize(scripts.ToList(), Options.ListSocketPresetMessageConfig);
     }
 
     /// <summary>从 JSON 文本反序列化脚本列表；格式非法时返回 false</summary>
@@ -34,7 +29,7 @@ public static class DebugPresetMessageSerializer
 
         try
         {
-            var items = JsonSerializer.Deserialize<List<SocketPresetMessageConfig>>(json, Options);
+            var items = JsonSerializer.Deserialize(json, Options.ListSocketPresetMessageConfig);
             if (items is null)
             {
                 return false;

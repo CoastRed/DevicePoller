@@ -1,0 +1,203 @@
+name: Release (Desktop)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（例如 0.2.0 或 0.2.0-beta.1，不带 v 前缀）'
+        required: true
+        type: string
+      create_release:
+        description: '是否同步创建 GitHub Release 草稿（仅手动触发有效）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify & Resolve Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      numeric_version: ${{ steps.meta.outputs.numeric_version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+      is_draft: ${{ steps.meta.outputs.is_draft }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Version Metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            RAW_VERSION="${{ inputs.version }}"
+            VERSION="${RAW_VERSION#v}"
+            TAG="v${VERSION}"
+            SHOULD_RELEASE="${{ inputs.create_release }}"
+            IS_DRAFT="true"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            SHOULD_RELEASE="true"
+            IS_DRAFT="false"
+          fi
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::版本号格式无效: ${VERSION}（期望如 0.2.0 或 0.2.0-beta.1）"
+            exit 1
+          fi
+
+          NUMERIC_VERSION="${VERSION%%-*}"
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=${NUMERIC_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_draft=${IS_DRAFT}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Run Unit Tests Gate
+        run: dotnet test DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj -c Release
+
+  package:
+    name: Package (${{ matrix.rid }})
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native AOT 不支持跨架构编译：每个 RID 必须在相同架构的原生 Runner 上构建
+          - os: windows-latest
+            rid: win-x64
+            archive: zip
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive: tar.gz
+          - os: macos-latest
+            rid: osx-arm64
+            archive: tar.gz
+          - os: macos-26-intel
+            rid: osx-x64
+            archive: tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Publish Native AOT
+        shell: bash
+        run: >
+          dotnet publish DevicePoller.Desktop/DevicePoller.Desktop.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          -p:PublishAot=true
+          -p:StripSymbols=true
+          -p:DebugType=none
+          -p:DebugSymbols=false
+          -p:Version=${{ needs.verify.outputs.version }}
+          -p:AssemblyVersion=${{ needs.verify.outputs.numeric_version }}.0
+          -p:FileVersion=${{ needs.verify.outputs.numeric_version }}.0
+          -p:InformationalVersion=${{ needs.verify.outputs.version }}
+          -o publish/${{ matrix.rid }}
+
+      - name: Remove stray native PDB
+        shell: bash
+        run: find publish/${{ matrix.rid }} -name "*.pdb" -delete
+
+      - name: Archive (Windows zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $name = "DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}.zip"
+          Compress-Archive -Path "publish/${{ matrix.rid }}/*" -DestinationPath "dist/$name" -Force
+
+      - name: Archive (Unix tar.gz)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p dist
+          chmod +x "publish/${{ matrix.rid }}/DevicePoller.Desktop" || true
+          NAME="DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}.tar.gz"
+          tar -czf "dist/${NAME}" -C "publish/${{ matrix.rid }}" .
+
+      - name: Upload Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}
+          path: dist/*
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: [ verify, package ]
+    if: needs.verify.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download All Package Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256 Checksums
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum DevicePoller-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ needs.verify.outputs.tag }}"
+          FLAGS=(--title "DevicePoller ${TAG}" --generate-notes)
+          if [[ "${{ needs.verify.outputs.is_prerelease }}" == "true" ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          if [[ "${{ needs.verify.outputs.is_draft }}" == "true" ]]; then
+            FLAGS+=(--draft)
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+          else
+            gh release create "${TAG}" release-assets/* "${FLAGS[@]}"
+          fi

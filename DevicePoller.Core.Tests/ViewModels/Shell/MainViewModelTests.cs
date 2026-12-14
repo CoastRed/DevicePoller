@@ -170,24 +170,23 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void ViewLocator_所有页面ViewModel均可按命名空间约定解析到对应视图()
+    public void ViewLocator_所有页面ViewModel均已显式登记路由()
     {
         var main = CreateMain();
-        var uiAssembly = typeof(MainViewModel).Assembly;
-        var viewModelTypes = main.NavItems
+
+        // Native AOT 下 ViewLocator 不再使用反射，漏登记会导致页面显示 NotFound 占位，此处守护
+        var pageTypes = main.NavItems
             .Select(item => item.Page.GetType())
             .Append(typeof(MainViewModel))
             .Append(typeof(ConnectionViewModel))
             .Distinct();
 
-        foreach (var vmType in viewModelTypes)
+        foreach (var vmType in pageTypes)
         {
-            var expectedViewName = vmType.FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-            var viewType = uiAssembly.GetType(expectedViewName);
-            Assert.NotNull(viewType);
-            Assert.True(typeof(Avalonia.Controls.Control).IsAssignableFrom(viewType));
+            Assert.True(ViewLocator.IsRegistered(vmType), $"页面 ViewModel 未登记路由: {vmType.FullName}");
         }
     }
+
 
     private static MainViewModel CreateMain()
     {

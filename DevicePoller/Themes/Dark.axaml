@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:Class="DevicePoller.Themes.Dark">
     <!-- Dark 主题：自包含全部 36 个语义 key；主色亮色设计，OnPrimary 用深色文字保证对比度 -->
     <x:String x:Key="__ThemeIdentifier">Dark</x:String>
     <SolidColorBrush x:Key="PageBackgroundBrush" Color="#0F172A" />
