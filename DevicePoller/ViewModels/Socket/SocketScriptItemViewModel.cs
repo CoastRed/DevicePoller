@@ -1,7 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DevicePoller.Core.Configuration;
-using DevicePoller.Core.Socket;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
 
@@ -23,7 +23,14 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>内容按十六进制解析（脚本与该模式绑定）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextMode))]
+    [NotifyPropertyChangedFor(nameof(ModeDisplay))]
     public partial bool UseHex { get; set; }
+
+    /// <summary>文本模式下的字符编码（仅非十六进制脚本生效）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EncodingDisplay))]
+    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
 
     /// <summary>是否启用（定时与自动回复脚本连接后自动生效）</summary>
     [ObservableProperty]
@@ -31,7 +38,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>脚本类型</summary>
     [ObservableProperty]
-    public partial SocketScriptType ScriptType { get; set; }
+    public partial DebugScriptType ScriptType { get; set; }
 
     /// <summary>定时发送间隔毫秒（定时脚本专用）</summary>
     [ObservableProperty]
@@ -39,7 +46,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
 
     /// <summary>自动回复匹配规则类型（自动回复脚本专用）</summary>
     [ObservableProperty]
-    public partial SocketMatchType MatchType { get; set; }
+    public partial DebugMatchType MatchType { get; set; }
 
     /// <summary>自动回复匹配内容（自动回复脚本专用）</summary>
     [ObservableProperty]
@@ -58,6 +65,10 @@ public partial class SocketScriptItemViewModel : ObservableObject
     [ObservableProperty]
 
     public partial string CustomSuffix { get; set; } = string.Empty;
+
+    /// <summary>自动回复延时毫秒（0~5000，仅自动回复脚本专用）</summary>
+    [ObservableProperty]
+    public partial int ReplyDelayMilliseconds { get; set; }
 
 
 
@@ -106,18 +117,29 @@ public partial class SocketScriptItemViewModel : ObservableObject
     }
 
     /// <summary>是否为自动化脚本（定时或自动回复，手动脚本无启用开关）</summary>
-    public bool IsAutomated => ScriptType != SocketScriptType.Manual;
+    public bool IsAutomated => ScriptType != DebugScriptType.Manual;
 
     /// <summary>类型显示文本（创建时语言定格）</summary>
     public string TypeDisplay => LangStrings.Get(ScriptType switch
     {
-        SocketScriptType.Timed => "Script_TypeTimed",
-        SocketScriptType.AutoReply => "Script_TypeAutoReply",
+        DebugScriptType.Timed => "Script_TypeTimed",
+        DebugScriptType.AutoReply => "Script_TypeAutoReply",
         _ => "Script_TypeManual",
     });
 
     /// <summary>模式显示文本（创建时语言定格）</summary>
     public string ModeDisplay => LangStrings.Get(UseHex ? "Socket_TagHex" : "Socket_TagText");
+
+    /// <summary>是否为文本模式脚本（控制文本编码标签显隐）</summary>
+    public bool IsTextMode => !UseHex;
+
+    /// <summary>文本编码显示标签（UTF-8 / GBK / ASCII）</summary>
+    public string EncodingDisplay => TextEncoding switch
+    {
+        TextEncodingKind.Gbk => "GBK",
+        TextEncodingKind.Ascii => "ASCII",
+        _ => "UTF-8",
+    };
 
     /// <summary>从工程配置创建条目</summary>
     public static SocketScriptItemViewModel FromConfig(SocketPresetMessageConfig config)
@@ -126,6 +148,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
             Name = config.Name,
             Content = config.Content,
             UseHex = config.UseHex,
+            TextEncoding = config.TextEncoding,
             Enabled = config.Enabled,
             ScriptType = config.ScriptType,
             IntervalMilliseconds = config.IntervalMilliseconds,
@@ -137,6 +160,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
             ChecksumMode = config.ChecksumMode,
             TerminatorMode = config.TerminatorMode,
             CustomSuffix = config.CustomSuffix,
+            ReplyDelayMilliseconds = config.ReplyDelayMilliseconds,
         };
 
     /// <summary>导出为工程配置</summary>
@@ -145,6 +169,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         Name = Name,
         Content = Content,
         UseHex = UseHex,
+        TextEncoding = TextEncoding,
         Enabled = Enabled,
         ScriptType = ScriptType,
         IntervalMilliseconds = IntervalMilliseconds,
@@ -156,6 +181,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         ChecksumMode = ChecksumMode,
         TerminatorMode = TerminatorMode,
         CustomSuffix = CustomSuffix,
+        ReplyDelayMilliseconds = ReplyDelayMilliseconds,
     };
 
     /// <summary>从对话框结果值拷贝</summary>
@@ -164,6 +190,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         Name = source.Name;
         Content = source.Content;
         UseHex = source.UseHex;
+        TextEncoding = source.TextEncoding;
         Enabled = source.Enabled;
         ScriptType = source.ScriptType;
         IntervalMilliseconds = source.IntervalMilliseconds;
@@ -175,6 +202,7 @@ public partial class SocketScriptItemViewModel : ObservableObject
         ChecksumMode = source.ChecksumMode;
         TerminatorMode = source.TerminatorMode;
         CustomSuffix = source.CustomSuffix;
+        ReplyDelayMilliseconds = source.ReplyDelayMilliseconds;
     }
 
     partial void OnEnabledChanged(bool value) => EnabledChanged?.Invoke(this, EventArgs.Empty);

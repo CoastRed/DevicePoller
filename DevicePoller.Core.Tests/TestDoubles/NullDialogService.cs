@@ -3,7 +3,7 @@ using DevicePoller.ViewModels.Dialogs;
 
 namespace DevicePoller.Core.Tests.TestDoubles;
 
-/// <summary>对话框桩：连接与网络会话对话框恒返回 null，确认对话框返回构造时给定的值</summary>
+/// <summary>对话框桩：连接与会话对话框按预设结果返回，确认对话框返回构造时给定的值</summary>
 public sealed class NullDialogService : IDialogService
 {
     public NullDialogService() : this(false)
@@ -24,11 +24,24 @@ public sealed class NullDialogService : IDialogService
     public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
         => Task.FromResult<SocketSessionDialogResult?>(null);
 
+    /// <summary>串口会话对话框预设结果，未指定视为取消</summary>
+    public SerialSessionDialogResult? SerialSessionResult { get; set; }
+
+    /// <summary>串口会话对话框桩实现</summary>
+    public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
+        => Task.FromResult(SerialSessionResult);
+
     /// <summary>保存文件对话框：返回测试指定的路径，未指定视为取消</summary>
     public string? SaveFilePath { get; set; }
+
+    /// <summary>打开文件对话框：返回测试指定的路径，未指定视为取消</summary>
+    public string? OpenFilePath { get; set; }
 
     /// <summary>保存文件对话框桩实现</summary>
     public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
         => Task.FromResult(SaveFilePath);
 
+    /// <summary>打开文件对话框桩实现</summary>
+    public Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null)
+        => Task.FromResult(OpenFilePath);
 }

@@ -1,9 +1,9 @@
-namespace DevicePoller.Core.Socket;
+namespace DevicePoller.Core.Messaging;
 
 /// <summary>发送附加内容构建器：按固定顺序拼接 原始数据 → 校验码 → 结束符 → 自定义尾串</summary>
 public static class SendSuffixBuilder
 {
-    /// <summary>构建附加后的完整发送数据；自定义尾串解析失败返回错误资源键</summary>
+    /// <summary>构建附加后的完整发送数据（默认 UTF-8 解析自定义文本尾串）；自定义尾串解析失败返回错误资源键</summary>
     public static bool TryBuild(
         byte[] data,
         SendChecksumMode checksumMode,
@@ -12,12 +12,24 @@ public static class SendSuffixBuilder
         bool useHex,
         out byte[] result,
         out string errorKey)
+        => TryBuild(data, checksumMode, terminatorMode, customSuffix, useHex, TextEncodingKind.Utf8, out result, out errorKey);
+
+    /// <summary>按指定字符编码构建附加后的完整发送数据；自定义尾串解析失败返回错误资源键</summary>
+    public static bool TryBuild(
+        byte[] data,
+        SendChecksumMode checksumMode,
+        SendTerminatorMode terminatorMode,
+        string customSuffix,
+        bool useHex,
+        TextEncodingKind encodingKind,
+        out byte[] result,
+        out string errorKey)
     {
         // 自定义尾串附加在最后且不参与校验计算，解析规则与会话编码模式一致
         var customBytes = Array.Empty<byte>();
         if (!string.IsNullOrWhiteSpace(customSuffix))
         {
-            if (!SocketDataEncoder.TryParse(customSuffix, useHex, out customBytes))
+            if (!MessageDataEncoder.TryParse(customSuffix, useHex, encodingKind, out customBytes))
             {
                 result = [];
                 errorKey = "Socket_LogCustomSuffixInvalid";

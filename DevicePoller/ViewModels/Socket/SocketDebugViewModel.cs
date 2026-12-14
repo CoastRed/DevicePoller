@@ -99,6 +99,7 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         }
 
         var index = Sessions.IndexOf(session);
+        _ = session.StopFileLoggingAsync();
         Sessions.Remove(session);
         session.Dispose();
         if (ReferenceEquals(SelectedSession, session))
@@ -129,12 +130,22 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
                 RemoteHost = session.RemoteHost,
                 RemotePort = session.RemotePort,
                 UseHex = session.UseHex,
+                TextEncoding = session.TextEncoding,
                 ChecksumMode = session.ChecksumMode,
                 TerminatorMode = session.TerminatorMode,
                 CustomSuffix = session.CustomSuffix,
             },
             PresetMessages = session.ExportScripts(),
         }).ToList();
+
+    /// <summary>应用退出前安全刷盘关闭全部网络会话的实时落盘文件流</summary>
+    public async Task CloseAllFileLoggersAsync()
+    {
+        foreach (var session in Sessions)
+        {
+            await session.StopFileLoggingAsync();
+        }
+    }
 
     /// <summary>语言热切换后刷新会话派生文案</summary>
     protected override void OnCultureChangedCore()
@@ -168,7 +179,15 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
             => Task.FromResult<SocketSessionDialogResult?>(null);
 
         /// <summary>保存文件对话框按取消处理</summary>
+        public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
+            => Task.FromResult<SerialSessionDialogResult?>(null);
+
+        /// <summary>保存文件对话框按取消处理</summary>
         public Task<string?> PickSaveFilePathAsync(string suggestedFileName)
+            => Task.FromResult<string?>(null);
+
+        /// <summary>打开文件对话框按取消处理</summary>
+        public Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null)
             => Task.FromResult<string?>(null);
 
     }

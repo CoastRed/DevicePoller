@@ -1,43 +1,69 @@
-name: build
+name: CI (Desktop)
 
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.gitignore'
+  pull_request:
+    branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.gitignore'
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            rid: win-x64
-          - os: ubuntu-latest
-            rid: linux-x64
-          - os: macos-latest
-            rid: osx-x64
+        os: [ ubuntu-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
 
-      - name: Build (Desktop)
+      - name: Build Desktop (Release)
         run: dotnet build DevicePoller.Desktop/DevicePoller.Desktop.csproj -c Release
 
-      - name: Test (Core)
-        run: dotnet test DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj -c Release
-
-      - name: Publish (self-contained single file)
+      - name: Test Core (Release)
         run: >
-          dotnet publish DevicePoller.Desktop/DevicePoller.Desktop.csproj
-          -c Release -r ${{ matrix.rid }} --self-contained true
-          -p:PublishSingleFile=true
-          -o artifacts/${{ matrix.rid }}
+          dotnet test DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj
+          -c Release
+          --logger "trx;LogFileName=test-results-${{ matrix.os }}.trx"
+          --results-directory TestResults
 
-      - uses: actions/upload-artifact@v4
+      # 发布流水线使用 Native AOT：任何反射式序列化 / 动态代码都会让发布产物运行时崩溃，
+      # 此处把 AOT/Trim 分析器警告升级为错误，在合入 main 前拦截
+      - name: Native AOT Compatibility Gate
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: >
+          dotnet build DevicePoller.Desktop/DevicePoller.Desktop.csproj
+          -c Release --no-incremental
+          -p:EnableAotAnalyzer=true
+          -p:EnableTrimAnalyzer=true
+          "-warnaserror:IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2104;IL2122;IL3050;IL3051;IL3052;IL3053"
+
+      - name: Upload Test Results on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          name: DevicePoller-${{ matrix.rid }}
-          path: artifacts/${{ matrix.rid }}
+          name: test-results-${{ matrix.os }}
+          path: TestResults/*.trx
+          retention-days: 7

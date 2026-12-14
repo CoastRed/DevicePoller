@@ -4,6 +4,7 @@ using DevicePoller.Navigation;
 using DevicePoller.ViewModels.Base;
 using DevicePoller.ViewModels.Plc;
 using DevicePoller.ViewModels.Settings;
+using DevicePoller.ViewModels.Serial;
 using DevicePoller.ViewModels.Socket;
 
 namespace DevicePoller.ViewModels.Shell;
@@ -42,6 +43,9 @@ public sealed partial class NavItemViewModel : ViewModelBase
 
     /// <summary>是否为网络调试页（导航图标切换用）</summary>
     public bool IsSocketPage => Page is SocketDebugViewModel;
+
+    /// <summary>是否为串口调试页（导航图标切换用）</summary>
+    public bool IsSerialPage => Page is SerialDebugViewModel;
 
     /// <summary>菜单在分组内的序号（用于依次展开动画）</summary>
     public int MenuIndex { get; }

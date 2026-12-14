@@ -1,3 +1,4 @@
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Localization;
 using Xunit;
@@ -19,7 +20,7 @@ public sealed class SocketScriptFormViewModelTests
     [Fact]
     public void 校验_文本自动回复仅需匹配内容与内容()
     {
-        var form = CreateForm(SocketScriptType.AutoReply);
+        var form = CreateForm(DebugScriptType.AutoReply);
         Assert.Equal("Script_ErrorMatchRules", form.Validate());
 
         form.MatchPattern = "01";
@@ -85,7 +86,7 @@ public sealed class SocketScriptFormViewModelTests
     [Fact]
     public void 校验_文本模式不校验十六进制增强字段()
     {
-        var form = CreateForm(SocketScriptType.AutoReply);
+        var form = CreateForm(DebugScriptType.AutoReply);
         form.MatchPattern = "01";
         form.AddByteRuleCommand.Execute(null);
         form.ByteRules[0].GroupIndexText = "bad";
@@ -126,9 +127,9 @@ public sealed class SocketScriptFormViewModelTests
         Assert.Equal("1", reloaded.ByteRules[0].GroupIndexText);
         Assert.Equal("01", reloaded.ByteRules[0].ValueText);
         Assert.Equal(3, reloaded.ReplySegments.Count);
-        Assert.Equal(SocketReplySegmentKind.Reference, reloaded.ReplySegments[0].Kind);
+        Assert.Equal(MessageReplySegmentKind.Reference, reloaded.ReplySegments[0].Kind);
         Assert.Equal("1", reloaded.ReplySegments[0].GroupIndexText);
-        Assert.Equal(SocketReplySegmentKind.Literal, reloaded.ReplySegments[2].Kind);
+        Assert.Equal(MessageReplySegmentKind.Literal, reloaded.ReplySegments[2].Kind);
         Assert.Equal("05 06", reloaded.ReplySegments[2].LiteralText);
     }
 
@@ -219,7 +220,7 @@ public sealed class SocketScriptFormViewModelTests
             LangStrings.Format("Script_ReplyExtrasFormat", LangStrings.Get("SendChecksum_Sum8"), LangStrings.Get("SendTerminator_Cr")),
             form.ReplyExtrasText);
     }
-    private static SocketScriptFormViewModel CreateForm(SocketScriptType scriptType)
+    private static SocketScriptFormViewModel CreateForm(DebugScriptType scriptType)
     {
         var form = new SocketScriptFormViewModel { ScriptType = scriptType };
         form.Content = "01";
@@ -228,7 +229,7 @@ public sealed class SocketScriptFormViewModelTests
 
     private static SocketScriptFormViewModel CreateHexAutoReplyForm()
     {
-        var form = CreateForm(SocketScriptType.AutoReply);
+        var form = CreateForm(DebugScriptType.AutoReply);
         form.SelectedMode = form.ModeOptions.First(option => option.UseHex);
         return form;
     }

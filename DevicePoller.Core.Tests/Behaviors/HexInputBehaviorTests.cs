@@ -1,3 +1,4 @@
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using Xunit;
 using DevicePoller.Behaviors;
@@ -33,7 +34,7 @@ public sealed class HexInputBehaviorTests
     public void 中间插入_格式化后光标落在输入字符之后()
     {
         // 在第二组中间插入 A 后格式化为 "01 0A 20 3"，光标逻辑位置 4 应落在第二组之后
-        var formatted = SocketDataEncoder.FormatHexText("01 0A2 03");
+        var formatted = MessageDataEncoder.FormatHexText("01 0A2 03");
 
         Assert.Equal("01 0A 20 3", formatted);
         Assert.Equal(6, HexInputBehavior.ToCaretIndex(formatted, 4));

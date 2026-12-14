@@ -1,3 +1,5 @@
+using DevicePoller.Core.Messaging;
+
 namespace DevicePoller.Core.Socket;
 
 /// <summary>网络调试会话参数（TCP 监听/连接与 UDP 共用一份，按 Kind 取用）</summary>
@@ -26,6 +28,9 @@ public sealed record SocketSessionSettings
 
     /// <summary>收发内容按十六进制解析与显示</summary>
     public bool UseHex { get; init; }
+
+    /// <summary>文本收发字符编码（默认 UTF-8，支持 GBK/ASCII）</summary>
+    public TextEncodingKind TextEncoding { get; init; } = TextEncodingKind.Utf8;
 
     /// <summary>发送附加校验模式</summary>
     public SendChecksumMode ChecksumMode { get; init; }

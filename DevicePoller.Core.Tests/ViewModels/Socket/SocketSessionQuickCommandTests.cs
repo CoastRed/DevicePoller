@@ -1,5 +1,6 @@
 using System.Text;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
@@ -25,7 +26,7 @@ public sealed class SocketSessionQuickCommandTests
 
         var script = Assert.Single(viewModel.Scripts);
         Assert.Equal("快捷1", script.Name);
-        Assert.Equal(SocketScriptType.Manual, script.ScriptType);
+        Assert.Equal(DebugScriptType.Manual, script.ScriptType);
         Assert.Equal(SendChecksumMode.Sum8, script.ChecksumMode);
         Assert.Equal(SendTerminatorMode.Crlf, script.TerminatorMode);
         Assert.Equal(string.Empty, viewModel.QuickDraft.Name);
@@ -168,5 +169,84 @@ public sealed class SocketSessionQuickCommandTests
         await viewModel.ExportLogCommand.ExecuteAsync(null);
 
         Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task 会话主发送与快捷指令_按各自文本编码发送且切换编码不改历史记录()
+    {
+        var factory = new StubSocketSessionFactory();
+        var vm = new SocketSessionViewModel(
+            factory,
+            new SocketSessionConfig
+            {
+                Name = "TCP设备",
+                Settings = new SocketSessionSettings
+                {
+                    Kind = SocketSessionKind.TcpClient,
+                    UseHex = false,
+                    TextEncoding = TextEncodingKind.Gbk,
+                },
+            });
+
+        await vm.StartSessionCommand.ExecuteAsync(null);
+        vm.InputText = "温度正常";
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.True(MessageDataEncoder.TryParse("温度正常", false, TextEncodingKind.Gbk, out var gbkBytes));
+        Assert.Equal(gbkBytes, factory.Session.SentFrames[0]);
+        var firstLog = vm.LogEntries.Last(e => !e.IsSystem);
+        Assert.Equal("温度正常", firstLog.Content);
+        Assert.Equal("GBK", firstLog.ModeLabel);
+
+        // 切换会话文本编码为 UTF-8，历史日志保持原内容与 GBK 标签不变
+        vm.TextEncoding = TextEncodingKind.Utf8;
+        Assert.Equal("温度正常", firstLog.Content);
+        Assert.Equal("GBK", firstLog.ModeLabel);
+
+        // 在会话为 UTF-8 时执行一条独立设置为 GBK 的快捷指令，严格按脚本自身 GBK 发出
+        vm.QuickDraft.Name = "查温度";
+        vm.QuickDraft.Content = "温度";
+        vm.QuickDraft.TextEncoding = TextEncodingKind.Gbk;
+        vm.AddQuickCommandCommand.Execute(null);
+        var quick = Assert.Single(vm.Scripts);
+        Assert.Equal(TextEncodingKind.Gbk, quick.TextEncoding);
+
+        await vm.SendScriptCommand.ExecuteAsync(quick);
+        Assert.True(MessageDataEncoder.TryParse("温度", false, TextEncodingKind.Gbk, out var gbkQuick));
+        Assert.Equal(gbkQuick, factory.Session.SentFrames[1]);
+        Assert.Equal("GBK", vm.LogEntries.Last(e => !e.IsSystem).ModeLabel);
+    }
+
+    [Fact]
+    public async Task 暂停滚动与实时落盘_文本模式完整异步写入磁盘()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"DevicePollerSocketLive_{Guid.NewGuid():N}.log");
+        try
+        {
+            var vm = CreateStartedSession();
+            Assert.False(vm.PauseAutoScroll);
+            vm.PauseAutoScroll = true;
+            Assert.True(vm.PauseAutoScroll);
+
+            await vm.StartFileLoggingAsync(path);
+            Assert.True(vm.IsFileLogging);
+            Assert.Equal(path, vm.FileLogPath);
+
+            vm.InputText = "PING";
+            await vm.SendCommand.ExecuteAsync(null);
+            await vm.StopFileLoggingAsync();
+
+            Assert.False(vm.IsFileLogging);
+            Assert.Equal(string.Empty, vm.FileLogPath);
+            var content = await File.ReadAllTextAsync(path);
+            Assert.Contains("PING", content);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
     }
 }

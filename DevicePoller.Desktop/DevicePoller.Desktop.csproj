@@ -23,4 +23,10 @@
   <ItemGroup>
     <ProjectReference Include="..\DevicePoller\DevicePoller.csproj" />
   </ItemGroup>
+  <!-- SkiaSharp / HarfBuzzSharp 的原生 PDB 会原样复制到发布目录，单文件发布无需携带 -->
+  <Target Name="RemoveNativePdbsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>

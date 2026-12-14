@@ -2,14 +2,22 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Socket.TouchSocket;
 using DevicePoller.Localization;
 using DevicePoller.Navigation;
 using DevicePoller.Services;
+using DevicePoller.ViewModels.Plc;
+using DevicePoller.ViewModels.Serial;
+using DevicePoller.ViewModels.Settings;
+using DevicePoller.ViewModels.Shell;
+using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RentADeveloper.ResXLocalization;
@@ -17,17 +25,16 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using System.Globalization;
-using DevicePoller.ViewModels.Plc;
-using DevicePoller.ViewModels.Settings;
-using DevicePoller.ViewModels.Shell;
-using DevicePoller.ViewModels.Socket;
-using DevicePoller.Views.Shell;
 
 namespace DevicePoller;
 
 public partial class App : Application
 {
     private static ServiceProvider? services;
+    private bool _serialShutdownCompleted;
+
+    /// <summary>可选平台串口枚举器工厂（桌面入口注入 Windows 友好名实现，其他端使用 Core 默认实现）</summary>
+    public static Func<ISerialPortEnumerator>? SerialPortEnumeratorFactory { get; set; }
 
     public override void Initialize()
     {
@@ -60,6 +67,9 @@ public partial class App : Application
             builder.AddSerilog(dispose: true);
         });
         serviceCollection.AddSingleton<ISocketSessionFactory>(new TouchSocketSessionFactory());
+        serviceCollection.AddSingleton<ISerialSessionFactory>(new SystemSerialSessionFactory());
+        serviceCollection.AddSingleton<ISerialPortEnumerator>(_ =>
+            SerialPortEnumeratorFactory?.Invoke() ?? new SystemSerialPortEnumerator());
         serviceCollection.AddSingleton<IProtocolClientFactory>(serviceProvider =>
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
@@ -77,6 +87,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
         serviceCollection.AddSingleton<ConfigViewModel>();
         serviceCollection.AddSingleton<SocketDebugViewModel>();
+        serviceCollection.AddSingleton<SerialDebugViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
         services = serviceCollection.BuildServiceProvider();
 
@@ -95,8 +106,14 @@ public partial class App : Application
             services.GetRequiredService<ClipboardService>().Install(desktop.MainWindow);
             desktop.ShutdownRequested += (s, e) =>
             {
-                // 退出前保存工程（连接、轮询、日志等级）
+                // 退出前保存工程并在存在活动串口或落盘任务时异步安全收尾，避免阻塞 UI 或锁死端口
                 mainViewModel.SaveProjectCommand.Execute(null);
+                if (!_serialShutdownCompleted && (mainViewModel.SerialDebug.Sessions.Any(static session => session.IsActive || session.IsFileLogging) || mainViewModel.SocketDebug.Sessions.Any(static session => session.IsFileLogging)))
+                {
+                    e.Cancel = true;
+                    _serialShutdownCompleted = true;
+                    _ = ShutdownSerialAndExitAsync(mainViewModel, desktop);
+                }
             };
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime singleViewFactoryApplicationLifetime)
@@ -125,6 +142,22 @@ public partial class App : Application
     /// <summary>Serilog 全局等级开关（界面切换即时生效）</summary>
     public static LoggingLevelSwitch LevelSwitch { get; private set; } = new(LogEventLevel.Information);
 
+    private static async Task ShutdownSerialAndExitAsync(
+        MainViewModel mainViewModel,
+        IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        try
+        {
+            await Task.WhenAll(mainViewModel.CloseSerialSessionsAsync(), mainViewModel.SocketDebug.CloseAllFileLoggersAsync()).WaitAsync(TimeSpan.FromSeconds(1));
+        }
+        catch
+        {
+            // 超时或清理异常不阻止应用退出
+        }
+
+        Dispatcher.UIThread.Post(() => desktop.Shutdown());
+    }
+
     private static void ConfigureLogging(LogSettings logSettings)
     {
         LevelSwitch = new LoggingLevelSwitch(LoggingController.Parse(logSettings.MinimumLevel));
@@ -137,9 +170,3 @@ public partial class App : Application
             .CreateLogger();
     }
 }
-
-
-
-
-
-

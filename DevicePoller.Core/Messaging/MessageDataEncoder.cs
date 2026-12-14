@@ -1,25 +1,49 @@
 using System.Text;
 
-namespace DevicePoller.Core.Socket;
+namespace DevicePoller.Core.Messaging;
 
-/// <summary>网络调试收发内容编码器（十六进制与 ASCII 文本互转）</summary>
-public static class SocketDataEncoder
+/// <summary>通用收发消息编解码器（支持十六进制与 UTF-8 / ASCII / GBK 文本互转）</summary>
+public static class MessageDataEncoder
 {
-    /// <summary>按编码模式把输入文本解析为字节数组</summary>
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
+    private static readonly Encoding GbkEncoding;
+
+    static MessageDataEncoder()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        GbkEncoding = Encoding.GetEncoding(
+            936,
+            EncoderFallback.ReplacementFallback,
+            DecoderFallback.ReplacementFallback);
+    }
+
+    /// <summary>获取编码类型对应的字符编码实例（解码非法字节采用替代符安全容错）</summary>
+    public static Encoding GetEncoding(TextEncodingKind encodingKind) => encodingKind switch
+    {
+        TextEncodingKind.Ascii => Encoding.ASCII,
+        TextEncodingKind.Gbk => GbkEncoding,
+        _ => Utf8NoBom,
+    };
+
+    /// <summary>按编码模式把输入文本解析为字节数组（默认 UTF-8）</summary>
     public static bool TryParse(string text, bool useHex, out byte[] data)
+        => TryParse(text, useHex, TextEncodingKind.Utf8, out data);
+
+    /// <summary>按编码模式与字符集把输入文本解析为字节数组</summary>
+    public static bool TryParse(string text, bool useHex, TextEncodingKind encodingKind, out byte[] data)
     {
         if (useHex)
         {
             return TryParseHex(text, out data);
         }
 
-        data = Encoding.UTF8.GetBytes(text);
+        data = GetEncoding(encodingKind).GetBytes(text);
         return true;
     }
 
-    /// <summary>按编码模式把字节数组转换为显示文本</summary>
-    public static string ToDisplayText(byte[] data, bool useHex)
-        => useHex ? ToHexText(data) : Encoding.UTF8.GetString(data);
+    /// <summary>按编码模式与字符集把字节数组转换为显示文本</summary>
+    public static string ToDisplayText(byte[] data, bool useHex, TextEncodingKind encodingKind = TextEncodingKind.Utf8)
+        => useHex ? ToHexText(data) : GetEncoding(encodingKind).GetString(data);
 
     /// <summary>清洗并格式化十六进制输入：去分隔符与 0x 前缀、转大写、每两位插入空格</summary>
     public static string FormatHexText(string? text)

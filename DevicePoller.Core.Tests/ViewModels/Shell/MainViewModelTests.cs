@@ -32,10 +32,15 @@ public sealed class MainViewModelTests
 
         var settingsItem = Assert.Single(settingsGroup.Children);
         Assert.Same(main.Config, settingsItem.Page);
-        Assert.Equal(5, main.NavItems.Count);
+        Assert.Equal(6, main.NavItems.Count);
+        var commGroup = Assert.Single(main.NavigationGroups, item => item.IsSocketGroup);
+        Assert.Equal(LangStrings.Get("Main_CommGroup"), commGroup.Header);
+        Assert.Equal(2, commGroup.Children.Count);
         var socketItem = main.NavItems[3];
+        var serialItem = main.NavItems[4];
         Assert.Same(main.SocketDebug, socketItem.Page);
-        Assert.Same(settingsItem, main.NavItems[4]);
+        Assert.Same(main.SerialDebug, serialItem.Page);
+        Assert.Same(settingsItem, main.NavItems[5]);
 
         Assert.Same(main.NavItems[0].Page, main.SelectedNavItem?.Page);
     }
@@ -103,7 +108,7 @@ public sealed class MainViewModelTests
     public void 选中设置菜单_切换到配置页()
     {
         var main = CreateMain();
-        var settingsItem = main.NavItems[4];
+        var settingsItem = main.NavItems[^1];
 
         main.SelectedNavItem = settingsItem;
 
@@ -127,7 +132,9 @@ public sealed class MainViewModelTests
             Assert.NotEqual(chineseClientTitle, main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_TabClient"), main.NavItems[0].Header);
             Assert.Equal(LangStrings.Get("Main_ClientDescription"), main.NavItems[0].Description);
-            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[4].Header);
+            Assert.Equal(LangStrings.Get("Main_CommGroup"), main.NavigationGroups[1].Header);
+            Assert.Equal(LangStrings.Get("Main_TabSerial"), main.SerialDebugNavItem?.Header);
+            Assert.Equal(LangStrings.Get("Main_Settings"), main.NavItems[^1].Header);
         }
         finally
         {
@@ -163,24 +170,23 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void ViewLocator_所有页面ViewModel均可按命名空间约定解析到对应视图()
+    public void ViewLocator_所有页面ViewModel均已显式登记路由()
     {
         var main = CreateMain();
-        var uiAssembly = typeof(MainViewModel).Assembly;
-        var viewModelTypes = main.NavItems
+
+        // Native AOT 下 ViewLocator 不再使用反射，漏登记会导致页面显示 NotFound 占位，此处守护
+        var pageTypes = main.NavItems
             .Select(item => item.Page.GetType())
             .Append(typeof(MainViewModel))
             .Append(typeof(ConnectionViewModel))
             .Distinct();
 
-        foreach (var vmType in viewModelTypes)
+        foreach (var vmType in pageTypes)
         {
-            var expectedViewName = vmType.FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-            var viewType = uiAssembly.GetType(expectedViewName);
-            Assert.NotNull(viewType);
-            Assert.True(typeof(Avalonia.Controls.Control).IsAssignableFrom(viewType));
+            Assert.True(ViewLocator.IsRegistered(vmType), $"页面 ViewModel 未登记路由: {vmType.FullName}");
         }
     }
+
 
     private static MainViewModel CreateMain()
     {
