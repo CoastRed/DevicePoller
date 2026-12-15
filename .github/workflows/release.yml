@@ -149,7 +149,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          chmod +x "publish/${{ matrix.rid }}/DevicePoller.Desktop" || true
+          chmod +x "publish/${{ matrix.rid }}/DevicePoller" || true
           NAME="DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}.tar.gz"
           tar -czf "dist/${NAME}" -C "publish/${{ matrix.rid }}" .
 
