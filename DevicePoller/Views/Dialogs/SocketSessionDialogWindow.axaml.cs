@@ -11,7 +11,7 @@ public partial class SocketSessionDialogWindow : Window
     {
         InitializeComponent();
         DataContextChanged += (_, _) => HookViewModel();
-        Opened += (_, _) => NameInput.Focus();
+        Opened += (_, _) => Form.FocusNameInput();
         KeyDown += OnDialogKeyDown;
         HookViewModel();
     }

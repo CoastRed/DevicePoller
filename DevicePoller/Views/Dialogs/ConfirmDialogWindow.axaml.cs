@@ -11,10 +11,10 @@ public partial class ConfirmDialogWindow : Window
     public ConfirmDialogWindow()
     {
         InitializeComponent();
-        ConfirmButton.Click += (_, _) => CloseWith(true);
-        CancelButton.Click += (_, _) => CloseWith(false);
+        ConfirmContent.Confirmed += (_, _) => CloseWith(true);
+        ConfirmContent.Cancelled += (_, _) => CloseWith(false);
         // 打开时焦点默认落到「取消」，避免误按 Enter 触发删除
-        Opened += (_, _) => CancelButton.Focus();
+        Opened += (_, _) => ConfirmContent.FocusCancelButton();
         KeyDown += OnDialogKeyDown;
     }
 
@@ -22,8 +22,7 @@ public partial class ConfirmDialogWindow : Window
     public static async Task<bool> ShowAsync(Window owner, string title, string message)
     {
         var dialog = new ConfirmDialogWindow { Title = title };
-        dialog.TitleText.Text = title;
-        dialog.MessageText.Text = message;
+        dialog.ConfirmContent.SetMessage(title, message);
         return await dialog.ShowOwnedAsync(owner, () => dialog._isConfirmed);
     }
 
@@ -31,14 +30,6 @@ public partial class ConfirmDialogWindow : Window
     {
         _isConfirmed = isConfirmed;
         Close();
-    }
-
-    private void OnTitleBandPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            BeginMoveDrag(e);
-        }
     }
 
     private void OnDialogKeyDown(object? sender, KeyEventArgs e)

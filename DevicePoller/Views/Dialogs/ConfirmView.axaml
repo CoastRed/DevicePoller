@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="440"
+             x:Class="DevicePoller.Views.Dialogs.ConfirmView">
+    <!-- 删除等破坏性操作的确认内容：桌面窗口与移动端覆盖层共用，确认 / 取消以事件通知宿主 -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- 顶部危险色带（桌面窗口中可按住拖动，无右上角关闭按钮） -->
+        <Border Grid.Row="0" Classes="dialogBand danger"
+                PointerPressed="OnTitleBandPointerPressed">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="dialogBadge">
+                    <Path Classes="dialogBadgeIcon"
+                          Data="M3,6 H21 M8,6 V4 C8,2.9 8.9,2 10,2 H14 C15.1,2 16,2.9 16,4 V6 M19,6 V20 C19,21.1 18.1,22 17,22 H7 C5.9,22 5,21.1 5,20 V6 M10,11 V17 M14,11 V17" />
+                </Border>
+                <TextBlock Grid.Column="1" x:Name="TitleText" Classes="dialogTitle"
+                           TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </Border>
+
+        <!-- 正文提示 -->
+        <Border Grid.Row="1" Padding="22,18,22,20">
+            <TextBlock x:Name="MessageText" Classes="dialogMessage" />
+        </Border>
+
+        <!-- 统一底栏：主操作（删除）在左、取消在右 -->
+        <Border Grid.Row="2" Classes="dialogFooter">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Classes="dialogHint"
+                           Text="{l:Localize {x:Static loc:StringsKeys.Dialog_DeleteIrreversible}}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="ConfirmButton" Classes="dangerAction"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Delete}}" />
+                    <Button x:Name="CancelButton" Classes="ghostAction"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Cancel}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

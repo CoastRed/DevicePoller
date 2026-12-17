@@ -215,6 +215,23 @@
         <Setter Property="FontSize" Value="14" />
     </Style>
 
+    <!-- 共用表单行（formRoot 容器内）：宽屏标签左置 100 列、控件占满右侧；容器 ≤420（手机全屏表单）时标签上置、控件单列 -->
+    <Style Selector=".formField" x:SetterTargetType="Control">
+        <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <ContainerQuery Name="formRoot" Query="max-width:420">
+        <Style Selector="Grid.formRow">
+            <Setter Property="RowSpacing" Value="4" />
+        </Style>
+        <Style Selector="TextBlock.formLabel">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector=".formField" x:SetterTargetType="Control">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+    </ContainerQuery>
     <!-- 快捷指令删除气泡（Popup 内容在独立弹出层，必须用全局样式） -->
     <Style Selector="Border.quickConfirmBubble">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
