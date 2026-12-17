@@ -3,6 +3,7 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Avalonia.Media;
+using DevicePoller.Services;
 
 namespace DevicePoller.Android
 {
@@ -15,6 +16,9 @@ namespace DevicePoller.Android
 
         protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
         {
+            // 平板判定取系统最小宽度（旋转不变）：≥600 dp 视为平板，走桌面外壳与桌面 View；须在 UI 创建前注入
+            FormFactor.TabletDetector = () => (Resources?.Configuration?.SmallestScreenWidthDp ?? 0) >= 600;
+
             // 安卓系统 CJK 回退在 Normal 字重下无法加载字形（小字号中文显示为方块），改为内置 Noto Sans SC 作为首选回退
             return base.CustomizeAppBuilder(builder)
             .WithInterFont()

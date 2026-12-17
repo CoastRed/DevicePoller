@@ -19,7 +19,7 @@ namespace DevicePoller;
 /// <summary>
 /// ViewModel → View 显式注册路由表（Native AOT / Trimming 安全，不依赖运行时反射）。
 /// 新增页面时在静态构造中登记一行即可；未登记类型返回带提示的占位控件便于发现遗漏。
-/// 移动形态优先查移动路由，未登记移动 View 的页面沿用桌面 View
+/// 手机档优先查移动路由，桌面 / 平板档取桌面路由；未登记移动 View 的页面沿用桌面 View
 /// </summary>
 public sealed class ViewLocator : IDataTemplate
 {
@@ -41,7 +41,7 @@ public sealed class ViewLocator : IDataTemplate
         Register<ConfigViewModel, ConfigView>();
         Register<ConnectionViewModel, ConnectionView>();
 
-        // 移动形态：列表 → 详情栈式页面，ViewModel 与桌面完全相同，仅 View 不同
+        // 手机档：列表 → 详情栈式页面，ViewModel 与桌面完全相同，仅 View 不同
         RegisterMobile<PlcClientViewModel, PlcClientMobileView>();
         RegisterMobile<PlcMonitorViewModel, PlcMonitorMobileView>();
         RegisterMobile<MonitorGroupViewModel, MonitorGroupMobileView>();
@@ -72,12 +72,12 @@ public sealed class ViewLocator : IDataTemplate
     public static bool IsRegistered(Type viewModelType)
         => ViewTypes.ContainsKey(viewModelType) || MobileViewTypes.ContainsKey(viewModelType);
 
-    /// <summary>判断指定 ViewModel 类型是否登记了移动形态专用 View</summary>
+    /// <summary>判断指定 ViewModel 类型是否登记了手机档专用 View</summary>
     public static bool HasMobileView(Type viewModelType) => MobileViewTypes.ContainsKey(viewModelType);
 
-    /// <summary>查询指定 ViewModel 在给定形态下将解析出的 View 类型（未登记返回 null）；仅供单元测试守护路由表</summary>
-    public static Type? GetViewType(Type viewModelType, bool mobile)
-        => (mobile ? MobileViewTypes : ViewTypes).TryGetValue(viewModelType, out var viewType) ? viewType : null;
+    /// <summary>查询指定 ViewModel 在给定设备档位下将解析出的 View 类型（手机档取移动路由，桌面 / 平板档取桌面路由；未登记返回 null）；仅供单元测试守护路由表</summary>
+    public static Type? GetViewType(Type viewModelType, DeviceClass deviceClass)
+        => (deviceClass == DeviceClass.Phone ? MobileViewTypes : ViewTypes).TryGetValue(viewModelType, out var viewType) ? viewType : null;
 
     #region 模板解析
 
@@ -90,7 +90,7 @@ public sealed class ViewLocator : IDataTemplate
         }
 
         var viewModelType = param.GetType();
-        if (FormFactor.IsMobile && MobileFactories.TryGetValue(viewModelType, out var mobileFactory))
+        if (FormFactor.UsePhoneViews && MobileFactories.TryGetValue(viewModelType, out var mobileFactory))
         {
             return mobileFactory();
         }

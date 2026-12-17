@@ -44,6 +44,6 @@ public partial string Name { get; set; }
 
 - **ViewModel 永远一份**：桌面与移动端共用同一 ViewModel，禁止出现 `XxxMobileViewModel`
 - **View 按信息结构是否相同决定分叉**：仅宽度不同的页面沿用同一个 View，用 `ContainerQuery` 做响应式；信息结构不同（桌面多栏并排 vs 移动端“列表 → 详情”栈式）时新增 `XxxMobileView.axaml`，DataContext 仍是同一个 ViewModel，放在与桌面 View 同一目录
-- 移动 View 在 `ViewLocator.MobileFactories` 登记，形态判定统一走 `FormFactor.IsMobile`（与 XAML `{OnFormFactor}` 一致）；未登记移动 View 的页面自动沿用桌面 View
+- 移动 View 在 `ViewLocator.MobileFactories` 登记，形态判定统一走 `FormFactor.DeviceClass`（桌面 / 平板 / 手机，启动时按设备确定、旋转不切换）：仅手机档取移动路由，桌面与平板沿用桌面 View 并用容器查询加固；未登记移动 View 的页面自动沿用桌面 View
 - 移动端“列表 → 详情”导航复用目的地已有的 `NavigationPage` 返回栈，经 `MobilePage.PushAsync` 压入 `ContentPage`，页面内容由 ViewLocator 按形态解析；不在 ViewModel 中新增导航状态
-- 移动端当前定位为查看 + 轻操作：脚本（网络调试脚本、监控写入脚本、模拟器脚本）与新建 / 编辑类表单暂不提供
+- 移动端定位为查看 + 轻操作 + 编辑（范围见 `docs/移动端适配PRD.md`）：表单与脚本页沿用既有 ViewModel，以全屏表单 / 覆盖层 / 压栈页呈现，不新增 ViewModel；桌面已有缺口移动端不先补

@@ -19,6 +19,8 @@ using DevicePoller.ViewModels.Shell;
 
 namespace DevicePoller.Core.Tests.ViewModels.Shell;
 
+/// <summary>外壳与路由测试；FormFactor 覆盖为静态状态，与 FormFactorTests 串行执行</summary>
+[Collection("FormFactor")]
 public sealed class MainViewModelTests
 {
     [Fact]
@@ -223,23 +225,56 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void ViewLocator_移动形态优先解析移动视图_未登记移动视图时沿用桌面视图()
+    public void ViewLocator_按设备档位解析视图_仅手机档使用移动视图()
     {
-        Assert.Equal(typeof(PlcClientMobileView), ViewLocator.GetViewType(typeof(PlcClientViewModel), mobile: true));
-        Assert.Equal(typeof(PlcMonitorMobileView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), mobile: true));
-        Assert.Equal(typeof(PlcSimulatorMobileView), ViewLocator.GetViewType(typeof(PlcSimulatorViewModel), mobile: true));
-        Assert.Equal(typeof(SocketDebugMobileView), ViewLocator.GetViewType(typeof(SocketDebugViewModel), mobile: true));
-        Assert.Equal(typeof(MonitorGroupMobileView), ViewLocator.GetViewType(typeof(MonitorGroupViewModel), mobile: true));
-        Assert.Equal(typeof(MonitorPointMobileView), ViewLocator.GetViewType(typeof(MonitorPointRow), mobile: true));
-        Assert.Equal(typeof(SocketSessionMobileView), ViewLocator.GetViewType(typeof(SocketSessionViewModel), mobile: true));
-        Assert.Equal(typeof(PlcSimulatorPlcMobileView), ViewLocator.GetViewType(typeof(VirtualPlcViewModel), mobile: true));
+        // 手机档：登记了移动 View 的页面取移动路由，未登记的沿用桌面 View
+        Assert.Equal(typeof(PlcClientMobileView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(PlcMonitorMobileView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(PlcSimulatorMobileView), ViewLocator.GetViewType(typeof(PlcSimulatorViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(SocketDebugMobileView), ViewLocator.GetViewType(typeof(SocketDebugViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(MonitorGroupMobileView), ViewLocator.GetViewType(typeof(MonitorGroupViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(MonitorPointMobileView), ViewLocator.GetViewType(typeof(MonitorPointRow), DeviceClass.Phone));
+        Assert.Equal(typeof(SocketSessionMobileView), ViewLocator.GetViewType(typeof(SocketSessionViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(PlcSimulatorPlcMobileView), ViewLocator.GetViewType(typeof(VirtualPlcViewModel), DeviceClass.Phone));
+        Assert.Null(ViewLocator.GetViewType(typeof(ConfigViewModel), DeviceClass.Phone));
 
-        // 未登记移动视图的页面沿用桌面视图，桌面形态始终走桌面路由
-        Assert.Null(ViewLocator.GetViewType(typeof(ConfigViewModel), mobile: true));
-        Assert.Equal(typeof(ConfigView), ViewLocator.GetViewType(typeof(ConfigViewModel), mobile: false));
-        Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), mobile: false));
+        // 平板与桌面：始终走桌面路由，平板复用桌面 View 并由容器查询加固
+        Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Tablet));
+        Assert.Equal(typeof(PlcMonitorView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), DeviceClass.Tablet));
+        Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Desktop));
+        Assert.Equal(typeof(ConfigView), ViewLocator.GetViewType(typeof(ConfigViewModel), DeviceClass.Desktop));
         Assert.False(ViewLocator.HasMobileView(typeof(ConfigViewModel)));
         Assert.True(ViewLocator.IsRegistered(typeof(MonitorPointRow)));
+    }
+
+    [Fact]
+    public void 外壳布局_手机档为顶栏加底部Tab_平板隐藏拖宽把手_桌面不变()
+    {
+        try
+        {
+            FormFactor.DeviceClassOverride = DeviceClass.Phone;
+            var phone = CreateMain();
+            Assert.True(phone.IsPhoneShell);
+            Assert.False(phone.IsTouchShell);
+
+            FormFactor.DeviceClassOverride = DeviceClass.Tablet;
+            var tablet = CreateMain();
+            Assert.False(tablet.IsPhoneShell);
+            Assert.True(tablet.IsTouchShell);
+            tablet.IsPaneOpen = true;
+            Assert.False(tablet.CanResizePane);
+
+            FormFactor.DeviceClassOverride = DeviceClass.Desktop;
+            var desktop = CreateMain();
+            Assert.False(desktop.IsPhoneShell);
+            Assert.False(desktop.IsTouchShell);
+            desktop.IsPaneOpen = true;
+            Assert.True(desktop.CanResizePane);
+        }
+        finally
+        {
+            FormFactor.DeviceClassOverride = null;
+        }
     }
     private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null)
     {

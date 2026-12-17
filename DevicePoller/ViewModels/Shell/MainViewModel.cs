@@ -167,6 +167,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
 
     /// <summary>汉堡菜单展开状态</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResizePane))]
     public partial bool IsPaneOpen { get; set; } = false;
 
     /// <summary>侧边栏当前宽度</summary>
@@ -176,6 +177,15 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     /// <summary>展开态上一次使用的侧边栏宽度</summary>
     [ObservableProperty]
     public partial double ExpandedPaneWidth { get; set; } = DefaultPaneWidth;
+
+    /// <summary>是否使用手机外壳（顶栏 + 底部 Tab）；桌面与平板使用侧栏，按设备档位在启动时确定，旋转不切换</summary>
+    public bool IsPhoneShell => FormFactor.DeviceClass == DeviceClass.Phone;
+
+    /// <summary>是否为触控平板（侧栏拖宽把手仅鼠标可用，触控时隐藏）</summary>
+    public bool IsTouchShell => FormFactor.DeviceClass == DeviceClass.Tablet;
+
+    /// <summary>侧栏拖宽把手是否可见：侧栏展开且非触控平板</summary>
+    public bool CanResizePane => IsPaneOpen && !IsTouchShell;
 
     partial void OnSelectedNavItemChanged(NavItemViewModel? value)
     {
