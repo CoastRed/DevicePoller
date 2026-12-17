@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,8 +25,6 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
 
-    /// <summary>工程文件路径（工作目录）</summary>
-    public const string ProjectPath = "DevicePoller.project.json";
 
     /// <summary>侧边栏收起宽度</summary>
     public const double CollapsedPaneWidth = 84;
@@ -48,6 +45,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     private readonly NavGroupViewModel? _commGroup;
     private readonly NavItemViewModel? _socketNavItem;
     private readonly NavItemViewModel? _serialNavItem;
+    private readonly IProjectStore _projectStore;
 
     public MainViewModel(
         PlcClientViewModel client,
@@ -55,6 +53,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         PlcMonitorViewModel monitor,
         ConfigViewModel config,
         PollerProject project,
+        IProjectStore projectStore,
         SocketDebugViewModel? socketDebug = null,
         IShellNavigationService? navigationService = null,
         SerialDebugViewModel? serialDebug = null)
@@ -68,6 +67,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         SerialDebug = serialDebug ?? new SerialDebugViewModel(
             new SystemSerialSessionFactory(), new SystemSerialPortEnumerator(), project);
         _navigationService = navigationService;
+        _projectStore = projectStore;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
         Config.ThemeChanged += (_, _) => SaveProject();
@@ -236,7 +236,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         }
     }
 
-    /// <summary>保存工程（连接、轮询、监控点位、网络与串口会话、日志等级）</summary>
+    /// <summary>保存工程到工程存储（连接、轮询、监控点位、网络与串口会话、日志等级）</summary>
     [RelayCommand]
     private void SaveProject()
     {
@@ -253,7 +253,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             SocketSessions = SocketDebug.ExportSocketSessions(),
             SerialSessions = SerialDebug.ExportSerialSessions(),
         };
-        PollerProjectStore.Save(project, ProjectPath);
+        _projectStore.Save(project);
     }
 
     /// <summary>应用退出前安全关闭全部打开的串口与实时落盘文件流</summary>
@@ -300,9 +300,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         settingsItem.Description = LangStrings.Get("Config_Description");
     }
 
-    /// <summary>从工程文件加载（App 启动时调用）</summary>
-    public static PollerProject LoadProjectOrDefault()
-        => File.Exists(ProjectPath) ? PollerProjectStore.Load(ProjectPath) : new PollerProject();
+
 
     /// <summary>为页面 ViewModel 创建独立返回栈宿主（NavigationPage + 淡入过渡）</summary>
     private static (NavigationPage Host, PageNavigator Navigator) CreatePageHost(ViewModelBase page)

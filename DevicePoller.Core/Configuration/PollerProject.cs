@@ -16,6 +16,13 @@ public sealed class LogSettings
     public bool HexValuesEnabled { get; set; }
 }
 
+/// <summary>自动更新配置（持久化于工程文件）</summary>
+public sealed class UpdateSettings
+{
+    /// <summary>启动时是否自动检查更新</summary>
+    public bool AutoCheckEnabled { get; set; } = true;
+}
+
 /// <summary>连接配置（含绑定轮询）</summary>
 public sealed class ConnectionConfig
 {
@@ -121,6 +128,9 @@ public sealed class PollerProject
 
     /// <summary>主题配置</summary>
     public ThemeSettings Theme { get; set; } = new();
+
+    /// <summary>自动更新配置</summary>
+    public UpdateSettings Update { get; set; } = new();
 
     /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
     public List<SocketSessionConfig> SocketSessions { get; set; } = [];

@@ -108,7 +108,7 @@ DevicePoller/                      # 解决方案根
 | FR-102 | 手动读写 | 按功能码四分区操作：01 线圈、02 离散输入、03 保持寄存器、04 输入寄存器；支持读、写单/多（线圈与保持寄存器）；操作即时反馈（成功/失败/超时/异常码） |
 | FR-103 | 轮询监视 | 每连接可配置轮询任务（功能码、起始地址、数量、周期、启停）；实时表格刷新；值显示格式切换（位/十进制/十六进制/浮点）；按功能码分四个 Tab 展示（01/02/03/04），线性表格，不做自由布局编辑器 |
 | FR-104 | 通讯日志 | 两级日志：应用层解析日志默认记录（功能码、地址、值、耗时、异常）；原始报文 hex dump 可选开关（MBAP/RTU 帧），默认关闭；日志滚动文件存储 |
-| FR-105 | 工程配置持久化 | 一个 JSON 文件 = 一个工程：包含多个连接配置；每个连接绑定自己的轮询定义（周期、范围、开关）；日志等级亦持久化于工程 JSON；文件可手工编辑、可分享复现现场配置 |
+| FR-105 | 工程配置持久化 | 一个 SQLite 数据库（`DevicePoller.db`）= 一个工程：包含多个连接配置；每个连接绑定自己的轮询定义（周期、范围、开关）；日志等级亦持久化于工程数据库；顶层实体按行存储、嵌套细节以 JSON 负荷保存；数据库为空时自动导入旧版 JSON 工程文件（原文件保留作备份） |
 | FR-106 | 从站模拟器 | 主从双模式中的从站侧：模拟一台 Modbus 从站（TCP/RTU），提供静态寄存器表与手动编辑值，供对方系统联调读写；不做数据变化脚本（二期再议） |
 | FR-107 | 日志等级动态调整 | 界面修改日志等级：即时生效（LoggingLevelSwitch）+ 异步写回工程 JSON（重启保留）；无需重建 Logger |
 
@@ -205,12 +205,13 @@ UI(Views) ⇄ ViewModel(CommunityToolkit) ⇄ Core 服务(IProtocolClient/轮询
 | ADR-01 | 通讯库选 FluentModbus | MIT、异步 API、TCP/RTU 主从双端、纯托管跨平台、活跃维护 | NModbus 为备选（案例多但偏同步） |
 | ADR-02 | 不引入 FluentAssertions | v8 起商用收费，与商业路线冲突 | 用 xUnit 内置 Assert |
 | ADR-03 | 日志用 Serilog | LoggingLevelSwitch 一等公民支持动态等级；滚动文件成熟 | 等级持久化于工程 JSON，界面改等级即时生效 |
-| ADR-04 | 一期不引入数据库 | JSON 工程配置透明可分享，符合工控习惯 | SQLite 留待历史数据查询需求 |
+| ADR-04 | 一期不引入数据库 | JSON 工程配置透明可分享，符合工控习惯 | SQLite 留待历史数据查询需求（工程配置部分已由 ADR-10 取代） |
 | ADR-05 | 多连接第一天就设计 | 多设备联调是常态，后期补会伤架构 | 异步 API 天然并发 |
 | ADR-06 | RTU 移动端用能力检测 | System.IO.Ports 不支持 Android/iOS；Core 平台无关 | UI 入口处隐藏，不编译剔除 |
 | ADR-07 | macOS 包走 GitHub Actions | 开发机为 Windows，无本地 macOS 构建 | 私有仓库免费额度足够；流水线将来复用于移动端 |
 | ADR-08 | 保留模板 Browser 端 | 模板自带；无串口能力，定位实验性 | 不投入，不删除 |
 | ADR-09 | 依赖引入纪律 | 任何新 NuGet 包引入前须经确认 | CPM：版本一律登记 Directory.Packages.props |
+| ADR-10 | 工程配置持久化改为 SQLite | 原子写入抗损坏、单文件跨平台、后续可扩展查询；Microsoft.Data.Sqlite + SQLitePCLRaw 原生库覆盖 Windows / Linux / macOS / Android / iOS 且兼容 Native AOT | 浏览器端 WASM 无法加载 e_sqlite3（需 wasm-tools-net10 原生重链接且数据仅在内存），回退 JSON 存储（ADR-08）；历史数据查询仍待后续需求 |
 
 ---
 

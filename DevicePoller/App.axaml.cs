@@ -50,16 +50,24 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var project = MainViewModel.LoadProjectOrDefault();
+        // 旧版把工程与日志放在程序目录旁，先迁移到用户数据目录；工程存储按平台创建（原生端 SQLite，数据库为空时自动导入旧版 JSON）
+        AppPaths.MigrateLegacyUserData(Environment.CurrentDirectory, AppContext.BaseDirectory);
+        var projectStore = ProjectStoreFactory.CreateDefault();
+        var project = projectStore.Load();
 
         // 语言偏好必须先于任何 ViewModel 构造恢复，避免启动阶段出现混合文案
         Localizer.Current.CurrentCulture = string.IsNullOrWhiteSpace(project.Language)
             ? CultureInfo.InvariantCulture
             : CultureInfo.GetCultureInfo(project.Language);
         ConfigureLogging(project.Log);
+        if (AppPaths.LastMigrationError is { } migrationError)
+        {
+            Log.Warning("旧版用户数据迁移失败，将在用户数据目录重新创建：{Error}", migrationError);
+        }
 
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddSingleton(project);
+        serviceCollection.AddSingleton<IProjectStore>(projectStore);
         serviceCollection.AddSingleton(new LoggingController(LevelSwitch));
         serviceCollection.AddLogging(builder =>
         {
@@ -104,6 +112,8 @@ public partial class App : Application
             };
             services.GetRequiredService<ToastService>().Install(desktop.MainWindow);
             services.GetRequiredService<ClipboardService>().Install(desktop.MainWindow);
+            // 退出前释放数据库连接（ShutdownRequested 已先完成工程保存）
+            desktop.Exit += (_, _) => projectStore.Dispose();
             desktop.ShutdownRequested += (s, e) =>
             {
                 // 退出前保存工程并在存在活动串口或落盘任务时异步安全收尾，避免阻塞 UI 或锁死端口
@@ -154,7 +164,6 @@ public partial class App : Application
         {
             // 超时或清理异常不阻止应用退出
         }
-
         Dispatcher.UIThread.Post(() => desktop.Shutdown());
     }
 
@@ -164,7 +173,7 @@ public partial class App : Application
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.ControlledBy(LevelSwitch)
             .WriteTo.File(
-                "logs/DevicePoller-.log",
+                Path.Combine(AppPaths.LogsDirectory, "DevicePoller-.log"),
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 14)
             .CreateLogger();

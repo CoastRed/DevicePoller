@@ -197,6 +197,6 @@ public sealed class MainViewModelTests
         var monitor = new PlcMonitorViewModel(factory, client, project, new NullDialogService());
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService());
 
-        return new MainViewModel(client, simulator, monitor, config, project);
+        return new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore());
     }
 }
