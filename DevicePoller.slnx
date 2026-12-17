@@ -3,7 +3,9 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
   </Folder>
-  <Project Path="DevicePoller.Android/DevicePoller.Android.csproj" />
+  <Project Path="DevicePoller.Android/DevicePoller.Android.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
   <Project Path="DevicePoller.Browser/DevicePoller.Browser.csproj" />
   <Project Path="DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj" />
   <Project Path="DevicePoller.Core/DevicePoller.Core.csproj" />
