@@ -99,11 +99,18 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
         ProjectChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>删除会话（运行中的会话禁止删除）</summary>
+    /// <summary>确认后删除会话并释放其资源；运行中的会话不可删除</summary>
     [RelayCommand]
-    private void RemoveSession(SocketSessionViewModel? session)
+    private async Task RemoveSessionAsync(SocketSessionViewModel? session)
     {
         if (session is null || session.IsRunning)
+        {
+            return;
+        }
+
+        if (!await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Socket_RemoveSessionTitle"),
+                LangStrings.Format("Socket_RemoveSessionConfirm", session.Name)))
         {
             return;
         }

@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using DevicePoller.ViewModels.Base;
 using System.Windows.Input;
@@ -38,14 +38,18 @@ public static class MobilePage
         {
             var menuItem = new MenuItem
             {
-                Header = item.Header,
                 Command = item.Command,
                 CommandParameter = item.Parameter,
                 IsEnabled = item.IsEnabled,
             };
-            if (item.IsDangerous)
+            // 危险项用显式红色 TextBlock 作 Header：主题模板对 Header 的悬停 / 禁用前景覆盖不到控件内部
+            if (item.IsDangerous && anchor.TryFindResource("StatusRedBrush", out var dangerBrush) && dangerBrush is IBrush brush)
             {
-                menuItem.Classes.Add("danger");
+                menuItem.Header = new TextBlock { Text = item.Header, Foreground = brush };
+            }
+            else
+            {
+                menuItem.Header = item.Header;
             }
 
             menu.Items.Add(menuItem);

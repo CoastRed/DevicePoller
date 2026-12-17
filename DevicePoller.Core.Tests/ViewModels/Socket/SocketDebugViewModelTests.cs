@@ -87,6 +87,69 @@ public sealed class SocketDebugViewModelTests
         Assert.Equal(TextEncodingKind.Utf8, config.Settings.TextEncoding);
     }
 
+    [Fact]
+    public async Task 删除会话_未确认时保留()
+    {
+        var viewModel = await CreateWithSessionAsync(new NullDialogService(confirm: false));
+
+        await viewModel.RemoveSessionCommand.ExecuteAsync(Assert.Single(viewModel.Sessions));
+
+        Assert.Single(viewModel.Sessions);
+    }
+
+    [Fact]
+    public async Task 删除会话_确认后移除并刷新选中()
+    {
+        var viewModel = await CreateWithSessionAsync(new NullDialogService(confirm: true));
+
+        await viewModel.RemoveSessionCommand.ExecuteAsync(Assert.Single(viewModel.Sessions));
+
+        Assert.Empty(viewModel.Sessions);
+        Assert.Null(viewModel.SelectedSession);
+    }
+
+    [Fact]
+    public async Task 删除会话_运行中不弹确认也不删除()
+    {
+        var dialog = new NullDialogService(confirm: true);
+        var viewModel = await CreateWithSessionAsync(dialog);
+        var session = Assert.Single(viewModel.Sessions);
+        session.IsRunning = true;
+
+        await viewModel.RemoveSessionCommand.ExecuteAsync(session);
+
+        Assert.Single(viewModel.Sessions);
+        Assert.Null(dialog.LastConfirmTitle);
+    }
+
+    private static async Task<SocketDebugViewModel> CreateWithSessionAsync(IDialogService dialogService)
+    {
+        var viewModel = new SocketDebugViewModel(
+            new TouchSocketSessionFactory(),
+            new PollerProject(),
+            new AddOnlyDialogService(dialogService));
+        await viewModel.AddSessionCommand.ExecuteAsync(null);
+        return viewModel;
+    }
+
+    /// <summary>新建会话按预设结果返回，其余对话框转给内层服务（用于删除确认）</summary>
+    private sealed class AddOnlyDialogService(IDialogService inner) : IDialogService
+    {
+        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel) => inner.ShowConnectionDialogAsync(viewModel);
+
+        public Task<bool> ShowConfirmAsync(string title, string message) => inner.ShowConfirmAsync(title, message);
+
+        public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
+            => Task.FromResult<SocketSessionDialogResult?>(new SocketSessionDialogResult(
+                string.Empty,
+                new SocketSessionSettings { Kind = SocketSessionKind.TcpServer, Host = "0.0.0.0", Port = 9000 }));
+
+        public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel) => inner.ShowSerialSessionDialogAsync(viewModel);
+
+        public Task<string?> PickSaveFilePathAsync(string suggestedFileName) => inner.PickSaveFilePathAsync(suggestedFileName);
+
+        public Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null) => inner.PickOpenFilePathAsync(title, patterns);
+    }
     private static SocketDebugViewModel CreateViewModel(StubSocketDialogService dialogService)
         => new(new TouchSocketSessionFactory(), new PollerProject(), dialogService);
 

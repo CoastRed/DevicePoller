@@ -616,6 +616,10 @@
   <!-- Mobile connection list -->
   <data name="Status_SerialUnsupported" xml:space="preserve"><value>Serial is not supported on this device</value></data>
   <data name="Mobile_More" xml:space="preserve"><value>More</value></data>
+  <!-- Delete session -->
+  <data name="Socket_RemoveSessionTitle" xml:space="preserve"><value>Delete session</value></data>
+  <data name="Socket_RemoveSessionConfirm" xml:space="preserve"><value>Delete session "{0}"?</value></data>
+  <data name="Mobile_StopBeforeDelete" xml:space="preserve"><value>Stop the session before deleting</value></data>
   <!-- Mobile dialog overlay -->
   <data name="Mobile_DiscardChanges" xml:space="preserve"><value>Discard unsaved changes?</value></data>
   <data name="Mobile_ContinueEditing" xml:space="preserve"><value>Keep editing</value></data>
