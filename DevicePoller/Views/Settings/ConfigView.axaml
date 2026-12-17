@@ -64,16 +64,33 @@
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <Border Grid.Column="0" Classes="configCard">
-                    <StackPanel Margin="18,16" Spacing="7">
-                        <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionUpdate}}" />
+                    <StackPanel Margin="18,16" Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionUpdate}}"
+                                       VerticalAlignment="Center" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsAutoUpdateCheckEnabled}"
+                                      Content="{l:Localize {x:Static loc:StringsKeys.Config_Update_AutoCheck}}" />
+                        </Grid>
                         <TextBlock Classes="configBody" Text="{Binding VersionUpdateText}" TextWrapping="Wrap" />
+                        <ProgressBar Height="5" Minimum="0" Maximum="100"
+                                     Value="{Binding DownloadProgress}" IsVisible="{Binding IsDownloading}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_Update_Check}}"
+                                    Command="{Binding CheckForUpdateCommand}" IsEnabled="{Binding !IsUpdateBusy}" />
+                            <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_Update_Download}}"
+                                    Command="{Binding DownloadUpdateCommand}" IsVisible="{Binding CanDownloadUpdate}" />
+                            <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_Update_Restart}}"
+                                    Command="{Binding RestartToUpdateCommand}" IsVisible="{Binding CanRestartToUpdate}" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Classes="configCard">
                     <StackPanel Margin="18,16" Spacing="7">
                         <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionNotes}}" />
-                        <TextBlock Classes="configBody" Text="{Binding VersionNotesText}" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock Classes="configBody" Text="{Binding VersionNotesText}" TextWrapping="Wrap" />
+                        </ScrollViewer>
                     </StackPanel>
                 </Border>
             </Grid>

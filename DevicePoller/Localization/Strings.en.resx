@@ -51,8 +51,25 @@
   <data name="Config_CurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="Config_VersionUpdate" xml:space="preserve"><value>Version Updates</value></data>
   <data name="Config_VersionNotes" xml:space="preserve"><value>Release Notes</value></data>
-  <data name="Config_VersionUpdatePending" xml:space="preserve"><value>Update checking is not available yet.</value></data>
+  <data name="Config_VersionUpdatePending" xml:space="preserve"><value>Update check has not been run yet.</value></data>
   <data name="Config_VersionNotesEmpty" xml:space="preserve"><value>No release notes yet.</value></data>
+  <data name="Config_Update_AutoCheck" xml:space="preserve"><value>Check for updates on startup</value></data>
+  <data name="Config_Update_Check" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Config_Update_Download" xml:space="preserve"><value>Download update</value></data>
+  <data name="Config_Update_Restart" xml:space="preserve"><value>Restart to update</value></data>
+  <data name="Config_Update_Checking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="Config_Update_UpToDate" xml:space="preserve"><value>You're on the latest version</value></data>
+  <data name="Config_Update_Available" xml:space="preserve"><value>New version {0} ({1}) is available</value></data>
+  <data name="Config_Update_Downloading" xml:space="preserve"><value>Downloading update {0}%</value></data>
+  <data name="Config_Update_Ready" xml:space="preserve"><value>Update downloaded. Restart the app to apply</value></data>
+  <data name="Config_Update_Failed" xml:space="preserve"><value>Update failed: {0}</value></data>
+  <data name="Config_Update_NotSupported" xml:space="preserve"><value>Automatic updates are not available for this installation. Please run the installed or portable package</value></data>
+  <data name="Config_Update_AutoCheckOff" xml:space="preserve"><value>Startup update check is off. Click &quot;Check for updates&quot; to check manually</value></data>
+  <data name="Update_DialogTitle" xml:space="preserve"><value>New version {0} available</value></data>
+  <data name="Update_DialogMessage" xml:space="preserve"><value>DevicePoller {0} has been released ({1}). Download the update now? You can also update later from Settings.</value></data>
+  <data name="Dialog_UpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="Dialog_UpdateLater" xml:space="preserve"><value>Later</value></data>
+  <data name="Dialog_UpdateLaterHint" xml:space="preserve"><value>You can update later from Settings</value></data>
   <data name="Main_PleaseSelect" xml:space="preserve"><value>Select or create a connection</value></data>
   <data name="Main_Remove" xml:space="preserve"><value>Delete</value></data>
   <data name="Main_TabClient" xml:space="preserve"><value>PLC Client Management</value></data>

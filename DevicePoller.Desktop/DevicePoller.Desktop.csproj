@@ -21,6 +21,8 @@
     <PackageReference Include="HotAvalonia" />
     <!-- HotAvalonia 自带的 Loader 版本过旧，与 Avalonia 12 运行时不匹配，需显式对齐主包版本 -->
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" PrivateAssets="All" />
+    <!-- 自动更新：启动期钩子与 UpdateManager（更新源见 VelopackUpdateService） -->
+    <PackageReference Include="Velopack" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,5 +33,27 @@
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
     </ItemGroup>
+  </Target>
+  <!-- 本地验证用：发布配置文件开启 VpkAutoPack 后，VS 发布完成即自动调用 vpk 生成 Setup.exe（CI 走独立的打包步骤） -->
+  <Target Name="VelopackLocalPack" AfterTargets="Publish" Condition="'$(VpkAutoPack)' == 'true'">
+    <PropertyGroup>
+      <VpkCommand Condition="'$(VpkCommand)' == ''">$(UserProfile)\.dotnet\tools\vpk.exe</VpkCommand>
+      <!-- 按版本分目录，并先清空该版本目录：vpk 拒绝打包不高于目录内已有版本的包，分目录 + 清空后可重复发布同一版本 -->
+      <VpkOutputRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\publish\vpk'))</VpkOutputRoot>
+      <VpkOutputDir Condition="'$(VpkOutputDir)' == ''">$(VpkOutputRoot)\$(Version)</VpkOutputDir>
+      <VpkOutputDirFull>$([System.IO.Path]::GetFullPath('$(VpkOutputDir)'))</VpkOutputDirFull>
+      <VpkNotesFile>$(MSBuildProjectDirectory)\..\publish\notes.md</VpkNotesFile>
+      <VpkNotesArgs Condition="Exists('$(VpkNotesFile)')">--releaseNotes &quot;$(VpkNotesFile)&quot;</VpkNotesArgs>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(VpkCommand)')" Text="未找到 vpk（$(VpkCommand)），请先执行: dotnet tool install -g vpk --version 1.2.161" />
+    <Error Condition="'$(RuntimeIdentifier)' == ''" Text="VpkAutoPack 需要在发布配置文件中指定 RuntimeIdentifier（如 win-x64）" />
+    <Error Condition="'$(Version)' == ''" Text="VpkAutoPack 需要版本号，请在 Directory.Build.props 的 Version 属性中设置" />
+    <!-- 仅允许清理 publish\vpk 下的版本目录，避免误删 -->
+    <Error Condition="!$([System.String]::Copy('$(VpkOutputDirFull)').StartsWith('$(VpkOutputRoot)'))" Text="VpkOutputDir 必须位于 $(VpkOutputRoot) 下：$(VpkOutputDirFull)" />
+    <RemoveDir Directories="$(VpkOutputDirFull)" Condition="Exists('$(VpkOutputDirFull)')" />
+    <MakeDir Directories="$(VpkOutputDirFull)" />
+    <!-- 在发布目录内执行，-p . 可避免路径末尾反斜杠转义引号 -->
+    <Exec WorkingDirectory="$(PublishDir)" Command="&quot;$(VpkCommand)&quot; pack -u DevicePoller -v &quot;$(Version)&quot; -p . -e DevicePoller.exe -r $(RuntimeIdentifier) -c $(RuntimeIdentifier) -o &quot;$(VpkOutputDirFull)&quot; --packTitle DevicePoller --packAuthors CoastRed --icon &quot;$(MSBuildProjectDirectory)\..\DevicePoller\Assets\app.ico&quot; $(VpkNotesArgs)" />
+    <Message Importance="high" Text="Velopack 本地打包完成（上传该目录内全部文件即可）：$(VpkOutputDirFull)\DevicePoller-$(RuntimeIdentifier)-Setup.exe" />
   </Target>
 </Project>

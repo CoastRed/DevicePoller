@@ -11,6 +11,10 @@ public interface IDialogService
     /// <summary>显示删除确认对话框；返回 true 表示确认执行</summary>
     Task<bool> ShowConfirmAsync(string title, string message);
 
+    /// <summary>显示新版本提示对话框；返回 true 表示立即更新，false 表示稍后</summary>
+    Task<bool> ShowUpdatePromptAsync(string title, string message)
+        => Task.FromResult(false);
+
     /// <summary>显示新建网络调试会话对话框；返回 null 表示用户取消</summary>
     Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel);
 

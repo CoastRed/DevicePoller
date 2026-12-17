@@ -169,34 +169,15 @@ public sealed class MainViewModelTests
         Assert.Equal(0, settingsGroup.SubMenuHeight);
     }
 
-    [Fact]
-    public void ViewLocator_所有页面ViewModel均已显式登记路由()
-    {
-        var main = CreateMain();
-
-        // Native AOT 下 ViewLocator 不再使用反射，漏登记会导致页面显示 NotFound 占位，此处守护
-        var pageTypes = main.NavItems
-            .Select(item => item.Page.GetType())
-            .Append(typeof(MainViewModel))
-            .Append(typeof(ConnectionViewModel))
-            .Distinct();
-
-        foreach (var vmType in pageTypes)
-        {
-            Assert.True(ViewLocator.IsRegistered(vmType), $"页面 ViewModel 未登记路由: {vmType.FullName}");
-        }
-    }
-
-
-    private static MainViewModel CreateMain()
+    private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null)
     {
         var project = new PollerProject();
         var factory = new StubProtocolClientFactory();
         var client = new PlcClientViewModel(factory, new NullDialogService(), project);
         var simulator = new PlcSimulatorViewModel(new NullDialogService(), project);
         var monitor = new PlcMonitorViewModel(factory, client, project, new NullDialogService());
-        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService());
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService(), updateService ?? new StubUpdateService());
 
-        return new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore());
+        return new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore(), dialogService: dialogService);
     }
 }

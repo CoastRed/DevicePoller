@@ -20,6 +20,13 @@ public sealed class NullDialogService : IDialogService
     public Task<bool> ShowConfirmAsync(string title, string message)
         => Task.FromResult(_confirm);
 
+    /// <summary>更新提示对话框：返回测试指定的选择，未指定视为稍后</summary>
+    public bool UpdatePromptResult { get; set; }
+
+    /// <summary>更新提示对话框桩实现</summary>
+    public Task<bool> ShowUpdatePromptAsync(string title, string message)
+        => Task.FromResult(UpdatePromptResult);
+
     /// <summary>网络会话对话框按取消处理</summary>
     public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
         => Task.FromResult<SocketSessionDialogResult?>(null);

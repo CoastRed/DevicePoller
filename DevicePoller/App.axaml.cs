@@ -36,6 +36,9 @@ public partial class App : Application
     /// <summary>可选平台串口枚举器工厂（桌面入口注入 Windows 友好名实现，其他端使用 Core 默认实现）</summary>
     public static Func<ISerialPortEnumerator>? SerialPortEnumeratorFactory { get; set; }
 
+    /// <summary>可选自动更新服务工厂（桌面入口注入 Velopack 实现，其他端回退为不支持）</summary>
+    public static Func<IUpdateService>? UpdateServiceFactory { get; set; }
+
     public override void Initialize()
     {
         Localizer.Current.RegisterResourceManager(StringsKeys.ResourceManager);
@@ -93,6 +96,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<PlcClientViewModel>();
         serviceCollection.AddSingleton<PlcSimulatorViewModel>();
         serviceCollection.AddSingleton<PlcMonitorViewModel>();
+        serviceCollection.AddSingleton<IUpdateService>(_ => UpdateServiceFactory?.Invoke() ?? new UnsupportedUpdateService());
         serviceCollection.AddSingleton<ConfigViewModel>();
         serviceCollection.AddSingleton<SocketDebugViewModel>();
         serviceCollection.AddSingleton<SerialDebugViewModel>();
@@ -114,6 +118,8 @@ public partial class App : Application
             services.GetRequiredService<ClipboardService>().Install(desktop.MainWindow);
             // 退出前释放数据库连接（ShutdownRequested 已先完成工程保存）
             desktop.Exit += (_, _) => projectStore.Dispose();
+            // 主窗口就绪后延迟检查一次更新，不阻塞启动
+            _ = mainViewModel.RunStartupUpdateCheckAsync();
             desktop.ShutdownRequested += (s, e) =>
             {
                 // 退出前保存工程并在存在活动串口或落盘任务时异步安全收尾，避免阻塞 UI 或锁死端口
@@ -156,14 +162,7 @@ public partial class App : Application
         MainViewModel mainViewModel,
         IClassicDesktopStyleApplicationLifetime desktop)
     {
-        try
-        {
-            await Task.WhenAll(mainViewModel.CloseSerialSessionsAsync(), mainViewModel.SocketDebug.CloseAllFileLoggersAsync()).WaitAsync(TimeSpan.FromSeconds(1));
-        }
-        catch
-        {
-            // 超时或清理异常不阻止应用退出
-        }
+        await mainViewModel.CleanupSessionsForExitAsync();
         Dispatcher.UIThread.Post(() => desktop.Shutdown());
     }
 

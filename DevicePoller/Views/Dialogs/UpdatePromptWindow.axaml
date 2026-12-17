@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:DevicePoller.Localization"
+        xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+        x:Class="DevicePoller.Views.Dialogs.UpdatePromptWindow"
+        Classes="dialogWindow"
+        Width="488">
+    <Border Margin="24" Classes="modalDialog">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- 顶部色带（可按住拖动，无右上角关闭按钮） -->
+            <Border Grid.Row="0" Classes="dialogBand"
+                    PointerPressed="OnTitleBandPointerPressed">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Grid.Column="0" Classes="dialogBadge">
+                        <Path Classes="dialogBadgeIcon"
+                              Data="M12,3 V16 M6,11 L12,17 L18,11 M5,21 H19" />
+                    </Border>
+                    <TextBlock Grid.Column="1" x:Name="TitleText" Classes="dialogTitle"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Border>
+
+            <!-- 正文提示 -->
+            <Border Grid.Row="1" Padding="22,18,22,20">
+                <TextBlock x:Name="MessageText" Classes="dialogMessage" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- 底栏：立即更新为主操作，稍后为次操作 -->
+            <Border Grid.Row="2" Classes="dialogFooter">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="dialogHint"
+                               Text="{l:Localize {x:Static loc:StringsKeys.Dialog_UpdateLaterHint}}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <Button x:Name="ConfirmButton" Classes="primaryAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_UpdateNow}}" />
+                        <Button x:Name="CancelButton" Classes="ghostAction"
+                                Content="{l:Localize {x:Static loc:StringsKeys.Dialog_UpdateLater}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

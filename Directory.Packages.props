@@ -21,6 +21,8 @@
     <PackageVersion Include="Semi.Avalonia.DataGrid" Version="12.1.0.1" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="ResXLocalization.Avalonia" Version="2.1.0" />
+    <!-- 自动更新客户端库；CI 中 vpk 工具版本必须与此一致 -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.0.1.15" />
     <!-- DevicePoller.Core -->
     <PackageVersion Include="FluentModbus" Version="5.3.2" />

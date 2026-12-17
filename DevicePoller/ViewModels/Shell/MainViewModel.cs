@@ -9,6 +9,7 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Serial;
 using DevicePoller.Localization;
 using DevicePoller.Navigation;
+using DevicePoller.Services;
 using DevicePoller.ViewModels.Base;
 using DevicePoller.ViewModels.Plc;
 using DevicePoller.ViewModels.Serial;
@@ -45,6 +46,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     private readonly NavGroupViewModel? _commGroup;
     private readonly NavItemViewModel? _socketNavItem;
     private readonly NavItemViewModel? _serialNavItem;
+    private readonly NavItemViewModel _settingsNavItem;
+    private readonly IDialogService? _dialogService;
     private readonly IProjectStore _projectStore;
 
     public MainViewModel(
@@ -56,7 +59,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         IProjectStore projectStore,
         SocketDebugViewModel? socketDebug = null,
         IShellNavigationService? navigationService = null,
-        SerialDebugViewModel? serialDebug = null)
+        SerialDebugViewModel? serialDebug = null,
+        IDialogService? dialogService = null)
     {
         Client = client;
         Simulator = simulator;
@@ -67,10 +71,13 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         SerialDebug = serialDebug ?? new SerialDebugViewModel(
             new SystemSerialSessionFactory(), new SystemSerialPortEnumerator(), project);
         _navigationService = navigationService;
+        _dialogService = dialogService;
         _projectStore = projectStore;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
         Config.ThemeChanged += (_, _) => SaveProject();
+        Config.AutoCheckChanged += (_, _) => SaveProject();
+        Config.BeforeRestart = PrepareForRestartAsync;
 
         var plcNavItems = new NavItemViewModel[]
         {
@@ -78,7 +85,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             new(LangStrings.Get("Main_TabMonitor"), LangStrings.Get("Main_MonitorDescription"), Monitor, 1),
             new(LangStrings.Get("Main_TabSimulator"), LangStrings.Get("Main_SimulatorDescription"), Simulator, 2),
         };
-        var settingsNavItem = new NavItemViewModel(LangStrings.Get("Main_Settings"), LangStrings.Get("Config_Description"), Config);
+        _settingsNavItem = new NavItemViewModel(LangStrings.Get("Main_Settings"), LangStrings.Get("Config_Description"), Config);
         var groups = new List<NavGroupViewModel>
         {
             new(LangStrings.Get("Main_PlcGroup"), plcNavItems),
@@ -104,8 +111,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             groups.Add(_commGroup);
         }
 
-        groups.Add(new NavGroupViewModel(LangStrings.Get("Main_Settings"), [settingsNavItem], isDirectLink: true));
-        NavItems.Add(settingsNavItem);
+        groups.Add(new NavGroupViewModel(LangStrings.Get("Main_Settings"), [_settingsNavItem], isDirectLink: true));
+        NavItems.Add(_settingsNavItem);
         NavigationGroups = groups;
         foreach (var item in NavItems)
         {
@@ -252,12 +259,26 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             Simulator = Simulator.ExportSimulatorConfig(),
             SocketSessions = SocketDebug.ExportSocketSessions(),
             SerialSessions = SerialDebug.ExportSerialSessions(),
+            Update = { AutoCheckEnabled = Config.IsAutoUpdateCheckEnabled },
         };
         _projectStore.Save(project);
     }
 
     /// <summary>应用退出前安全关闭全部打开的串口与实时落盘文件流</summary>
     public Task CloseSerialSessionsAsync() => SerialDebug.CloseAllSessionsAsync();
+
+    /// <summary>退出或重启更新前关闭全部串口与实时落盘流；超时或异常不阻止后续流程</summary>
+    public async Task CleanupSessionsForExitAsync()
+    {
+        try
+        {
+            await Task.WhenAll(CloseSerialSessionsAsync(), SocketDebug.CloseAllFileLoggersAsync()).WaitAsync(TimeSpan.FromSeconds(1));
+        }
+        catch
+        {
+            // 超时或清理异常不阻止退出
+        }
+    }
 
     #endregion
 
@@ -300,6 +321,38 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         settingsItem.Description = LangStrings.Get("Config_Description");
     }
 
+    /// <summary>重启应用以应用更新前：保存工程并关闭串口 / 落盘任务</summary>
+    private async Task PrepareForRestartAsync()
+    {
+        SaveProject();
+        await CleanupSessionsForExitAsync();
+    }
+
+    /// <summary>启动后延迟检查一次更新；发现新版本时弹窗询问，确认后跳转设置页并立即下载</summary>
+    public async Task RunStartupUpdateCheckAsync(TimeSpan? delay = null)
+    {
+        if (!Config.IsAutoUpdateCheckEnabled || !Config.IsUpdateSupported)
+        {
+            return;
+        }
+
+        await Task.Delay(delay ?? TimeSpan.FromSeconds(5));
+        var result = await Config.CheckForUpdateAsync();
+        if (result.State != UpdateState.UpdateAvailable || _dialogService is null)
+        {
+            return;
+        }
+
+        var title = LangStrings.Format("Update_DialogTitle", result.Version ?? "-");
+        var message = LangStrings.Format("Update_DialogMessage", result.Version ?? "-", result.SizeText);
+        if (!await _dialogService.ShowUpdatePromptAsync(title, message))
+        {
+            return;
+        }
+
+        SelectedNavItem = _settingsNavItem;
+        await Config.DownloadUpdateAsync();
+    }
 
 
     /// <summary>为页面 ViewModel 创建独立返回栈宿主（NavigationPage + 淡入过渡）</summary>

@@ -11,13 +11,23 @@ on:
         required: true
         type: string
       create_release:
-        description: '是否同步创建 GitHub Release 草稿（仅手动触发有效）'
+        description: '是否公开发布到发布仓库（仅手动触发有效；关闭时上传为草稿，用户不可见）'
         required: false
         default: false
         type: boolean
+      release_notes:
+        description: '版本更新说明（可选，支持多行；留空则使用默认文案，不会附带提交记录）'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
+
+# 自动更新：Velopack 客户端库与 vpk 工具版本必须一致（见 Directory.Packages.props）；发布产物上传到独立的公开仓库
+env:
+  VELOPACK_VERSION: "1.2.161"
+  RELEASES_REPO: CoastRed/DevicePoller-Releases
 
 concurrency:
   group: release-${{ github.ref }}
@@ -34,6 +44,7 @@ jobs:
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
       should_release: ${{ steps.meta.outputs.should_release }}
       is_draft: ${{ steps.meta.outputs.is_draft }}
+      release_notes: ${{ steps.meta.outputs.release_notes }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +52,9 @@ jobs:
       - name: Resolve Version Metadata
         id: meta
         shell: bash
+        env:
+          # 通过环境变量传入，避免说明文本中的引号 / $ 被 shell 解释
+          RELEASE_NOTES_INPUT: ${{ inputs.release_notes }}
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             RAW_VERSION="${{ inputs.version }}"
@@ -48,11 +62,18 @@ jobs:
             TAG="v${VERSION}"
             SHOULD_RELEASE="${{ inputs.create_release }}"
             IS_DRAFT="true"
+            RELEASE_NOTES="${RELEASE_NOTES_INPUT}"
           else
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
             SHOULD_RELEASE="true"
             IS_DRAFT="false"
+            RELEASE_NOTES=""
+          fi
+
+          # 更新说明只允许来自手动输入，不附带私有仓库的提交记录
+          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            RELEASE_NOTES="DevicePoller ${TAG}"
           fi
 
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
@@ -73,6 +94,11 @@ jobs:
           echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
           echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
           echo "is_draft=${IS_DRAFT}" >> "$GITHUB_OUTPUT"
+          {
+            echo "release_notes<<VELOPACK_EOF"
+            echo "${RELEASE_NOTES}"
+            echo "VELOPACK_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -94,16 +120,20 @@ jobs:
           # Native AOT 不支持跨架构编译：每个 RID 必须在相同架构的原生 Runner 上构建
           - os: windows-latest
             rid: win-x64
-            archive: zip
+            main_exe: DevicePoller.exe
+            icon: DevicePoller/Assets/app.ico
           - os: ubuntu-latest
             rid: linux-x64
-            archive: tar.gz
+            main_exe: DevicePoller
+            icon: DevicePoller/Assets/Icon.png
           - os: macos-latest
             rid: osx-arm64
-            archive: tar.gz
+            main_exe: DevicePoller
+            icon: DevicePoller/Assets/app.icns
           - os: macos-26-intel
             rid: osx-x64
-            archive: tar.gz
+            main_exe: DevicePoller
+            icon: DevicePoller/Assets/app.icns
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -136,68 +166,70 @@ jobs:
         shell: bash
         run: find publish/${{ matrix.rid }} -name "*.pdb" -delete
 
-      - name: Archive (Windows zip)
-        if: matrix.archive == 'zip'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $name = "DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}.zip"
-          Compress-Archive -Path "publish/${{ matrix.rid }}/*" -DestinationPath "dist/$name" -Force
-
-      - name: Archive (Unix tar.gz)
-        if: matrix.archive == 'tar.gz'
+      # Velopack 在 Unix 平台按主程序可执行权限打包 AppImage / .app，需提前标记
+      - name: Mark Main Executable (Unix)
+        if: runner.os != 'Windows'
         shell: bash
-        run: |
-          mkdir -p dist
-          chmod +x "publish/${{ matrix.rid }}/DevicePoller" || true
-          NAME="DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}.tar.gz"
-          tar -czf "dist/${NAME}" -C "publish/${{ matrix.rid }}" .
+        run: chmod +x "publish/${{ matrix.rid }}/${{ matrix.main_exe }}"
 
-      - name: Upload Package Artifact
+      - name: Prepare Release Notes
+        shell: bash
+        env:
+          RELEASE_NOTES: ${{ needs.verify.outputs.release_notes }}
+        run: printf '%s\n' "$RELEASE_NOTES" > notes.md
+
+      # 在独立工作目录中先拉取上一版产物，以便生成增量包；首个版本无历史时忽略失败
+      - name: Pack with Velopack
+        shell: bash
+        env:
+          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          dotnet tool install -g vpk --version "${{ env.VELOPACK_VERSION }}"
+          mkdir -p vpk && cd vpk
+          vpk download github --repoUrl "https://github.com/${{ env.RELEASES_REPO }}" --token "$RELEASES_REPO_TOKEN" \
+            -c "${{ matrix.rid }}" -o . || true
+          vpk pack -u DevicePoller -v "${{ needs.verify.outputs.version }}" \
+            -p "../publish/${{ matrix.rid }}" -e "${{ matrix.main_exe }}" \
+            -r "${{ matrix.rid }}" -c "${{ matrix.rid }}" -o . \
+            --packTitle "DevicePoller" --packAuthors "CoastRed" \
+            --releaseNotes ../notes.md --icon "../${{ matrix.icon }}"
+
+      - name: Upload Velopack Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DevicePoller-${{ needs.verify.outputs.tag }}-${{ matrix.rid }}
-          path: dist/*
+          name: velopack-${{ matrix.rid }}
+          path: vpk/**
           retention-days: 14
 
+  # 四个 RID 的 Velopack 产物合并后一次性上传到公开发布仓库；同一版本重复发布时覆盖同名附件
   release:
-    name: Publish GitHub Release
+    name: Publish to Releases Repo
     needs: [ verify, package ]
-    if: needs.verify.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download All Package Artifacts
+      - name: Download Velopack Artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: velopack-*
           path: release-assets
           merge-multiple: true
 
-      - name: Generate SHA256 Checksums
+      - name: Upload to Releases Repo
         shell: bash
-        run: |
-          cd release-assets
-          sha256sum DevicePoller-* > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Create or Update GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
+          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
         run: |
+          dotnet tool install -g vpk --version "${{ env.VELOPACK_VERSION }}"
+          cd release-assets
           TAG="${{ needs.verify.outputs.tag }}"
-          FLAGS=(--title "DevicePoller ${TAG}" --generate-notes)
+          FLAGS=(--repoUrl "https://github.com/${{ env.RELEASES_REPO }}" --token "$RELEASES_REPO_TOKEN"
+                 --tag "$TAG" --releaseName "DevicePoller $TAG" --targetCommitish main --merge)
           if [[ "${{ needs.verify.outputs.is_prerelease }}" == "true" ]]; then
-            FLAGS+=(--prerelease)
+            FLAGS+=(--pre)
           fi
-          if [[ "${{ needs.verify.outputs.is_draft }}" == "true" ]]; then
-            FLAGS+=(--draft)
+          # 手动触发且未勾选公开发布时保持草稿：用户不可见，客户端也检测不到
+          if [[ "${{ needs.verify.outputs.should_release }}" == "true" ]]; then
+            FLAGS+=(--publish)
           fi
-
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" release-assets/* --clobber
-          else
-            gh release create "${TAG}" release-assets/* "${FLAGS[@]}"
-          fi
+          # upload 的 -o 指向待上传的产物目录
+          vpk upload github -o . "${FLAGS[@]}"

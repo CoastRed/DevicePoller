@@ -99,4 +99,17 @@ public sealed class DialogService : IDialogService
         using var overlay = (owner.MainWindow as MainWindow)?.BeginDialogOverlay();
         return await ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
     }
+
+    public async Task<bool> ShowUpdatePromptAsync(string title, string message)
+    {
+        var owner = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        if (owner?.MainWindow is null)
+        {
+            // 非桌面生命周期无法弹出提示框，按稍后处理
+            return false;
+        }
+
+        using var overlay = (owner.MainWindow as MainWindow)?.BeginDialogOverlay();
+        return await UpdatePromptWindow.ShowAsync(owner.MainWindow, title, message);
+    }
 }
