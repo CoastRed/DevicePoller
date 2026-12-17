@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using System.Runtime.CompilerServices;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
@@ -485,6 +486,50 @@ public sealed class PlcMonitorViewModelTests
             ],
         };
 
+    [Fact]
+    public void 删除连接_级联移除其监控分组与点位并刷新写入点位选项()
+    {
+        var (client, viewModel, saveCount) = CreateWithTwoConnections();
+
+        client.Connections.RemoveAt(0);
+
+        var remaining = Assert.Single(viewModel.Groups);
+        Assert.Equal("PLC-B", remaining.ConnectionName);
+        Assert.Equal("PLC-B", Assert.Single(viewModel.WritePointOptions).Group.ConnectionName);
+        Assert.Equal(1, saveCount.Value);
+    }
+
+    [Fact]
+    public void 删除连接_无监控分组时不触发保存()
+    {
+        var (client, viewModel, saveCount) = CreateWithTwoConnections();
+        viewModel.Groups.RemoveAt(0);
+
+        client.Connections.RemoveAt(0);
+
+        Assert.Equal(0, saveCount.Value);
+        Assert.Single(viewModel.Groups);
+    }
+
+    private static (PlcClientViewModel Client, PlcMonitorViewModel Monitor, StrongBox<int> SaveCount) CreateWithTwoConnections()
+    {
+        var project = new PollerProject
+        {
+            Connections = [new ConnectionConfig { Name = "PLC-A" }, new ConnectionConfig { Name = "PLC-B" }],
+            MonitorGroups =
+            [
+                new MonitorGroupConfig { ConnectionName = "PLC-A", Points = [new MonitorPointConfig { Name = "Temp" }] },
+                new MonitorGroupConfig { ConnectionName = "PLC-B", Points = [new MonitorPointConfig { Name = "Humidity" }] },
+            ],
+        };
+        var factory = new StubProtocolClientFactory();
+        var dialog = new NullDialogService();
+        var client = new PlcClientViewModel(factory, dialog, project);
+        var monitor = new PlcMonitorViewModel(factory, client, project, dialog);
+        var saveCount = new StrongBox<int>(0);
+        monitor.ProjectChanged += (_, _) => saveCount.Value++;
+        return (client, monitor, saveCount);
+    }
     private static PlcMonitorViewModel CreateViewModel(params string[] pointNames)
         => CreateViewModel(CreateProject(pointNames.Select(name => new MonitorPointConfig { Name = name }).ToArray()));
 

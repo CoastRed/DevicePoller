@@ -52,6 +52,9 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     /// <summary>连接列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
+    /// <summary>删除连接前查询其监控点位数的提供器（由外壳注入，确认文案据此提示级联范围）；未注入视为无点位</summary>
+    public Func<ConnectionViewModel, int>? DependentPointCountProvider { get; set; }
+
     public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project)
     {
         _factory = factory;
@@ -168,11 +171,20 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         OnProjectChanged();
     }
 
-    /// <summary>删除指定连接并释放其资源</summary>
+    /// <summary>确认后删除指定连接并释放其资源；其监控分组与点位由监控页级联移除</summary>
     [RelayCommand]
-    private void RemoveConnection(ConnectionViewModel? connection)
+    private async Task RemoveConnectionAsync(ConnectionViewModel? connection)
     {
         if (connection is null)
+        {
+            return;
+        }
+
+        var pointCount = DependentPointCountProvider?.Invoke(connection) ?? 0;
+        var message = pointCount > 0
+            ? LangStrings.Format("Conn_DeleteMessageWithPoints", connection.Name, pointCount)
+            : LangStrings.Format("Conn_DeleteMessage", connection.Name);
+        if (!await _dialogService.ShowConfirmAsync(LangStrings.Get("Conn_DeleteTitle"), message))
         {
             return;
         }

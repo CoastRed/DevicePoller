@@ -120,6 +120,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         }
 
         SelectedNavItem = NavItems[0];
+        // 删除连接的确认文案需要知道将级联删除的监控点位数
+        Client.DependentPointCountProvider = connection => Monitor.CountPointsFor(connection.Name);
         Client.ProjectChanged += (s, e) => SaveProject();
         Monitor.ProjectChanged += (s, e) => SaveProject();
         Simulator.ProjectChanged += (s, e) => SaveProject();

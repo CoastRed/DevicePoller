@@ -8,6 +8,7 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
+using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using DevicePoller.Models;
@@ -817,6 +818,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
         Groups.CollectionChanged += (_, _) => RefreshTagFilters();
         ProjectChanged += (_, _) => OnMonitorPointsChanged();
+        // 连接删除时级联移除其监控分组
+        _client.Connections.CollectionChanged += OnConnectionsChanged;
         // 启动加载工程后立即重建标签候选与筛选（此时无变更事件）
         OnMonitorPointsChanged();
         RefreshRunState();
@@ -1134,6 +1137,63 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         await Task.WhenAll(FilteredGroups.Select(g => g.StopAsync()));
         MonStatusText = LangStrings.Get("Mon_Stopped");
         RefreshRunState();
+    }
+
+    #endregion
+
+    #region 连接级联
+
+    /// <summary>指定连接名下的监控点位数，供删除连接前的确认文案使用</summary>
+    public int CountPointsFor(string connectionName)
+        => Groups.Where(g => g.ConnectionName == connectionName).Sum(g => g.Points.Count);
+
+    // 连接删除后分组按名查找参数会失效，且分组自带客户端会继续轮询已删除的设备，必须级联移除并先停止轮询
+    private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != NotifyCollectionChangedAction.Remove)
+        {
+            return;
+        }
+
+        foreach (var connection in e.OldItems.OfType<ConnectionViewModel>())
+        {
+            _ = RemoveGroupsForConnectionAsync(connection.Name);
+        }
+    }
+
+    private async Task RemoveGroupsForConnectionAsync(string connectionName)
+    {
+        var removed = Groups.Where(g => g.ConnectionName == connectionName).ToList();
+        if (removed.Count == 0)
+        {
+            return;
+        }
+
+        // 先同步移除分组并刷新派生状态，让界面与工程保存立即一致；停止轮询在后台完成
+        foreach (var group in removed)
+        {
+            Groups.Remove(group);
+        }
+
+        if (SelectedSourceConnection?.Name == connectionName)
+        {
+            SelectedSourceConnection = null;
+        }
+
+        RefreshWritePointOptions();
+        ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+        foreach (var group in removed)
+        {
+            try
+            {
+                await group.StopAsync();
+            }
+            catch (Exception ex)
+            {
+                Serilog.Log.Warning(ex, "停止已删除连接的监控分组失败：{ConnectionName}", connectionName);
+            }
+        }
     }
 
     #endregion

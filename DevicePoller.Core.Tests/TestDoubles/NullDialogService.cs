@@ -17,8 +17,17 @@ public sealed class NullDialogService : IDialogService
     public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
         => Task.FromResult<ConnectionDialogResult?>(null);
 
+    /// <summary>最近一次确认框的标题与正文，供断言文案</summary>
+    public string? LastConfirmTitle { get; private set; }
+
+    public string? LastConfirmMessage { get; private set; }
+
     public Task<bool> ShowConfirmAsync(string title, string message)
-        => Task.FromResult(_confirm);
+    {
+        LastConfirmTitle = title;
+        LastConfirmMessage = message;
+        return Task.FromResult(_confirm);
+    }
 
     /// <summary>更新提示对话框：返回测试指定的选择，未指定视为稍后</summary>
     public bool UpdatePromptResult { get; set; }

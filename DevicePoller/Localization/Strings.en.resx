@@ -609,6 +609,10 @@
   <data name="Mobile_PointsUnit" xml:space="preserve"><value>points</value></data>
   <data name="Mobile_WriteValue" xml:space="preserve"><value>Value to write</value></data>
   <data name="Mobile_EditNotSupported" xml:space="preserve"><value>Mobile is view-only for now; create, edit and scripts are available on desktop</value></data>
+  <!-- Delete connection -->
+  <data name="Conn_DeleteTitle" xml:space="preserve"><value>Delete connection</value></data>
+  <data name="Conn_DeleteMessage" xml:space="preserve"><value>Disconnect and remove connection "{0}"?</value></data>
+  <data name="Conn_DeleteMessageWithPoints" xml:space="preserve"><value>Disconnect and remove connection "{0}" and delete its {1} monitor points?</value></data>
   <!-- Mobile dialog overlay -->
   <data name="Mobile_DiscardChanges" xml:space="preserve"><value>Discard unsaved changes?</value></data>
   <data name="Mobile_ContinueEditing" xml:space="preserve"><value>Keep editing</value></data>
