@@ -13,7 +13,37 @@
     </UserControl.Resources>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="14" MaxWidth="960" HorizontalAlignment="Stretch" Spacing="12">
+        <StackPanel Margin="14" MaxWidth="960" HorizontalAlignment="Stretch" Spacing="12"
+                 Container.Name="configRoot" Container.Sizing="Width">
+        <StackPanel.Styles>
+            <!-- 列位置由样式给出：XAML 本地值会压过容器查询里的 Grid.Column -->
+            <Style Selector="Border.configUpdateCard">
+                <Setter Property="Grid.Column" Value="0" />
+            </Style>
+            <Style Selector="Border.configNotesCard">
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+            <!-- 窄宽（手机）：更新卡与版本说明改单列上下堆叠，头部隐藏副标题；列定义不可经样式修改，改用跨列与换行 -->
+            <ContainerQuery Name="configRoot" Query="max-width:600">
+                <Style Selector="Border.configUpdateCard">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                </Style>
+                <Style Selector="Border.configNotesCard">
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                </Style>
+                <Style Selector="TextBlock.configSubtitle">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+            </ContainerQuery>
+            <!-- 平台不支持自动更新时更新卡隐藏，版本说明占满整行 -->
+            <Style Selector="Grid.configColumns.noUpdate Border.configNotesCard">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+        </StackPanel.Styles>
+
             <Border Classes="configCard">
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,16">
                     <Border Grid.Column="0" Classes="configBadge">
@@ -62,8 +92,8 @@
                 </StackPanel>
             </Border>
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                <Border Grid.Column="0" Classes="configCard">
+            <Grid Classes="configColumns" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12" Classes.noUpdate="{Binding !IsUpdateSupported}">
+                <Border Classes="configCard configUpdateCard" IsVisible="{Binding IsUpdateSupported}">
                     <StackPanel Margin="18,16" Spacing="10">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionUpdate}}"
@@ -85,7 +115,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="1" Classes="configCard">
+                <Border Classes="configCard configNotesCard">
                     <StackPanel Margin="18,16" Spacing="7">
                         <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_VersionNotes}}" />
                         <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
