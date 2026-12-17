@@ -732,8 +732,8 @@
     </Border>
 </Grid>
     <UserControl.Styles>
-        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
-        <StyleInclude Source="avares://DevicePoller/Styles/TableStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/TableStyles.axaml" />
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="40" />
             <Setter Property="MinWidth" Value="110" />

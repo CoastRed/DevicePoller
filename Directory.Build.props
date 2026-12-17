@@ -1,9 +1,17 @@
 <Project>
-  <PropertyGroup>
-    <!-- 应用统一程序集版本 -->
-    <Version>0.0.1</Version>
-    <AssemblyVersion>0.0.1</AssemblyVersion>
-    <FileVersion>0.0.1</FileVersion>
-    <InformationalVersion>0.0.1</InformationalVersion>
-  </PropertyGroup>
+	<PropertyGroup>
+		<!-- 应用统一程序集版本（本地发布前在这里改；CI 会用工作流传入的版本覆盖）。AssemblyVersion / FileVersion / InformationalVersion 由 SDK 从 Version 推导，不要写死 -->
+		<Version>0.2.4</Version>
+	</PropertyGroup>
+
+	<!-- 日常生成即启用 Native AOT / 裁剪分析器（与 CI 门禁一致），不改变生成产物 -->
+	<PropertyGroup>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+	</PropertyGroup>
+
+	<!-- 可选：Release 下把 AOT 相关警告当错误，等价于 CI 的 -warnaserror 列表 -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<WarningsAsErrors>$(WarningsAsErrors);IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2122;IL3050;IL3051;IL3052</WarningsAsErrors>
+	</PropertyGroup>
 </Project>

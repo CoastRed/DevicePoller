@@ -159,7 +159,7 @@
 
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
         <Style Selector="Border.emptyIcon">
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="72" />

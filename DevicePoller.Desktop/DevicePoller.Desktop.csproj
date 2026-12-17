@@ -2,8 +2,6 @@
   <PropertyGroup>
     <RootNamespace>DevicePoller</RootNamespace>
     <AssemblyName>DevicePoller</AssemblyName>
-    <!-- 程序集名与 UI 主项目同名，需固定包标识避免 NuGet 还原图中项目重名 -->
-    <PackageId>DevicePoller.Desktop</PackageId>
     <OutputType>WinExe</OutputType>
     <!--If you are willing to use platform-specific APIs, use conditional compilation.
     See https://docs.avaloniaui.net/docs/guides/platforms/platform-specific-code/dotnet for more details.-->
@@ -14,6 +12,8 @@
 
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 应用程序图标：嵌入到生成的 exe（任务栏 / 资源管理器 / AOT 原生 exe 均生效） -->
+    <ApplicationIcon>..\DevicePoller\Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

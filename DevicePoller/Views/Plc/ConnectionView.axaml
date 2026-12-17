@@ -242,7 +242,7 @@
 
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
         <Style Selector="TabControl.workMode">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />

@@ -13,8 +13,8 @@
              x:DataType="vm:SerialDebugViewModel">
 
     <UserControl.Styles>
-        <StyleInclude Source="avares://DevicePoller/Styles/ButtonStyles.axaml" />
-        <StyleInclude Source="avares://DevicePoller/Styles/CommDebugStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/CommDebugStyles.axaml" />
     </UserControl.Styles>
 
     <Grid>

@@ -6,7 +6,7 @@
         xmlns:views="using:DevicePoller.Views.Shell"
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="720"
         x:Class="DevicePoller.Views.Shell.MainWindow"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/app.ico"
         Title="DevicePoller"
         Width="1600" Height="800"
         MinWidth="1400" MinHeight="800"

@@ -1,11 +1,15 @@
 <Solution>
+  <Folder Name="/解决方案项/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
   <Project Path="DevicePoller.Android/DevicePoller.Android.csproj" />
   <Project Path="DevicePoller.Browser/DevicePoller.Browser.csproj" />
+  <Project Path="DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj" />
+  <Project Path="DevicePoller.Core/DevicePoller.Core.csproj" />
   <Project Path="DevicePoller.Desktop/DevicePoller.Desktop.csproj" />
   <Project Path="DevicePoller.iOS/DevicePoller.iOS.csproj" />
   <Project Path="DevicePoller/DevicePoller.csproj" />
-  <Project Path="DevicePoller.Core/DevicePoller.Core.csproj" />
-  <Project Path="DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj" />
 </Solution>
 
 
