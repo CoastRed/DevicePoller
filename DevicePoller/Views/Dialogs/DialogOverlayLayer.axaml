@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="DevicePoller.Views.Dialogs.DialogOverlayLayer" IsVisible="False">
+    <!-- 移动端模态覆盖层：蒙层 + 内容卡片；手机全屏 / 平板居中由代码后置按档位切换 -->
+    <Panel>
+        <Border Classes="modalOverlay" />
+        <Border x:Name="Card" Classes="modalDialog dialogOverlayCard" Margin="24" MaxWidth="560" ZIndex="101"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <ContentPresenter x:Name="SheetPresenter" />
+        </Border>
+    </Panel>
+</UserControl>

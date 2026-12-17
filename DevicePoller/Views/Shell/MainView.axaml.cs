@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using DevicePoller.ViewModels.Shell;
+using DevicePoller.Views.Dialogs;
 
 namespace DevicePoller.Views.Shell;
 
@@ -18,6 +19,9 @@ public partial class MainView : UserControl
     private bool _isSelectionIndicatorUpdateQueued;
     private string? _lastSelectionIndicatorTransform;
     private TopLevel? _backSubscribedTopLevel;
+
+    /// <summary>模态覆盖层，移动端对话框 / 确认框的宿主，由 App 在挂载后绑定到 DialogHost</summary>
+    internal DialogOverlayLayer DialogLayer => OverlayLayer;
 
     public MainView()
     {
@@ -51,6 +55,14 @@ public partial class MainView : UserControl
 
     private async void OnBackRequested(object? sender, RoutedEventArgs e)
     {
+        // 覆盖层打开时返回键先交给对话框（表单可能先确认放弃修改），不传给页面返回栈
+        if (OverlayLayer.IsOpen)
+        {
+            e.Handled = true;
+            OverlayLayer.RequestCancel();
+            return;
+        }
+
         if (DataContext is not MainViewModel { CanGoBack: true } viewModel)
         {
             return;

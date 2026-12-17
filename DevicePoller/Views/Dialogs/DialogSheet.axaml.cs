@@ -1,0 +1,135 @@
+using System.ComponentModel;
+using System.Windows.Input;
+using Avalonia.Controls;
+using DevicePoller.Localization;
+
+namespace DevicePoller.Views.Dialogs;
+
+/// <summary>对话框呈现方式：表单（手机全屏 / 平板居中卡片，带标题带与底栏）或提示（内容自带色带与底栏，外壳不加修饰）</summary>
+public enum DialogPresentation
+{
+    /// <summary>表单</summary>
+    Form,
+
+    /// <summary>提示 / 确认</summary>
+    Alert,
+}
+
+/// <summary>移动端对话框外壳：标题带 + 可滚动内容 + 底栏；有未保存修改时取消前先确认放弃</summary>
+public partial class DialogSheet : UserControl
+{
+    #region 字段与构造
+
+    private INotifyPropertyChanged? _observed;
+    private bool _hasUnsavedChanges;
+    private bool _isDiscardPromptShown;
+
+    public DialogSheet()
+    {
+        InitializeComponent();
+        PrimaryButton.Content = LangStrings.Get("Dialog_Confirm");
+        CancelButton.Content = LangStrings.Get("Dialog_Cancel");
+        ContinueButton.Content = LangStrings.Get("Mobile_ContinueEditing");
+        DiscardButton.Content = LangStrings.Get("Mobile_Discard");
+        Presentation = DialogPresentation.Form;
+        UpdateFooter();
+    }
+
+    #endregion
+
+    #region 属性
+
+    /// <summary>标题带文字</summary>
+    public string Title { get => TitleText.Text ?? string.Empty; set => TitleText.Text = value; }
+
+    /// <summary>主操作命令（确定 / 保存）</summary>
+    public ICommand? PrimaryCommand { get => PrimaryButton.Command; set => PrimaryButton.Command = value; }
+
+    /// <summary>取消命令；为 null 时（提示类）返回键与关闭按钮直接关闭</summary>
+    public ICommand? CancelCommand { get => CancelButton.Command; set => CancelButton.Command = value; }
+
+    /// <summary>是否有取消命令</summary>
+    public bool HasCancelCommand => CancelCommand is not null;
+
+    /// <summary>内容区最大高度，由覆盖层按可用高度设置；内容超出时在内容区滚动</summary>
+    public double ContentMaxHeight { get => Scroller.MaxHeight; set => Scroller.MaxHeight = value; }
+
+    /// <summary>呈现方式：表单显示标题带与底栏，提示只显示内容</summary>
+    public DialogPresentation Presentation
+    {
+        get => Band.IsVisible ? DialogPresentation.Form : DialogPresentation.Alert;
+        set
+        {
+            var showChrome = value == DialogPresentation.Form;
+            Band.IsVisible = showChrome;
+            Footer.IsVisible = showChrome;
+        }
+    }
+
+    /// <summary>对话框内容；订阅其 DataContext 的属性变更作为"有未保存修改"的依据</summary>
+    public Control? Body
+    {
+        get => BodyPresenter.Content as Control;
+        set
+        {
+            if (_observed is not null)
+            {
+                _observed.PropertyChanged -= OnContentPropertyChanged;
+                _observed = null;
+            }
+
+            _hasUnsavedChanges = false;
+            _isDiscardPromptShown = false;
+            UpdateFooter();
+            BodyPresenter.Content = value;
+            if (value?.DataContext is INotifyPropertyChanged observable)
+            {
+                _observed = observable;
+                observable.PropertyChanged += OnContentPropertyChanged;
+            }
+        }
+    }
+
+    #endregion
+
+    #region 取消与放弃确认
+
+    /// <summary>请求取消：有未保存修改且未在确认中时先切换为放弃确认，否则执行取消命令</summary>
+    public void RequestCancel()
+    {
+        if (_hasUnsavedChanges && !_isDiscardPromptShown)
+        {
+            _isDiscardPromptShown = true;
+            UpdateFooter();
+            return;
+        }
+
+        CancelCommand?.Execute(null);
+    }
+
+    private void OnContentPropertyChanged(object? sender, PropertyChangedEventArgs e) => _hasUnsavedChanges = true;
+
+    private void OnCloseClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RequestCancel();
+
+    private void OnCancelClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RequestCancel();
+
+    private void OnContinueClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        _isDiscardPromptShown = false;
+        UpdateFooter();
+    }
+
+    private void OnDiscardClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CancelCommand?.Execute(null);
+
+    // 放弃确认态只显示 继续编辑 / 放弃，并把提示文案切换为放弃确认
+    private void UpdateFooter()
+    {
+        DiscardButton.IsVisible = _isDiscardPromptShown;
+        ContinueButton.IsVisible = _isDiscardPromptShown;
+        PrimaryButton.IsVisible = !_isDiscardPromptShown;
+        CancelButton.IsVisible = !_isDiscardPromptShown;
+        HintText.Text = _isDiscardPromptShown ? LangStrings.Get("Mobile_DiscardChanges") : string.Empty;
+    }
+
+    #endregion
+}

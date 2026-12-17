@@ -168,4 +168,20 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
     </Style>
+    <!-- ===== 对话框覆盖层：手机档表单全屏，去圆角与投影，底栏按钮加高 ===== -->
+    <Style Selector="UserControl.fullscreen Border.dialogOverlayCard">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BoxShadow" Value="None" />
+    </Style>
+    <Style Selector="UserControl.fullscreen Border.dialogBand">
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="UserControl.fullscreen Border.dialogFooter">
+        <Setter Property="Padding" Value="16,12" />
+    </Style>
+    <Style Selector="UserControl.fullscreen Border.dialogFooter Button">
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="18,0" />
+    </Style>
 </Styles>

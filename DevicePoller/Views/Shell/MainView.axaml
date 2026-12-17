@@ -4,6 +4,7 @@
              xmlns:settingsVm="using:DevicePoller.ViewModels.Settings"
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:controls="using:DevicePoller.Controls"
+             xmlns:dialogs="using:DevicePoller.Views.Dialogs"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
@@ -21,11 +22,12 @@
 
     <Grid Background="{DynamicResource PageBackgroundBrush}" RowDefinitions="Auto,*,Auto" Classes.phone="{Binding IsPhoneShell}">
         <!-- 手机档顶栏：显示当前页标题（桌面与平板隐藏，使用侧栏） -->
-        <Border Grid.Row="0" Classes="mobileTopBar" IsVisible="{Binding IsPhoneShell}">
+        <Border Grid.Row="0" Classes="mobileTopBar" IsVisible="{Binding IsPhoneShell}"
+                IsEnabled="{Binding !IsVisible, ElementName=OverlayLayer}">
             <TextBlock Classes="mobileTopTitle" Text="{Binding SelectedNavItem.Header}" />
         </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" IsEnabled="{Binding !IsVisible, ElementName=OverlayLayer}">
             <!-- 汉堡侧栏：桌面与平板显示、手机档隐藏；页面宿主保持唯一，避免 NavigationPage 出现双视觉父级 -->
             <Panel x:Name="NavigationHost" Grid.Column="0" VerticalAlignment="Stretch"
                    IsVisible="{Binding !IsPhoneShell}">
@@ -248,7 +250,8 @@
         </Grid>
 
         <!-- 手机档底部 Tab：与桌面侧栏共用 NavItems 与 SelectedNavItem -->
-        <Border Grid.Row="2" Classes="mobileTabBar" IsVisible="{Binding IsPhoneShell}">
+        <Border Grid.Row="2" Classes="mobileTabBar" IsVisible="{Binding IsPhoneShell}"
+                IsEnabled="{Binding !IsVisible, ElementName=OverlayLayer}">
             <ListBox Classes="mobileTabList" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNavItem, Mode=TwoWay}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -272,6 +275,9 @@
                 </ListBox.ItemTemplate>
             </ListBox>
         </Border>
+
+        <!-- 模态覆盖层：移动端对话框 / 确认框的宿主，跨三行盖在外壳之上（见 DialogOverlayLayer） -->
+        <dialogs:DialogOverlayLayer x:Name="OverlayLayer" Grid.RowSpan="3" ZIndex="1000" />
     </Grid>
 
     <UserControl.Styles>

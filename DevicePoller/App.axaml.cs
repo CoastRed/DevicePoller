@@ -89,7 +89,13 @@ public partial class App : Application
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
                 project.Log.HexValuesEnabled));
-        serviceCollection.AddSingleton<IDialogService, DialogService>();
+        // 移动端无多窗口：对话框经主视图内的覆盖层呈现，桌面保持独立弹窗
+        serviceCollection.AddSingleton<DialogHost>();
+        serviceCollection.AddSingleton<IDialogHost>(static serviceProvider => serviceProvider.GetRequiredService<DialogHost>());
+        serviceCollection.AddSingleton<IDialogService>(static serviceProvider =>
+            FormFactor.IsMobileOS
+                ? new MobileDialogService(serviceProvider.GetRequiredService<IDialogHost>())
+                : new DialogService());
         serviceCollection.AddSingleton<ToastService>();
         serviceCollection.AddSingleton<IToastService>(serviceProvider => serviceProvider.GetRequiredService<ToastService>());
         serviceCollection.AddSingleton<ClipboardService>();
@@ -138,25 +144,39 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime singleViewFactoryApplicationLifetime)
         {
-            singleViewFactoryApplicationLifetime.MainViewFactory = () => new MainView { DataContext = mainViewModel };
+            singleViewFactoryApplicationLifetime.MainViewFactory = () =>
+            {
+                var view = new MainView { DataContext = mainViewModel };
+                ConfigureMainView(view);
+                return view;
+            };
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
-            singleViewPlatform.MainView = new MainView
-            {
-                DataContext = mainViewModel,
-            };
-            singleViewPlatform.MainView.AttachedToVisualTree += (s, e) =>
-            {
-                if (s is Visual visual && TopLevel.GetTopLevel(visual) is { } host)
-                {
-                    services.GetRequiredService<ToastService>().Install(host);
-                    services.GetRequiredService<ClipboardService>().Install(host);
-                }
-            };
+            var mainView = new MainView { DataContext = mainViewModel };
+            singleViewPlatform.MainView = mainView;
+            ConfigureMainView(mainView);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>单视图平台（Android / iOS / 浏览器）：主视图挂载后安装 Toast 与剪贴板并绑定对话框覆盖层；Activity 重建新建主视图时再次挂载</summary>
+    private void ConfigureMainView(MainView view)
+    {
+        var provider = services ?? throw new InvalidOperationException("服务容器未就绪，无法挂载主视图");
+        var dialogHost = provider.GetRequiredService<DialogHost>();
+        view.AttachedToVisualTree += (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(view) is { } host)
+            {
+                provider.GetRequiredService<ToastService>().Install(host);
+                provider.GetRequiredService<ClipboardService>().Install(host);
+            }
+
+            dialogHost.Attach(view.DialogLayer);
+        };
+        view.DetachedFromVisualTree += (_, _) => dialogHost.Detach(view.DialogLayer);
     }
 
     /// <summary>Serilog 全局等级开关（界面切换即时生效）</summary>

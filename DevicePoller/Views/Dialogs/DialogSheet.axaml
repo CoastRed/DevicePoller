@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="480"
+             x:Class="DevicePoller.Views.Dialogs.DialogSheet">
+    <!-- 移动端对话框外壳：标题带（手机全屏时兼作顶栏）+ 可滚动内容 + 底栏；桌面弹窗不用它 -->
+    <Grid RowDefinitions="Auto,Auto,Auto">
+        <Border Grid.Row="0" x:Name="Band" Classes="dialogBand">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" x:Name="TitleText" Classes="dialogTitle" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1" x:Name="CloseButton" Classes="ghostAction" Content="✕" Click="OnCloseClicked" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ContentPresenter x:Name="BodyPresenter" />
+        </ScrollViewer>
+
+        <!-- 底栏：取消 / 主操作；有未保存修改时切换为 继续编辑 / 放弃 -->
+        <Border Grid.Row="2" x:Name="Footer" Classes="dialogFooter">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" x:Name="HintText" Classes="dialogHint" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="ContinueButton" Classes="ghostAction" Click="OnContinueClicked" />
+                    <Button x:Name="DiscardButton" Classes="dangerAction" Click="OnDiscardClicked" />
+                    <Button x:Name="PrimaryButton" Classes="primaryAction" />
+                    <Button x:Name="CancelButton" Classes="ghostAction" Click="OnCancelClicked" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

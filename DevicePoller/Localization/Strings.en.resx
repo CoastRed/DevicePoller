@@ -609,4 +609,8 @@
   <data name="Mobile_PointsUnit" xml:space="preserve"><value>points</value></data>
   <data name="Mobile_WriteValue" xml:space="preserve"><value>Value to write</value></data>
   <data name="Mobile_EditNotSupported" xml:space="preserve"><value>Mobile is view-only for now; create, edit and scripts are available on desktop</value></data>
+  <!-- Mobile dialog overlay -->
+  <data name="Mobile_DiscardChanges" xml:space="preserve"><value>Discard unsaved changes?</value></data>
+  <data name="Mobile_ContinueEditing" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="Mobile_Discard" xml:space="preserve"><value>Discard</value></data>
 </root>
