@@ -54,8 +54,8 @@ public sealed partial class MonitorPointRow : ViewModelBase
     private readonly List<string> _userTags = [];
     private bool _isNormalizingTags;
 
-    /// <summary>所属连接名（作为首个标签展示，不可删除）</summary>
-    public string OwnerConnectionName { get; }
+    /// <summary>所属连接名（作为首个标签展示，不可删除）；连接改名后由分组同步</summary>
+    public string OwnerConnectionName { get; private set; }
 
     /// <summary>点位名称（行内可编辑，可为空）</summary>
     [ObservableProperty]
@@ -157,6 +157,9 @@ public sealed partial class MonitorPointRow : ViewModelBase
     public IReadOnlyList<string> UserTags
         => _userTags.ToArray();
 
+    /// <summary>所属连接改名后同步归属名</summary>
+    internal void RenameOwner(string connectionName) => OwnerConnectionName = connectionName;
+
     /// <summary>应用成功读取结果（UI 线程调用）</summary>
     public void Update(string value)
     {
@@ -244,8 +247,11 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
     #region 可观察属性
 
-    /// <summary>绑定的连接名</summary>
-    public string ConnectionName { get; }
+    /// <summary>绑定的连接名；连接改名后经 Rename 同步，监控与写入脚本均按此名定位点位</summary>
+    public string ConnectionName { get; private set; }
+
+    /// <summary>按连接名解析临时读写参数的解析器；连接改名后以分组当前名查找，优先于构造时注入的提供器</summary>
+    internal Func<string, ModbusConnectionSettings?>? ConnectionSettingsResolver { get; set; }
 
     /// <summary>监控点位列表（全部点位，监控与轮询始终作用于它）</summary>
     public ObservableCollection<MonitorPointRow> Points { get; } = [];
@@ -292,6 +298,22 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     [ObservableProperty]
     public partial string StatusText { get; set; } = LangStrings.Get("Mon_GroupStopped");
 
+    /// <summary>所属连接改名后同步分组名与点位归属名（监控与写入脚本按连接名定位点位）</summary>
+    internal void Rename(string connectionName)
+    {
+        if (ConnectionName == connectionName)
+        {
+            return;
+        }
+
+        ConnectionName = connectionName;
+        OnPropertyChanged(nameof(ConnectionName));
+        foreach (var point in Points)
+        {
+            point.RenameOwner(connectionName);
+        }
+    }
+
     /// <summary>语言热切换后刷新点位行与已知状态文案</summary>
     internal void RefreshLocalization()
     {
@@ -332,7 +354,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             return;
         }
 
-        var settings = _temporaryConnectionSettingsProvider?.Invoke();
+        var settings = ConnectionSettingsResolver?.Invoke(ConnectionName) ?? _temporaryConnectionSettingsProvider?.Invoke();
         if (settings is null)
         {
             row.MarkReadFailed();
@@ -452,7 +474,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, _client, valueTextOverride);
         }
 
-        var settings = _temporaryConnectionSettingsProvider?.Invoke();
+        var settings = ConnectionSettingsResolver?.Invoke(ConnectionName) ?? _temporaryConnectionSettingsProvider?.Invoke();
         if (settings is null)
         {
             SetWriteStatus(row, LangStrings.Get("Mon_WriteNotConnected"));
@@ -820,6 +842,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         ProjectChanged += (_, _) => OnMonitorPointsChanged();
         // 连接删除时级联移除其监控分组
         _client.Connections.CollectionChanged += OnConnectionsChanged;
+        _client.ConnectionRenamed += OnConnectionRenamed;
         // 启动加载工程后立即重建标签候选与筛选（此时无变更事件）
         OnMonitorPointsChanged();
         RefreshRunState();
@@ -1196,6 +1219,31 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         }
     }
 
+    // 连接改名后分组、点位行与写入脚本步骤都按新名定位，否则会显示"未找到关联连接"或"点位不存在"
+    private void OnConnectionRenamed(object? sender, ConnectionRenamedEventArgs e)
+    {
+        foreach (var group in Groups.Where(g => g.ConnectionName == e.OldName))
+        {
+            group.Rename(e.NewName);
+        }
+
+        foreach (var step in WriteScripts.SelectMany(script => script.Steps).OfType<MonitorWriteStepViewModel>())
+        {
+            if (step.Config.ConnectionName == e.OldName)
+            {
+                step.Config.ConnectionName = e.NewName;
+            }
+        }
+
+        foreach (var script in WriteScripts)
+        {
+            script.RefreshSteps();
+        }
+
+        RefreshWritePointOptions();
+        ProjectChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     #endregion
 
     #region 私有方法
@@ -1217,8 +1265,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     }
 
     // 创建监控分组并注入临时写入所需连接参数提供器
+    // 连接改名后分组名会变化，参数解析按分组当前名动态查找
     private MonitorGroupViewModel CreateMonitorGroup(string connectionName)
-        => new(_factory, connectionName, OnGroupChanged, () => GetConnectionSettings(connectionName));
+    {
+        var group = new MonitorGroupViewModel(_factory, connectionName, OnGroupChanged);
+        group.ConnectionSettingsResolver = GetConnectionSettings;
+        return group;
+    }
 
     // 获取当前连接参数；连接缺失或参数无效时不执行临时写入
     private ModbusConnectionSettings? GetConnectionSettings(string connectionName)

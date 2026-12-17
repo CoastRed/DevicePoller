@@ -41,6 +41,16 @@ public sealed partial class GroupFilterItem : ViewModelBase
     }
 }
 
+/// <summary>连接改名事件参数：监控分组、点位行与写入脚本步骤均按连接名定位，改名后需同步</summary>
+public sealed class ConnectionRenamedEventArgs(string oldName, string newName) : EventArgs
+{
+    /// <summary>改名前的连接名</summary>
+    public string OldName { get; } = oldName;
+
+    /// <summary>改名后的连接名</summary>
+    public string NewName { get; } = newName;
+}
+
 /// <summary>PLC客户端管理页：连接列表与选中连接的工作区</summary>
 public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 {
@@ -54,6 +64,9 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     /// <summary>删除连接前查询其监控点位数的提供器（由外壳注入，确认文案据此提示级联范围）；未注入视为无点位</summary>
     public Func<ConnectionViewModel, int>? DependentPointCountProvider { get; set; }
+
+    /// <summary>连接改名（编辑连接后名称变化）时触发，监控页据此同步分组、点位行与写入脚本步骤的连接名</summary>
+    public event EventHandler<ConnectionRenamedEventArgs>? ConnectionRenamed;
 
     public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project)
     {
@@ -166,7 +179,13 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        var oldName = connection.Name;
         await connection.ApplyConnectionSettingsAsync(result.Name, result.Group, result.Settings);
+        if (!string.Equals(oldName, connection.Name, StringComparison.Ordinal))
+        {
+            ConnectionRenamed?.Invoke(this, new ConnectionRenamedEventArgs(oldName, connection.Name));
+        }
+
         RefreshGroupFilters();
         OnProjectChanged();
     }

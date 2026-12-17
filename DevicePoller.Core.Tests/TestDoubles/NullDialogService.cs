@@ -14,8 +14,11 @@ public sealed class NullDialogService : IDialogService
 
     private readonly bool _confirm;
 
+    /// <summary>连接对话框预设结果，未指定视为取消</summary>
+    public ConnectionDialogResult? ConnectionResult { get; set; }
+
     public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
-        => Task.FromResult<ConnectionDialogResult?>(null);
+        => Task.FromResult(ConnectionResult);
 
     /// <summary>最近一次确认框的标题与正文，供断言文案</summary>
     public string? LastConfirmTitle { get; private set; }

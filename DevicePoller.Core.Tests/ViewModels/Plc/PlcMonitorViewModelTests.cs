@@ -6,6 +6,7 @@ using DevicePoller.Core.Modbus;
 using DevicePoller.Services;
 using DevicePoller.Core.Tests.TestDoubles;
 using Xunit;
+using DevicePoller.ViewModels.Dialogs;
 using DevicePoller.ViewModels.Plc;
 
 namespace DevicePoller.Core.Tests.ViewModels.Plc;
@@ -489,8 +490,7 @@ public sealed class PlcMonitorViewModelTests
     [Fact]
     public void 删除连接_级联移除其监控分组与点位并刷新写入点位选项()
     {
-        var (client, viewModel, saveCount) = CreateWithTwoConnections();
-
+        var (client, viewModel, _, saveCount) = CreateWithTwoConnections();
         client.Connections.RemoveAt(0);
 
         var remaining = Assert.Single(viewModel.Groups);
@@ -502,7 +502,7 @@ public sealed class PlcMonitorViewModelTests
     [Fact]
     public void 删除连接_无监控分组时不触发保存()
     {
-        var (client, viewModel, saveCount) = CreateWithTwoConnections();
+        var (client, viewModel, _, saveCount) = CreateWithTwoConnections();
         viewModel.Groups.RemoveAt(0);
 
         client.Connections.RemoveAt(0);
@@ -511,7 +511,7 @@ public sealed class PlcMonitorViewModelTests
         Assert.Single(viewModel.Groups);
     }
 
-    private static (PlcClientViewModel Client, PlcMonitorViewModel Monitor, StrongBox<int> SaveCount) CreateWithTwoConnections()
+    private static (PlcClientViewModel Client, PlcMonitorViewModel Monitor, NullDialogService Dialog, StrongBox<int> SaveCount) CreateWithTwoConnections()
     {
         var project = new PollerProject
         {
@@ -528,8 +528,29 @@ public sealed class PlcMonitorViewModelTests
         var monitor = new PlcMonitorViewModel(factory, client, project, dialog);
         var saveCount = new StrongBox<int>(0);
         monitor.ProjectChanged += (_, _) => saveCount.Value++;
-        return (client, monitor, saveCount);
+        return (client, monitor, dialog, saveCount);
     }
+
+    [Fact]
+    public async Task 连接改名_监控分组点位行与写入脚本步骤同步引用新名()
+    {
+        var (client, viewModel, dialog, saveCount) = CreateWithTwoConnections();
+        var script = CreateScriptWithStep(viewModel, "写入脚本", "Temp", "1");
+        var plcA = client.Connections[0];
+        dialog.ConnectionResult = new ConnectionDialogResult("PLC-A2", string.Empty, plcA.BuildSettings());
+        var savesBefore = saveCount.Value;
+
+        await client.EditConnectionCommand.ExecuteAsync(plcA);
+
+        var group = Assert.Single(viewModel.Groups, g => g.ConnectionName == "PLC-A2");
+        Assert.Equal("PLC-A2", Assert.Single(group.Points).OwnerConnectionName);
+        var step = Assert.Single(script.Steps);
+        Assert.Equal("PLC-A2", ((MonitorWriteStepViewModel)step).ConnectionName);
+        Assert.False(step.IsPointMissing);
+        Assert.Equal("Temp", step.PointNameDisplay);
+        Assert.Equal(savesBefore + 1, saveCount.Value);
+    }
+
     private static PlcMonitorViewModel CreateViewModel(params string[] pointNames)
         => CreateViewModel(CreateProject(pointNames.Select(name => new MonitorPointConfig { Name = name }).ToArray()));
 
