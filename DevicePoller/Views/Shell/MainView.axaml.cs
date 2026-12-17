@@ -1,10 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using DevicePoller.ViewModels.Shell;
 
 namespace DevicePoller.Views.Shell;
@@ -16,12 +17,47 @@ public partial class MainView : UserControl
     private double _resizeStartX;
     private bool _isSelectionIndicatorUpdateQueued;
     private string? _lastSelectionIndicatorTransform;
+    private TopLevel? _backSubscribedTopLevel;
 
     public MainView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => QueueSelectionIndicatorUpdate();
         LayoutUpdated += (_, _) => QueueSelectionIndicatorUpdate();
+    }
+
+    // Android 返回键 / 手势：目的地内有二级页面时先弹栈，否则交给系统（退出应用）。
+    // BackRequested 以 TopLevel 为源向上冒泡，须订阅在 TopLevel 上而不是本控件
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (TopLevel.GetTopLevel(this) is { } topLevel)
+        {
+            topLevel.BackRequested += OnBackRequested;
+            _backSubscribedTopLevel = topLevel;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_backSubscribedTopLevel is not null)
+        {
+            _backSubscribedTopLevel.BackRequested -= OnBackRequested;
+            _backSubscribedTopLevel = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private async void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel { CanGoBack: true } viewModel)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await viewModel.GoBackAsync();
     }
 
     // 配置入口不在功能导航列表内，列表只单向同步选中页

@@ -47,7 +47,11 @@ public partial class App : Application
         Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
         AvaloniaXamlLoader.Load(this);
 #if DEBUG
-        this.AttachDeveloperTools();
+        // DevTools 依赖桌面窗口；移动端 DEBUG 下连接 DevTools 实例失败会抛出未处理异常导致闪退，仅桌面端附加
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        {
+            this.AttachDeveloperTools();
+        }
 #endif
     }
 

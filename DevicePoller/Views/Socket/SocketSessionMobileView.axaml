@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Socket"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Socket.SocketSessionMobileView"
+             x:DataType="vm:SocketSessionViewModel">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
+            <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="primaryAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}" Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
+                <Button Classes="softAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}" Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
+                <Button Classes="ghostAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+        </Grid>
+
+        <ListBox x:Name="LogList" Grid.Row="1" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SocketLogEntry">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                        <TextBlock Grid.Column="0" Classes="mobileLogTime" Text="{Binding TimeText}" VerticalAlignment="Top" Margin="0,2,8,0" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <Panel>
+                                <Border Classes="mobileLogTxBadge" IsVisible="{Binding !IsIncoming}" HorizontalAlignment="Left"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                                <Border Classes="mobileLogRxBadge" IsVisible="{Binding IsIncoming}" HorizontalAlignment="Left"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                            </Panel>
+                            <TextBlock Classes="mobileLogContent" Classes.incoming="{Binding IsIncoming}" Classes.system="{Binding IsSystem}" Text="{Binding Content}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Row="2" Classes="mobileField" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <ToggleButton Grid.Column="0" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox Grid.Column="1" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />
+                <Button Grid.Column="2" Classes="primaryAction" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

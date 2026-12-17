@@ -264,6 +264,12 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         _projectStore.Save(project);
     }
 
+    /// <summary>当前目的地的返回栈是否可返回（移动端系统返回键用）</summary>
+    public bool CanGoBack => _navigationService?.CanGoBack ?? false;
+
+    /// <summary>弹出当前目的地返回栈的栈顶页面，栈底时静默忽略</summary>
+    public Task GoBackAsync() => _navigationService?.GoBackAsync() ?? Task.CompletedTask;
+
     /// <summary>应用退出前安全关闭全部打开的串口与实时落盘文件流</summary>
     public Task CloseSerialSessionsAsync() => SerialDebug.CloseAllSessionsAsync();
 

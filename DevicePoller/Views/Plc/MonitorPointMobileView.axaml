@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.MonitorPointMobileView"
+             x:DataType="vm:MonitorPointRow">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="14" Spacing="10">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="mobilePageTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Classes="mobileCardMeta" Text="{Binding OwnerConnectionName}" />
+            </StackPanel>
+
+            <Border Classes="mobileField">
+                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" Margin="0,0,12,2" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardMeta" Text="{Binding SlaveId}" Margin="0,0,0,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Poll_Area}}" Margin="0,0,12,2" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="mobileCardMeta" Text="{Binding AreaDisplay}" Margin="0,0,0,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Margin="0,0,12,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="mobileCardMeta" Text="{Binding Address}" Margin="0,0,0,2" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Margin="0,0,12,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="mobileCardMeta" Text="{Binding TypeDisplay}" />
+                </Grid>
+            </Border>
+
+            <Border Classes="mobileCard">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mon_ColValue}}" />
+                    <TextBlock Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" TextWrapping="Wrap" />
+                    <Button Classes="softAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ReadOnce}}" Command="{Binding ReadOnceCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="mobileCard" IsVisible="{Binding IsCoilWritable}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primaryAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_WriteTrue}}" Command="{Binding WriteCoilTrueCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="softAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_WriteFalse}}" Command="{Binding WriteCoilFalseCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="mobileCard" IsVisible="{Binding IsRegisterWritable}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primaryAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetOne}}" Command="{Binding WriteRegisterOneCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="softAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetZero}}" Command="{Binding WriteRegisterZeroCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="mobileCard">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_WriteValue}}" />
+                    <TextBox Text="{Binding WriteValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Classes="primaryAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Write}}" Command="{Binding WriteCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

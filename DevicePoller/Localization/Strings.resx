@@ -605,4 +605,8 @@
   <data name="Serial_TooltipBreak" xml:space="preserve"><value>发送约 100ms 持续低电平 Break 信号，用于特定设备唤醒或总线帧同步</value></data>
   <data name="Serial_ErrDeleteWhileActive" xml:space="preserve"><value>串口正在运行中，请先关闭串口后再删除会话</value></data>
   <data name="Serial_ErrNoScriptsToExport" xml:space="preserve"><value>当前没有可导出的快捷指令或脚本</value></data>
+  <!-- 移动端界面 -->
+  <data name="Mobile_PointsUnit" xml:space="preserve"><value>个点位</value></data>
+  <data name="Mobile_WriteValue" xml:space="preserve"><value>写值</value></data>
+  <data name="Mobile_EditNotSupported" xml:space="preserve"><value>移动端暂为只读查看，新建、编辑与脚本功能请在桌面端操作</value></data>
 </root>

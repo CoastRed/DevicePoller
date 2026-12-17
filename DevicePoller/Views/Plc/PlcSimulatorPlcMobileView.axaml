@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.PlcSimulatorPlcMobileView"
+             x:DataType="vm:VirtualPlcViewModel">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+            <TextBlock Grid.Column="0" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="primaryAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Start}}" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
+                <Button Classes="softAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Stop}}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+            </StackPanel>
+        </Grid>
+
+        <ListBox Grid.Row="1" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding Rows}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SimulatorRegisterRow">
+                    <Border Classes="mobileCard">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Classes="mobileCardTitle" Text="{Binding PointName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardValue" Text="{Binding ValueText}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="mobileCardMeta" HorizontalAlignment="Right">
+                                <Run Text="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" /><Run Text=" " /><Run Text="{Binding SlaveId}" /><Run Text=" · " /><Run Text="{l:LocalizeEnum {Binding FunctionCode}}" /><Run Text=" · " /><Run Text="{Binding Address}" /><Run Text=" · " /><Run Text="{Binding TypeDisplay}" />
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Grid.Row="2" Classes="mobileHint" Margin="0,4,0,8" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_EditNotSupported}}" />
+    </Grid>
+</UserControl>

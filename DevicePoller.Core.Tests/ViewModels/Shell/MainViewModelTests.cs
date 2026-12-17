@@ -6,6 +6,11 @@ using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Localization;
 using RentADeveloper.ResXLocalization;
 using DevicePoller.Services;
+using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views;
+using DevicePoller.Views.Plc;
+using DevicePoller.Views.Settings;
+using DevicePoller.Views.Socket;
 using Serilog.Core;
 using Xunit;
 using DevicePoller.ViewModels.Plc;
@@ -169,6 +174,73 @@ public sealed class MainViewModelTests
         Assert.Equal(0, settingsGroup.SubMenuHeight);
     }
 
+    [Fact]
+    public void ViewLocator_所有页面ViewModel均已显式登记路由()
+    {
+        var main = CreateMain();
+
+        // Native AOT 下 ViewLocator 不再使用反射，漏登记会导致页面显示 NotFound 占位，此处守护
+        var pageTypes = main.NavItems
+            .Select(item => item.Page.GetType())
+            .Append(typeof(MainViewModel))
+            .Append(typeof(ConnectionViewModel))
+            .Distinct();
+
+        foreach (var vmType in pageTypes)
+        {
+            Assert.True(ViewLocator.IsRegistered(vmType), $"页面 ViewModel 未登记路由: {vmType.FullName}");
+        }
+    }
+
+
+    [Fact]
+    public async Task 启动检查更新_确认后跳转设置页并开始下载()
+    {
+        var stub = new StubUpdateService { CheckResult = new UpdateCheckResult(UpdateState.UpdateAvailable, "0.3.0") };
+        var dialog = new NullDialogService { UpdatePromptResult = true };
+        var main = CreateMain(updateService: stub, dialogService: dialog);
+
+        await main.RunStartupUpdateCheckAsync(TimeSpan.Zero);
+
+        Assert.Same(main.Config, main.SelectedNavItem?.Page);
+        Assert.Equal(1, stub.DownloadCount);
+        Assert.Equal(UpdateState.ReadyToRestart, main.Config.UpdateStatus);
+    }
+
+    [Fact]
+    public async Task 启动检查更新_选择稍后不下载且关闭自动检查后不再检查()
+    {
+        var stub = new StubUpdateService { CheckResult = new UpdateCheckResult(UpdateState.UpdateAvailable, "0.3.0") };
+        var main = CreateMain(updateService: stub, dialogService: new NullDialogService());
+
+        await main.RunStartupUpdateCheckAsync(TimeSpan.Zero);
+        Assert.Equal(0, stub.DownloadCount);
+        Assert.Equal(UpdateState.UpdateAvailable, main.Config.UpdateStatus);
+
+        main.Config.IsAutoUpdateCheckEnabled = false;
+        await main.RunStartupUpdateCheckAsync(TimeSpan.Zero);
+        Assert.Equal(1, stub.CheckCount);
+    }
+
+    [Fact]
+    public void ViewLocator_移动形态优先解析移动视图_未登记移动视图时沿用桌面视图()
+    {
+        Assert.Equal(typeof(PlcClientMobileView), ViewLocator.GetViewType(typeof(PlcClientViewModel), mobile: true));
+        Assert.Equal(typeof(PlcMonitorMobileView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), mobile: true));
+        Assert.Equal(typeof(PlcSimulatorMobileView), ViewLocator.GetViewType(typeof(PlcSimulatorViewModel), mobile: true));
+        Assert.Equal(typeof(SocketDebugMobileView), ViewLocator.GetViewType(typeof(SocketDebugViewModel), mobile: true));
+        Assert.Equal(typeof(MonitorGroupMobileView), ViewLocator.GetViewType(typeof(MonitorGroupViewModel), mobile: true));
+        Assert.Equal(typeof(MonitorPointMobileView), ViewLocator.GetViewType(typeof(MonitorPointRow), mobile: true));
+        Assert.Equal(typeof(SocketSessionMobileView), ViewLocator.GetViewType(typeof(SocketSessionViewModel), mobile: true));
+        Assert.Equal(typeof(PlcSimulatorPlcMobileView), ViewLocator.GetViewType(typeof(VirtualPlcViewModel), mobile: true));
+
+        // 未登记移动视图的页面沿用桌面视图，桌面形态始终走桌面路由
+        Assert.Null(ViewLocator.GetViewType(typeof(ConfigViewModel), mobile: true));
+        Assert.Equal(typeof(ConfigView), ViewLocator.GetViewType(typeof(ConfigViewModel), mobile: false));
+        Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), mobile: false));
+        Assert.False(ViewLocator.HasMobileView(typeof(ConfigViewModel)));
+        Assert.True(ViewLocator.IsRegistered(typeof(MonitorPointRow)));
+    }
     private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null)
     {
         var project = new PollerProject();

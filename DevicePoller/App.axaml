@@ -25,6 +25,7 @@
         <StyleInclude Source="avares://DevicePoller.App/Styles/ModalStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/ScriptEditorStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/CommonStyles.axaml" />
+        <StyleInclude Source="avares://DevicePoller.App/Styles/MobileStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/WindowChromeStyles.axaml" />
     </Application.Styles>
 </Application>

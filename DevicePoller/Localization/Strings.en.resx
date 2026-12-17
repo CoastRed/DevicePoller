@@ -605,4 +605,8 @@
   <data name="Serial_TooltipBreak" xml:space="preserve"><value>Send a ~100ms Break signal for device wake-up or bus frame sync</value></data>
   <data name="Serial_ErrDeleteWhileActive" xml:space="preserve"><value>Serial port is active; close it before deleting the session</value></data>
   <data name="Serial_ErrNoScriptsToExport" xml:space="preserve"><value>No quick commands or scripts to export</value></data>
+  <!-- Mobile UI -->
+  <data name="Mobile_PointsUnit" xml:space="preserve"><value>points</value></data>
+  <data name="Mobile_WriteValue" xml:space="preserve"><value>Value to write</value></data>
+  <data name="Mobile_EditNotSupported" xml:space="preserve"><value>Mobile is view-only for now; create, edit and scripts are available on desktop</value></data>
 </root>

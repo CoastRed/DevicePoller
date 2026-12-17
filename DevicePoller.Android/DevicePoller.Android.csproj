@@ -16,6 +16,8 @@
     <AndroidResource Include="Icon.png">
       <Link>Resources\drawable\Icon.png</Link>
     </AndroidResource>
+    <!-- 内置中文回退字体（AvaloniaResource，经 AppBuilder.With(FontManagerOptions) 注册；不放 Assets 目录以免被识别为 AndroidAsset） -->
+    <AvaloniaResource Include="Fonts\**" Exclude="Fonts\*.txt" />
   </ItemGroup>
 
   <ItemGroup>

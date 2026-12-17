@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.PlcClientMobileView"
+             x:DataType="vm:PlcClientViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <TextBlock Grid.Column="0" Classes="mobilePageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_Connections}}" />
+            <Border Grid.Column="1" Classes="mobileChip" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="{Binding ConnectionCountText}" />
+            </Border>
+        </Grid>
+
+        <TextBox Grid.Row="1" Classes="monitorSearch" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                 PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Main_SearchConnections}}"
+                 Text="{Binding ConnectionSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+        <ListBox Grid.Row="2" Classes="mobileList" ItemsSource="{Binding FilteredConnections}" Tapped="OnConnectionTapped">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ConnectionViewModel">
+                    <Border Classes="mobileCard">
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                            <Ellipse Grid.Row="0" Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardTitle" Text="{Binding Name}" Margin="10,0,8,0" />
+                            <Border Grid.Row="0" Grid.Column="2" Classes="mobileChip" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding GroupDisplay}" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Margin="10,2,0,0">
+                                <TextBlock Classes="mobileCardMeta" Text="{Binding TransportDisplay}" />
+                                <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" Margin="0,4,0,0">
+            <Button Grid.Column="0" Classes="primaryAction" HorizontalAlignment="Stretch" Margin="0,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_ConnectAll}}" Command="{Binding ConnectAllCommand}" />
+            <Button Grid.Column="1" Classes="softAction" HorizontalAlignment="Stretch" Margin="4,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_DisconnectAll}}" Command="{Binding DisconnectAllCommand}" />
+        </Grid>
+        <Grid Grid.Row="4" ColumnDefinitions="*,*,*" Margin="0,6,0,8">
+            <Button Grid.Column="0" Classes="softAction" HorizontalAlignment="Stretch" Margin="0,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_AddConnection}}" Command="{Binding AddConnectionCommand}" />
+            <Button Grid.Column="1" Classes="softAction" HorizontalAlignment="Stretch" Margin="4,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_Edit}}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" IsEnabled="{Binding HasSelectedConnection}" />
+            <Button Grid.Column="2" Classes="dangerAction" HorizontalAlignment="Stretch" Margin="4,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_Remove}}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" IsEnabled="{Binding HasSelectedConnection}" />
+        </Grid>
+    </Grid>
+</UserControl>

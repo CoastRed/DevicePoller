@@ -40,6 +40,13 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
             session.ProjectChanged += (_, _) => ProjectChanged?.Invoke(this, EventArgs.Empty);
             Sessions.Add(session);
         }
+
+        // 集合为只读属性，增删后手动刷新派生状态（数量摘要与移动端空状态提示）
+        Sessions.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(SessionCountText));
+            OnPropertyChanged(nameof(HasNoSessions));
+        };
     }
 
     #endregion
@@ -56,6 +63,9 @@ public partial class SocketDebugViewModel : LocalizationAwareViewModelBase
 
     /// <summary>是否已选中会话（控制右侧工作区可见性）</summary>
     public bool HasSelectedSession => SelectedSession is not null;
+
+    /// <summary>尚无任何会话（移动端空状态提示用）</summary>
+    public bool HasNoSessions => Sessions.Count == 0;
 
     /// <summary>会话数量摘要</summary>
     public string SessionCountText => LangStrings.Format("Socket_SessionCount", Sessions.Count);

@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.MonitorGroupMobileView"
+             x:DataType="vm:MonitorGroupViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,8">
+            <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+            <TextBlock Classes="mobileCardMeta" Text="{Binding LastWriteStatusText}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <ListBox Grid.Row="1" Classes="mobileList" ItemsSource="{Binding VisiblePoints}" Tapped="OnPointTapped">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MonitorPointRow">
+                    <Border Classes="mobileCard">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardTitle" Text="{Binding Name}" Margin="0,0,8,0" />
+                            <TextBlock Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="mobileCardMeta">
+                                <Run Text="{Binding SlaveId}" /><Run Text=" · " /><Run Text="{Binding AreaDisplay}" /><Run Text=" · " /><Run Text="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" /><Run Text=" " /><Run Text="{Binding Address}" /><Run Text=" · " /><Run Text="{Binding TypeDisplay}" />
+                            </TextBlock>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding TagsText}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>
