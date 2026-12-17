@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Serial;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
@@ -2125,13 +2126,16 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     #region 字段与构造
 
     private readonly IDialogService _dialogService;
+    private readonly ISerialPortEnumerator _portEnumerator;
 
     /// <summary>模拟器配置变化（通知外壳保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public PlcSimulatorViewModel(IDialogService dialogService, PollerProject project)
+    /// <summary>串口枚举器由 DI 注入（桌面端为带友好名的实现）；未提供时回退系统实现，移动端由枚举器按能力返回空列表</summary>
+    public PlcSimulatorViewModel(IDialogService dialogService, PollerProject project, ISerialPortEnumerator? portEnumerator = null)
     {
         _dialogService = dialogService;
+        _portEnumerator = portEnumerator ?? new SystemSerialPortEnumerator();
         foreach (var server in project.Simulator.Servers)
         {
             Plcs.Add(new VirtualPlcViewModel(this, server));
@@ -2345,9 +2349,17 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     /// <summary>RTU 参数区显隐</summary>
     public bool NewPlcIsRtu => NewPlcProtocol == ModbusTransport.Rtu;
 
-    /// <summary>系统可用串口（RTU 串口名下拉候选，支持手动输入兜底）</summary>
-    public IReadOnlyList<string> SerialPortNames { get; } =
-        [.. SerialPort.GetPortNames().OrderBy(p => p, StringComparer.OrdinalIgnoreCase)];
+    /// <summary>系统可用串口（RTU 串口名下拉候选，支持手动输入兜底）；切到 RTU 时才枚举，避免构造期触发串口扫描</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> SerialPortNames { get; set; } = [];
+
+    partial void OnNewPlcProtocolDisplayChanged(string value)
+    {
+        if (NewPlcIsRtu)
+        {
+            SerialPortNames = [.. _portEnumerator.GetPorts().Select(static port => port.PortName)];
+        }
+    }
 
     /// <summary>ComboBox 选项：协议显示名</summary>
     public static string[] ProtocolDisplayOptions { get; } = ModbusTransportDisplay.All;

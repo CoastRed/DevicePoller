@@ -1,5 +1,6 @@
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Serial;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using Xunit;
@@ -106,6 +107,25 @@ public sealed class PlcSimulatorInlineFormTests
 
         Assert.False(vm.NewPlcIsTcp);
         Assert.True(vm.NewPlcIsRtu);
+    }
+
+    [Fact]
+    public void 串口候选_构造时不枚举_切到RTU时才通过枚举器获取()
+    {
+        // 移动端构造期若直接扫描串口会抛出访问被拒绝，因此必须延迟到切到 RTU 且经由可替换的枚举器
+        var enumerator = new StubSerialPortEnumerator(new SerialPortInfo("COM7", "COM7"), new SerialPortInfo("COM3", "COM3"));
+        var vm = new PlcSimulatorViewModel(new NullDialogService(), new PollerProject(), enumerator);
+
+        Assert.Equal(0, enumerator.RefreshCount);
+        Assert.Empty(vm.SerialPortNames);
+
+        vm.NewPlcProtocolDisplay = ModbusTransportDisplay.Rtu;
+
+        Assert.Equal(1, enumerator.RefreshCount);
+        Assert.Equal(["COM7", "COM3"], vm.SerialPortNames);
+
+        vm.NewPlcProtocolDisplay = ModbusTransportDisplay.Tcp;
+        Assert.Equal(1, enumerator.RefreshCount);
     }
 
     [Fact]
