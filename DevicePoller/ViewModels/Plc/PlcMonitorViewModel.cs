@@ -1178,7 +1178,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        foreach (var connection in e.OldItems.OfType<ConnectionViewModel>())
+        foreach (var connection in e.OldItems?.OfType<ConnectionViewModel>() ?? [])
         {
             _ = RemoveGroupsForConnectionAsync(connection.Name);
         }

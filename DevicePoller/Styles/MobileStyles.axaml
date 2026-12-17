@@ -184,4 +184,15 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="18,0" />
     </Style>
+    <!-- ===== 卡片"更多"按钮与危险菜单项 ===== -->
+    <Style Selector="Button.mobileCardMore">
+        <Setter Property="MinWidth" Value="44" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="MenuItem.danger">
+        <Setter Property="Foreground" Value="{DynamicResource StatusRedBrush}" />
+    </Style>
 </Styles>

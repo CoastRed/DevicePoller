@@ -613,6 +613,9 @@
   <data name="Conn_DeleteTitle" xml:space="preserve"><value>删除连接</value></data>
   <data name="Conn_DeleteMessage" xml:space="preserve"><value>将断开并移除连接「{0}」？</value></data>
   <data name="Conn_DeleteMessageWithPoints" xml:space="preserve"><value>将断开并移除连接「{0}」，并删除其 {1} 个监控点位？</value></data>
+  <!-- 移动端连接列表 -->
+  <data name="Status_SerialUnsupported" xml:space="preserve"><value>此设备不支持串口</value></data>
+  <data name="Mobile_More" xml:space="preserve"><value>更多</value></data>
   <!-- 移动端对话框覆盖层 -->
   <data name="Mobile_DiscardChanges" xml:space="preserve"><value>放弃未保存的修改？</value></data>
   <data name="Mobile_ContinueEditing" xml:space="preserve"><value>继续编辑</value></data>

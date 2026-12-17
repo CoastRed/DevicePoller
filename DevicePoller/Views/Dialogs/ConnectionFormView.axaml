@@ -17,8 +17,7 @@
         <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
             <TextBlock Classes="dialogLabel formLabel"
                        Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" />
-            <ListBox Classes="dialogSegment formField"
-                     ItemsSource="{x:Static vm:ConnectionDialogViewModel.TransportDisplayOptions}"
+            <ListBox x:Name="TransportList" Classes="dialogSegment formField"
                      SelectedItem="{Binding TransportDisplay, Mode=TwoWay}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -26,6 +25,9 @@
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
             </ListBox>
+            <!-- 移动系统没有串口能力：编辑既有 RTU 连接时给出提示 -->
+            <TextBlock x:Name="SerialUnsupportedHint" Grid.Row="1" Grid.ColumnSpan="2" Classes="dialogAlertText" Margin="0,6,0,0"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Status_SerialUnsupported}}" IsVisible="False" />
         </Grid>
 
         <!-- 名称 -->

@@ -24,16 +24,23 @@
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ConnectionViewModel">
                     <Border Classes="mobileCard">
-                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                            <Ellipse Grid.Row="0" Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+                            <Ellipse Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardTitle" Text="{Binding Name}" Margin="10,0,8,0" />
                             <Border Grid.Row="0" Grid.Column="2" Classes="mobileChip" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding GroupDisplay}" />
                             </Border>
-                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Margin="10,2,0,0">
+                            <!-- 卡片操作入口：编辑 / 删除（菜单在代码后置构建） -->
+                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Classes="ghostAction mobileCardMore" Margin="6,0,0,0"
+                                    Content="⋯" Click="OnMoreClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Margin="10,2,0,0" IsVisible="{Binding !IsRtu}">
                                 <TextBlock Classes="mobileCardMeta" Text="{Binding TransportDisplay}" />
                                 <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
                             </StackPanel>
+                            <!-- 移动系统没有串口能力：RTU 连接给出状态提示，可编辑为 TCP 或删除 -->
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="mobileCardMeta" Margin="10,2,0,0"
+                                       Text="{l:Localize {x:Static loc:StringsKeys.Status_SerialUnsupported}}" IsVisible="{Binding IsRtu}"
+                                       Foreground="{DynamicResource StatusRedBrush}" />
                         </Grid>
                     </Border>
                 </DataTemplate>
@@ -44,10 +51,7 @@
             <Button Grid.Column="0" Classes="primaryAction" HorizontalAlignment="Stretch" Margin="0,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_ConnectAll}}" Command="{Binding ConnectAllCommand}" />
             <Button Grid.Column="1" Classes="softAction" HorizontalAlignment="Stretch" Margin="4,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_DisconnectAll}}" Command="{Binding DisconnectAllCommand}" />
         </Grid>
-        <Grid Grid.Row="4" ColumnDefinitions="*,*,*" Margin="0,6,0,8">
-            <Button Grid.Column="0" Classes="softAction" HorizontalAlignment="Stretch" Margin="0,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_AddConnection}}" Command="{Binding AddConnectionCommand}" />
-            <Button Grid.Column="1" Classes="softAction" HorizontalAlignment="Stretch" Margin="4,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_Edit}}" Command="{Binding EditConnectionCommand}" CommandParameter="{Binding SelectedConnection}" IsEnabled="{Binding HasSelectedConnection}" />
-            <Button Grid.Column="2" Classes="dangerAction" HorizontalAlignment="Stretch" Margin="4,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Main_Remove}}" Command="{Binding RemoveConnectionCommand}" CommandParameter="{Binding SelectedConnection}" IsEnabled="{Binding HasSelectedConnection}" />
-        </Grid>
+        <Button Grid.Row="4" Classes="softAction" HorizontalAlignment="Stretch" Margin="0,6,0,8" MinHeight="48"
+                Content="{l:Localize {x:Static loc:StringsKeys.Main_AddConnection}}" Command="{Binding AddConnectionCommand}" />
     </Grid>
 </UserControl>
