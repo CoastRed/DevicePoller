@@ -22,6 +22,7 @@ public partial class DialogSheet : UserControl
 
     private INotifyPropertyChanged? _observed;
     private bool _hasUnsavedChanges;
+    private bool _isFullScreen;
     private bool _isDiscardPromptShown;
 
     public DialogSheet()
@@ -38,6 +39,17 @@ public partial class DialogSheet : UserControl
     #endregion
 
     #region 属性
+
+    /// <summary>全屏时内容区占满剩余高度、底栏贴底；居中卡片时按内容收缩</summary>
+    public bool IsFullScreen
+    {
+        get => _isFullScreen;
+        set
+        {
+            _isFullScreen = value;
+            Root.RowDefinitions = new RowDefinitions(value ? "Auto,*,Auto" : "Auto,Auto,Auto");
+        }
+    }
 
     /// <summary>标题带文字</summary>
     public string Title { get => TitleText.Text ?? string.Empty; set => TitleText.Text = value; }

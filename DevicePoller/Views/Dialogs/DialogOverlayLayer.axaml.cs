@@ -40,6 +40,7 @@ public partial class DialogOverlayLayer : UserControl
         var isFullScreen = sheet.Presentation == DialogPresentation.Form && FormFactor.DeviceClass == DeviceClass.Phone;
         Classes.Set("fullscreen", isFullScreen);
         ApplyLayout(isFullScreen);
+        sheet.IsFullScreen = isFullScreen;
         IsVisible = true;
         UpdateContentMaxHeight();
         _closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

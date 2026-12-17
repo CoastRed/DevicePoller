@@ -5,7 +5,7 @@
              mc:Ignorable="d" d:DesignWidth="480"
              x:Class="DevicePoller.Views.Dialogs.DialogSheet">
     <!-- 移动端对话框外壳：标题带（手机全屏时兼作顶栏）+ 可滚动内容 + 底栏；桌面弹窗不用它 -->
-    <Grid RowDefinitions="Auto,Auto,Auto">
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,Auto">
         <Border Grid.Row="0" x:Name="Band" Classes="dialogBand">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" x:Name="TitleText" Classes="dialogTitle" TextTrimming="CharacterEllipsis" />
