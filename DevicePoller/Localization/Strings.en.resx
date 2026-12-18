@@ -626,4 +626,17 @@
   <data name="Mobile_Discard" xml:space="preserve"><value>Discard</value></data>
   <!-- Mobile full-screen form page -->
   <data name="Mobile_Save" xml:space="preserve"><value>Save</value></data>
+  <!-- Inline form validation -->
+  <data name="Val_SlaveIdRange" xml:space="preserve"><value>Slave ID must be an integer from {0} to {1}</value></data>
+  <data name="Val_AddressRange" xml:space="preserve"><value>Address must be an integer from 0 to 65535</value></data>
+  <data name="Val_CountRange" xml:space="preserve"><value>Count must be an integer from 1 to 65535</value></data>
+  <!-- Mobile monitor point editing -->
+  <data name="Mobile_AddPoint" xml:space="preserve"><value>Add point</value></data>
+  <data name="Mobile_TagFilter" xml:space="preserve"><value>Tag filter</value></data>
+  <data name="Mobile_ClearAll" xml:space="preserve"><value>Clear all</value></data>
+  <data name="Mobile_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Mobile_DeletePointTitle" xml:space="preserve"><value>Delete point</value></data>
+  <data name="Mobile_DeletePointMessage" xml:space="preserve"><value>Delete point "{0}"?</value></data>
+  <data name="Mobile_StopBeforeEdit" xml:space="preserve"><value>Monitoring is running; stop it before adding or deleting points</value></data>
+  <data name="Mobile_MonEmptyHint" xml:space="preserve"><value>No monitor points yet. Tap "Add point" to start</value></data>
 </root>

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="DevicePoller.Views.Plc.MonitorPointFormView"
+             x:DataType="vm:PlcMonitorViewModel"
+             Container.Name="formRoot" Container.Sizing="Width">
+    <!-- 移动端新增点位表单：字段同桌面"新增点位"区，行内校验文案来自 PlcMonitorViewModel；由 MobileFormPage 全屏承载 -->
+    <StackPanel Spacing="10" Margin="22,20,22,20">
+        <!-- 源连接：从分组页进入时锁定（隐藏选择器，只显示分组名） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_SourceConnection}}" />
+            <ComboBox x:Name="SourcePicker" Classes="dialogInput formField"
+                      ItemsSource="{Binding SourceConnections}"
+                      SelectedItem="{Binding SelectedSourceConnection}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConnectionViewModel">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Border x:Name="LockedSourceChip" Classes="mobileChip formField" Padding="10,7" HorizontalAlignment="Left" IsVisible="False">
+                <TextBlock Text="{Binding SelectedSourceConnection.Name}" FontSize="14" />
+            </Border>
+            <TextBlock Classes="formError mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mon_SelectConnection}}"
+                       IsVisible="{Binding SelectedSourceConnection, Converter={x:Static ObjectConverters.IsNull}}" />
+        </Grid>
+
+        <!-- 名称（可留空；批量时自动追加序号） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_PointName}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointName}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_PointNameOptional}}" />
+        </Grid>
+
+        <!-- 从站号 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding NewPointSlaveIdError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding NewPointSlaveId}" />
+            <TextBlock Classes="formError" Text="{Binding NewPointSlaveIdError}"
+                       IsVisible="{Binding NewPointSlaveIdError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 功能码（决定监控区；与数据类型联动） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
+            <ComboBox Classes="dialogInput formField"
+                      ItemsSource="{x:Static vm:PlcMonitorViewModel.PollingOptions}"
+                      SelectedItem="{Binding NewPointFunctionCode}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 起始地址 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding NewPointAddressError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding NewPointAddress}" />
+            <TextBlock Classes="formError" Text="{Binding NewPointAddressError}"
+                       IsVisible="{Binding NewPointAddressError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 数量（大于 1 时按类型寄存器数步进批量生成） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Poll_Count}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding NewPointCountError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding NewPointCount}" />
+            <TextBlock Classes="formError" Text="{Binding NewPointCountError}"
+                       IsVisible="{Binding NewPointCountError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 数据类型（索引驱动选中，规避动态换源时按值匹配失效） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+            <ComboBox Classes="dialogInput formField"
+                      ItemsSource="{Binding NewPointDataTypeOptions}"
+                      SelectedIndex="{Binding NewPointDataTypeIndex}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="formError" Text="{Binding NewPointTypeError}"
+                       IsVisible="{Binding NewPointTypeError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 标签：手输（逗号分隔）或从已有标签下拉追加 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_Tags}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointTags}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagsOptional}}" />
+        </Grid>
+        <ComboBox Classes="dialogInput" HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding TagSuggestions}"
+                  SelectedItem="{Binding SelectedTagSuggestion}"
+                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagPick}}" />
+
+        <!-- 保存失败原因（全部重复等） -->
+        <Border x:Name="SaveErrorBox" Classes="dialogAlert" Margin="0,4,0,0" IsVisible="False">
+            <TextBlock x:Name="SaveErrorText" Classes="dialogAlertText" />
+        </Border>
+    </StackPanel>
+</UserControl>

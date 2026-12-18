@@ -8,13 +8,20 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.MonitorGroupMobileView"
              x:DataType="vm:MonitorGroupViewModel">
 
-    <Grid RowDefinitions="Auto,*" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
-        <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,8">
-            <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
-            <TextBlock Classes="mobileCardMeta" Text="{Binding LastWriteStatusText}" TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+                <TextBlock Classes="mobileCardMeta" Text="{Binding LastWriteStatusText}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <!-- 从分组页进入新增点位：预选并锁定该分组连接；监控运行中禁用 -->
+            <Button Grid.Column="1" Classes="softAction" MinHeight="44" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_AddPoint}}"
+                    IsEnabled="{Binding !Page.IsAnyRunning}" Click="OnAddPointClicked" />
+        </Grid>
+        <TextBlock Grid.Row="1" Classes="mobileHint" Margin="0,0,0,6" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_StopBeforeEdit}}"
+                   Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding Page.IsAnyRunning}" TextWrapping="Wrap" />
 
-        <ListBox Grid.Row="1" Classes="mobileList" ItemsSource="{Binding VisiblePoints}" Tapped="OnPointTapped">
+        <ListBox Grid.Row="2" Classes="mobileList" ItemsSource="{Binding VisiblePoints}" Tapped="OnPointTapped">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MonitorPointRow">
                     <Border Classes="mobileCard">

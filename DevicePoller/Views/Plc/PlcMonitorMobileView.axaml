@@ -8,7 +8,7 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.PlcMonitorMobileView"
              x:DataType="vm:PlcMonitorViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
             <TextBlock Grid.Column="0" Classes="mobilePageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabMonitor}}" TextTrimming="CharacterEllipsis" />
             <Border Grid.Column="1" Classes="mobileChip" VerticalAlignment="Center" Margin="8,0,0,0">
@@ -16,11 +16,20 @@
             </Border>
         </Grid>
 
-        <TextBox Grid.Row="1" Classes="monitorSearch" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+        <!-- 操作行：标签筛选 / 新增点位；监控运行中禁用并在下方显示原因 -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,0,0,6" IsEnabled="{Binding !IsAnyRunning}">
+            <Button Grid.Column="0" Classes="softAction" HorizontalAlignment="Stretch" MinHeight="44" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_TagFilter}}" Click="OnTagFilterClicked" />
+            <Button Grid.Column="1" Classes="primaryAction" HorizontalAlignment="Stretch" MinHeight="44" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_AddPoint}}" Click="OnAddPointClicked" />
+        </Grid>
+        <TextBlock Grid.Row="2" Classes="mobileHint" Margin="0,0,0,6" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_StopBeforeEdit}}"
+                   Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsAnyRunning}" TextWrapping="Wrap" />
+
+        <TextBox Grid.Row="3" Classes="monitorSearch" HorizontalAlignment="Stretch" Margin="0,0,0,8"
                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_SearchPoint}}"
+                 IsEnabled="{Binding !IsAnyRunning}"
                  Text="{Binding PointSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-        <ListBox Grid.Row="2" Classes="mobileList" ItemsSource="{Binding FilteredGroups}" Tapped="OnGroupTapped">
+        <ListBox Grid.Row="4" Classes="mobileList" ItemsSource="{Binding FilteredGroups}" Tapped="OnGroupTapped">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MonitorGroupViewModel">
                     <Border Classes="mobileCard">
@@ -39,12 +48,12 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
-            <TextBlock Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mon_EmptyHint}}" IsVisible="{Binding HasNoGroups}" HorizontalAlignment="Center" />
+        <StackPanel Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+            <TextBlock Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_MonEmptyHint}}" IsVisible="{Binding HasNoGroups}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="16,0" />
             <TextBlock Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mon_TagNoMatch}}" IsVisible="{Binding HasNoMatches}" HorizontalAlignment="Center" />
         </StackPanel>
 
-        <Grid Grid.Row="3" ColumnDefinitions="*,*" Margin="0,4,0,8">
+        <Grid Grid.Row="5" ColumnDefinitions="*,*" Margin="0,4,0,8">
             <Button Grid.Column="0" Classes="primaryAction" HorizontalAlignment="Stretch" Margin="0,0,4,0" Content="{l:Localize {x:Static loc:StringsKeys.Mon_StartAll}}" Command="{Binding StartAllCommand}" IsEnabled="{Binding !IsAnyRunning}" />
             <Button Grid.Column="1" Classes="softAction" HorizontalAlignment="Stretch" Margin="4,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Mon_StopAll}}" Command="{Binding StopAllCommand}" IsEnabled="{Binding IsAnyRunning}" />
         </Grid>

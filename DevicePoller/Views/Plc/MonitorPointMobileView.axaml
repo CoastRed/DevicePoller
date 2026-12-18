@@ -57,6 +57,13 @@
                     <Button Classes="primaryAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Write}}" Command="{Binding WriteCommand}" CommandParameter="{Binding}" />
                 </StackPanel>
             </Border>
+
+            <!-- 删除点位：带确认；所属分组监控中禁用并说明原因 -->
+            <TextBlock Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_StopBeforeEdit}}"
+                       Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding Owner.IsRunning}" TextWrapping="Wrap" />
+            <Button Classes="dangerAction" HorizontalAlignment="Stretch" MinHeight="48" Margin="0,0,0,8"
+                    Content="{l:Localize {x:Static loc:StringsKeys.Mobile_DeletePointTitle}}"
+                    IsEnabled="{Binding !Owner.IsRunning}" Click="OnDeleteClicked" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

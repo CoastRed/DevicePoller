@@ -68,4 +68,23 @@ public static class MobilePage
 
         await navigation.PushAsync(new ContentPage { Content = viewModel, Header = header }).ConfigureAwait(false);
     }
+
+    /// <summary>弹出来源控件所在的当前页面；无导航宿主时（设计器 / 单元测试）忽略</summary>
+    public static Task<Page?> PopAsync(Control source)
+        => source.FindAncestorOfType<ContentPage>()?.Navigation is { } navigation
+            ? navigation.PopAsync()
+            : Task.FromResult<Page?>(null);
+
+    /// <summary>压入一个不带导航栏的全屏内容页（标签筛选这类自带标题带与底栏的选择页）；无导航宿主时忽略</summary>
+    public static async Task PushFullscreenAsync(Control source, Control content)
+    {
+        if (source.FindAncestorOfType<ContentPage>()?.Navigation is not { } navigation)
+        {
+            return;
+        }
+
+        var page = new ContentPage { Content = content };
+        NavigationPage.SetHasNavigationBar(page, false);
+        await navigation.PushAsync(page).ConfigureAwait(false);
+    }
 }

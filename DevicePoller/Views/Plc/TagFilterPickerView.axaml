@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"
+             x:Class="DevicePoller.Views.Plc.TagFilterPickerView"
+             x:DataType="vm:PlcMonitorViewModel"
+             Classes="fullscreen">
+    <!-- 移动端标签筛选页：勾选实时生效（复用桌面 TagFilters 集合），关闭即保留；fullscreen 类复用全屏外壳样式 -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Classes="dialogBand">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Classes="dialogTitle" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_TagFilter}}" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1" Classes="ghostAction" Content="✕" Click="OnCloseClicked" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding TagFilters}" Margin="16,8">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TagFilterItem">
+                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Name}" MinHeight="48" FontSize="15" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Classes="dialogFooter">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Button Grid.Column="0" Classes="ghostAction" HorizontalAlignment="Stretch" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_ClearAll}}" Click="OnClearClicked" />
+                <Button Grid.Column="1" Classes="primaryAction" MinWidth="112" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_Done}}" Click="OnCloseClicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
