@@ -10,37 +10,42 @@
              x:Class="DevicePoller.Views.Plc.PlcSimulatorView"
              x:DataType="vm:PlcSimulatorViewModel">
 <Grid>
-    <Grid ColumnDefinitions="*,Auto">
+    <Grid ColumnDefinitions="*,Auto" Container.Name="pageRoot" Container.Sizing="Width">
         <!-- 主区域：顶部 PLC 操作固定，下方仅虚拟 PLC 卡片滚动 -->
         <Grid Grid.Column="0" RowDefinitions="Auto,*">
         <!-- 顶部操作区固定显示，下方仅虚拟 PLC 卡片滚动 -->
         <Border Classes="operationCard" Margin="16,16,16,0">
             <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,40" ColumnSpacing="12">
+                <Grid ColumnDefinitions="Auto,*,Auto,40" RowDefinitions="Auto,Auto" ColumnSpacing="12" Classes="simToolbar">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
                         <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StartAll}}" Command="{Binding StartAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding !IsAnyRunning}" />
                         <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StopAll}}" Command="{Binding StopAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding IsAnyRunning}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText toolbarStatus" VerticalAlignment="Center"
                                Margin="6,0,0,0" TextTrimming="CharacterEllipsis" />
-                    <ToggleButton Grid.Column="2" x:Name="TagFilterToggle" Classes="filterTrigger" Width="120">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="{Binding TagFilterSummary}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="6,0,0,0" />
-                        </Grid>
-                    </ToggleButton>
-                    <TextBox Grid.Column="3" Classes="monitorSearch" Width="150" VerticalAlignment="Center"
-                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_SearchPlc}}"
-                             Text="{Binding PlcSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             TextChanged="OnSearchTextChanged">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="clearSearchAction" Content="✕"
-                                    Command="{Binding ClearSearchCommand}"
-                                    IsVisible="{Binding HasPlcSearchText}" />
-                        </TextBox.InnerRightContent>
-                    </TextBox>
+                    <!-- 标签筛选 / 搜索 / 脚本管理成组：宽时排成一行，窄时整组换到第二行并在组内折行 -->
+                    <WrapPanel Classes="simToolGroup" ItemSpacing="12" LineSpacing="12" VerticalAlignment="Center">
+                        <ToggleButton x:Name="TagFilterToggle" Classes="filterTrigger" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding TagFilterSummary}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="▾" Opacity="0.8" Margin="6,0,0,0" />
+                            </Grid>
+                        </ToggleButton>
+                        <TextBox Classes="monitorSearch" VerticalAlignment="Center"
+                                 PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_SearchPlc}}"
+                                 Text="{Binding PlcSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 TextChanged="OnSearchTextChanged">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="clearSearchAction" Content="✕"
+                                        Command="{Binding ClearSearchCommand}"
+                                        IsVisible="{Binding HasPlcSearchText}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <ToggleButton x:Name="WriteScriptDialogToggle" Classes="scriptManagerToggle" VerticalAlignment="Center"
+                                      MinWidth="112" IsChecked="False" Content="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptManager}}" />
+                    </WrapPanel>
                     <Popup IsOpen="{Binding #TagFilterToggle.IsChecked, Mode=TwoWay}"
                            PlacementTarget="{Binding #TagFilterToggle}"
                            Placement="Bottom"
@@ -58,9 +63,7 @@
                             </ItemsControl>
                         </Border>
                     </Popup>
-                    <ToggleButton Grid.Column="4" x:Name="WriteScriptDialogToggle" Classes="scriptManagerToggle"
-                                  MinWidth="112" IsChecked="False" Content="{l:Localize {x:Static loc:StringsKeys.Sim_ScriptManager}}" />
-                    <ToggleButton Grid.Column="5" x:Name="SidebarToggle" Classes="sidebarToggle" Width="40"
+                    <ToggleButton Grid.Column="3" x:Name="SidebarToggle" Classes="sidebarToggle" Width="40"
                                   IsChecked="True" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Sim_ToggleSidebar}}">
                         <Panel Width="18" Height="18">
                             <Path Data="M 2 3 H 16 V 15 H 2 Z" Stroke="{Binding #SidebarToggle.Foreground}"
@@ -90,7 +93,7 @@
                         <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                             <Border Classes="operationCard" Margin="0,0,0,4">
                                 <StackPanel Spacing="10">
-                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Classes="plcHeader">
                                             <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center">
                                             <!-- 收起外观：浅蓝圆 + 蓝色右箭头 -->
                                             <Ellipse Fill="{DynamicResource PrimarySoftBrush}" Stroke="{DynamicResource PrimaryBorderBrush}" StrokeThickness="1"
@@ -124,11 +127,11 @@
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
                                             <Button Grid.Column="7" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemovePlc}}"
                                                 Command="{Binding RemoveSelfCommand}" />
-                                            <TextBox Grid.Column="8" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
+                                            <TextBox Classes="slaveIdInput" Width="90" Text="{Binding NewSlaveIdText, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" VerticalAlignment="Center" />
-                                            <Button Grid.Column="9" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemoveSlave}}"
+                                            <Button Classes="ghostAction removeSlaveAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemoveSlave}}"
                                                 Command="{Binding RemoveSlaveCommand}" IsEnabled="{Binding HasSlaves}" />
-                                            <TextBlock Grid.Column="10" Text="{Binding SlaveStatusText}" Classes="footText"
+                                            <TextBlock Text="{Binding SlaveStatusText}" Classes="footText slaveStatus"
                                                 VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap"
                                                 TextTrimming="CharacterEllipsis" />
 </Grid>
@@ -202,15 +205,15 @@
 
         <!-- 配置侧栏：新建 PLC 与数据点位独立切换，默认显示 -->
         <Grid Grid.Column="1" x:Name="SidebarHost" Classes="sidebarHost sidebarHostOpen">
-            <Border Classes="operationCard" Width="400" Margin="14,16,16,16" HorizontalAlignment="Right">
+            <Border Classes="operationCard simulatorConfig" Margin="14,16,16,16" HorizontalAlignment="Right">
                 <Grid RowDefinitions="Auto,*" RowSpacing="10">
                     <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.Sim_SimulatorConfig}}" FontSize="18" FontWeight="Bold" />
 
                     <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="12">
                         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <RadioButton Width="178" HorizontalAlignment="Stretch" x:Name="NewPlcTab" Classes="configTab" GroupName="SimulatorConfig"
+                            <RadioButton HorizontalAlignment="Stretch" x:Name="NewPlcTab" Classes="configTab" GroupName="SimulatorConfig"
                                          IsChecked="True" Content="{l:Localize {x:Static loc:StringsKeys.Sim_TabNewPlc}}" />
-                            <RadioButton Grid.Column="1" Width="178" HorizontalAlignment="Stretch" x:Name="PointTab" Classes="configTab" GroupName="SimulatorConfig"
+                            <RadioButton Grid.Column="1" HorizontalAlignment="Stretch" x:Name="PointTab" Classes="configTab" GroupName="SimulatorConfig"
                                          IsChecked="False" Content="{l:Localize {x:Static loc:StringsKeys.Sim_TabPoints}}" />
                         </Grid>
 
@@ -805,6 +808,7 @@
             <Setter Property="Opacity" Value="0" />
         </Style>
         <Style Selector="RadioButton.configTab">
+            <Setter Property="Width" Value="178" />
             <Setter Property="Height" Value="42" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="FontSize" Value="14" />
@@ -870,5 +874,69 @@
                 </Transitions>
             </Setter>
         </Style>
+        <!-- 工具栏与配置栏宽度由样式给出：XAML 本地值会压过容器查询 -->
+        <Style Selector="WrapPanel.simToolGroup">
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <!-- PLC 卡片头部：从站相关控件所在列由样式给出（平板档再整组换到第二行，见下方 Grid.touch 规则） -->
+        <Style Selector="TextBox.slaveIdInput">
+            <Setter Property="Grid.Column" Value="8" />
+        </Style>
+        <Style Selector="Button.removeSlaveAction">
+            <Setter Property="Grid.Column" Value="9" />
+        </Style>
+        <Style Selector="TextBlock.slaveStatus">
+            <Setter Property="Grid.Column" Value="10" />
+        </Style>
+        <Style Selector="ToggleButton#TagFilterToggle">
+            <Setter Property="Width" Value="120" />
+        </Style>
+        <Style Selector="TextBox.monitorSearch">
+            <Setter Property="Width" Value="150" />
+        </Style>
+        <Style Selector="Border.simulatorConfig">
+            <Setter Property="Width" Value="400" />
+        </Style>
+        <!-- 平板（横屏配置栏展开时列表区仅约 700 dp）：PLC 卡片的从站操作换到第二行，避免"删除从站"被裁切；桌面不受影响 -->
+        <Style Selector="Grid.touch Grid.plcHeader">
+            <Setter Property="RowSpacing" Value="8" />
+        </Style>
+        <Style Selector="Grid.touch TextBox.slaveIdInput">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="Grid.touch Button.removeSlaveAction">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="3" />
+        </Style>
+        <Style Selector="Grid.touch TextBlock.slaveStatus">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="4" />
+            <Setter Property="Grid.ColumnSpan" Value="6" />
+        </Style>
+        <!-- 窄内容宽（平板竖屏）：状态文字隐藏，筛选 / 搜索 / 脚本管理整组换到第二行并在组内折行；配置栏压到 330 -->
+        <ContainerQuery Name="pageRoot" Query="max-width:900">
+            <Style Selector="Grid.simToolbar">
+                <Setter Property="RowSpacing" Value="8" />
+            </Style>
+            <Style Selector="TextBlock.toolbarStatus">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="WrapPanel.simToolGroup">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="4" />
+            </Style>
+            <Style Selector="Grid.sidebarHost.sidebarHostOpen">
+                <Setter Property="Width" Value="360" />
+            </Style>
+            <Style Selector="Border.simulatorConfig">
+                <Setter Property="Width" Value="330" />
+            </Style>
+            <Style Selector="RadioButton.configTab">
+                <Setter Property="Width" Value="NaN" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 </UserControl>

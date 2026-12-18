@@ -57,10 +57,20 @@ public partial class MainView : UserControl
         base.OnAttachedToVisualTree(e);
         ObserveViewModel();
         UpdatePageHost();
+        CollapsePaneIfNarrow();
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
             topLevel.BackRequested += OnBackRequested;
             _backSubscribedTopLevel = topLevel;
+        }
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty)
+        {
+            CollapsePaneIfNarrow();
         }
     }
 
@@ -154,6 +164,19 @@ public partial class MainView : UserControl
     }
 
     #endregion
+
+    // 外壳宽度不足（平板竖屏 / 窄窗口）时自动收起侧栏：展开态会占掉 270 dp，把内容挤到不可用；只在进入窄宽时收一次，用户仍可手动展开
+    private void CollapsePaneIfNarrow()
+    {
+        if (Bounds.Width > 0 && Bounds.Width < NarrowShellWidth
+            && DataContext is MainViewModel { IsPaneOpen: true } viewModel)
+        {
+            viewModel.TogglePaneCommand.Execute(null);
+        }
+    }
+
+    /// <summary>外壳宽度低于该值时视为窄布局（平板竖屏 800 dp）</summary>
+    private const double NarrowShellWidth = 900;
 
     private void OnNavListSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {

@@ -14,7 +14,7 @@
         <StreamGeometry x:Key="LinkIcon">M4.5,12 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M19.5,12 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 M7,12 H17</StreamGeometry>
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="300,*" ColumnSpacing="14">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Container.Name="pageRoot" Container.Sizing="Width">
         <!-- 连接列表：贯穿整列高度的侧栏 -->
         <Border Grid.Column="0" Classes="connectionSidebar">
             <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,18,16,16">
@@ -97,36 +97,39 @@
         <Grid Grid.Column="1" RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="pageHeader" IsVisible="{Binding HasSelectedConnection}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <StackPanel Grid.Column="0" MinWidth="220" Spacing="3" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Classes="headerTitle" Spacing="3" VerticalAlignment="Center">
                         <TextBlock Classes="pageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabClient}}" />
                         <TextBlock Classes="pageSubtitle" IsVisible="{Binding HasSelectedConnection}">
                             <Run Text="{Binding SelectedConnection.StatusText}" />
                         </TextBlock>
                     </StackPanel>
 
-                    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                                  IsVisible="{Binding HasSelectedConnection}">
-                        <StackPanel Classes="parameterRow">
-                            <!-- TCP 参数 -->
-                            <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsTcp}">
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Port}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static conv:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
-                            </StackPanel>
-                            <!-- RTU 参数 -->
-                            <StackPanel Classes="parameterPills" IsVisible="{Binding SelectedConnection.IsRtu}">
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_SerialPort}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.PortName}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_BaudRate}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.BaudRate}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Parity}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Parity}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_StopBits}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.StopBits}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
-                                <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static conv:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
-                            </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <Grid Grid.Column="1" Classes="headerPills">
+                        <ScrollViewer Classes="headerPillsViewer" VerticalScrollBarVisibility="Disabled"
+                                      IsVisible="{Binding HasSelectedConnection}">
+                            <!-- 用 Panel 而非横向 StackPanel 承载：StackPanel 会给子级无限宽，WrapPanel 就永远不折行 -->
+                            <Panel Classes="parameterRow">
+                                <!-- TCP 参数 -->
+                                <WrapPanel Classes="parameterPills" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedConnection.IsTcp}">
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Port}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static conv:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                </WrapPanel>
+                                <!-- RTU 参数 -->
+                                <WrapPanel Classes="parameterPills" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedConnection.IsRtu}">
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_SerialPort}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.PortName}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_BaudRate}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.BaudRate}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Parity}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Parity}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_StopBits}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.StopBits}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Timeout}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TimeoutMilliseconds}" FontWeight="SemiBold" /></TextBlock></Border>
+                                    <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_WordOrder}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.RegisterWordOrder, Converter={x:Static conv:WordOrderDisplayConverter.Instance}, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></Border>
+                                </WrapPanel>
+                            </Panel>
+                        </ScrollViewer>
+                    </Grid>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Conn_Connect}}"
@@ -181,6 +184,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
         <Style Selector="Border.connectionSidebar">
+            <Setter Property="Width" Value="300" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -357,14 +361,12 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
-        <Style Selector="StackPanel.parameterRow">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Spacing" Value="8" />
+        <Style Selector="Panel.parameterRow">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="StackPanel.parameterPills">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Spacing" Value="8" />
+        <Style Selector="WrapPanel.parameterPills">
+            <Setter Property="ItemSpacing" Value="8" />
+            <Setter Property="LineSpacing" Value="8" />
         </Style>
         <Style Selector="Border.parameterPill">
             <Setter Property="Height" Value="36" />
@@ -398,5 +400,36 @@
             <Setter Property="CornerRadius" Value="20" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
         </Style>
+        <!-- 头部标题与参数胶囊的默认值放在样式里：XAML 本地值会压过容器查询 -->
+        <Style Selector="StackPanel.headerTitle">
+            <Setter Property="MinWidth" Value="220" />
+        </Style>
+        <Style Selector="ScrollViewer.headerPillsViewer">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        </Style>
+        <!-- 平板：参数胶囊改为换行显示（视口不足时自动折行），不再被右侧按钮裁切；桌面保持单行可滑动 -->
+        <Style Selector="Grid.touch Border.pageHeader">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="78" />
+            <Setter Property="Padding" Value="24,8" />
+        </Style>
+        <Style Selector="Grid.touch StackPanel.headerTitle">
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+        <Style Selector="Grid.touch ScrollViewer.headerPillsViewer">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <!-- 窄内容宽（平板竖屏）：列表列压到 240、头部标题不再占固定宽，参数胶囊整组隐藏 -->
+        <ContainerQuery Name="pageRoot" Query="max-width:900">
+            <Style Selector="Border.connectionSidebar">
+                <Setter Property="Width" Value="240" />
+            </Style>
+            <Style Selector="StackPanel.headerTitle">
+                <Setter Property="MinWidth" Value="0" />
+            </Style>
+            <Style Selector="Grid.headerPills">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
 </UserControl>
