@@ -424,6 +424,111 @@ public sealed class PlcSimulatorInlineFormTests
         Assert.NotEqual("Sim_PointExists", LangStrings.Get("Sim_PointExists"));
     }
 
+    [Fact]
+    public void 新建PLC_行内校验随输入变化并与提交结果同源()
+    {
+        var vm = CreateVm();
+        Assert.Equal(LangStrings.Get("Sim_PlcNameRequired"), vm.NewPlcNameError);
+        Assert.Null(vm.NewPlcPortError);
+        Assert.Null(vm.NewPlcMaxUnitError);
+        Assert.False(vm.CanAddPlc);
+
+        vm.AddPlcCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Sim_PlcNameRequired"), vm.AddPlcStatusText);
+        Assert.Empty(vm.Plcs);
+
+        vm.NewPlcName = "PLC-A";
+        Assert.Null(vm.NewPlcNameError);
+        Assert.True(vm.CanAddPlc);
+
+        vm.NewPlcPort = "70000";
+        Assert.Equal(LangStrings.Get("Sim_PortInvalid"), vm.NewPlcPortError);
+        Assert.False(vm.CanAddPlc);
+        vm.NewPlcPort = "502";
+
+        vm.NewPlcMaxUnitText = "0";
+        Assert.Equal(LangStrings.Get("Sim_MaxUnitInvalid"), vm.NewPlcMaxUnitError);
+        Assert.False(vm.CanAddPlc);
+        vm.AddPlcCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Sim_MaxUnitInvalid"), vm.AddPlcStatusText);
+        vm.NewPlcMaxUnitText = "32";
+        Assert.True(vm.CanAddPlc);
+
+        vm.AddPlcCommand.Execute(null);
+        var plc = Assert.Single(vm.Plcs);
+        Assert.Equal(LangStrings.Get("Sim_PlcAdded"), vm.AddPlcStatusText);
+        Assert.Same(plc, vm.PointTargetPlc);
+        Assert.Same(vm, plc.Page);
+
+        // 新建后名称被清空（重新计算为"请输入名称"），同名 / 同端口被拒时行内文案与状态文案一致
+        Assert.Equal(LangStrings.Get("Sim_PlcNameRequired"), vm.NewPlcNameError);
+        vm.NewPlcName = "plc-a";
+        Assert.Equal(LangStrings.Get("Sim_PlcNameExists"), vm.NewPlcNameError);
+        vm.NewPlcName = "PLC-B";
+        Assert.Null(vm.NewPlcNameError);
+        vm.NewPlcPort = "503";
+        Assert.Null(vm.NewPlcPortError);
+        vm.NewPlcPort = "502";
+        Assert.Equal(LangStrings.Get("Sim_PortExists"), vm.NewPlcPortError);
+        Assert.False(vm.CanAddPlc);
+        vm.AddPlcCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Sim_PortExists"), vm.AddPlcStatusText);
+        Assert.Single(vm.Plcs);
+    }
+
+    [Fact]
+    public void 添加点位_行内校验随输入变化并与提交结果同源()
+    {
+        var vm = CreateVm();
+        Assert.False(vm.CanAddPoints);
+
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        Assert.True(vm.CanAddPoints);
+        Assert.Null(vm.PointSlaveIdError);
+
+        vm.PointSlaveIdText = "0";
+        Assert.Equal(LangStrings.Format("Val_SlaveIdRange", 1, 247), vm.PointSlaveIdError);
+        vm.PointSlaveIdText = "300";
+        Assert.NotNull(vm.PointSlaveIdError);
+        vm.PointSlaveIdText = "1";
+
+        vm.PointStartText = "x";
+        Assert.Equal(LangStrings.Get("Val_AddressRange"), vm.PointStartError);
+        Assert.False(vm.CanAddPoints);
+        vm.PointStartText = "0";
+
+        vm.PointCountText = "0";
+        Assert.Equal(LangStrings.Get("Val_CountRange"), vm.PointCountError);
+        Assert.False(vm.CanAddPoints);
+        vm.PointCountText = "5";
+        Assert.True(vm.CanAddPoints);
+
+        vm.AddPointsToPlcCommand.Execute(null);
+        Assert.Null(vm.PointStatusText);
+        Assert.Equal(5, Assert.Single(vm.Plcs).Rows.Count);
+
+        // 同起点再加 3 个全部重复：状态文案与桌面一致
+        vm.PointStartText = "2";
+        vm.PointCountText = "3";
+        vm.AddPointsToPlcCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Sim_PointExists"), vm.PointStatusText);
+        Assert.Equal(5, Assert.Single(vm.Plcs).Rows.Count);
+
+        // 位区数据类型固定 Bool；手动改回寄存器类型则行内提示不匹配且不可提交
+        vm.PointAreaIndex = 0;
+        Assert.Equal(RegisterDataType.Bool, vm.PointDataType);
+        Assert.Null(vm.PointTypeError);
+        vm.PointDataType = RegisterDataType.Int16;
+        Assert.Equal(LangStrings.Get("Mon_TypeMismatch"), vm.PointTypeError);
+        Assert.False(vm.CanAddPoints);
+
+        // 线圈切到离散输入时数据类型不变，类型匹配校验仍要刷新
+        vm.PointDataType = RegisterDataType.Bool;
+        vm.PointAreaIndex = 1;
+        Assert.Null(vm.PointTypeError);
+        Assert.True(vm.CanAddPoints);
+    }
     private static PlcSimulatorViewModel CreateVm()
         => new(new NullDialogService(), new PollerProject());
 }

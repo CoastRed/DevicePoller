@@ -1097,6 +1097,9 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
     /// <summary>虚拟 PLC 名称（创建后不可改）</summary>
     public string Name => _config.Name;
 
+    /// <summary>所属页面（移动端寄存器页经它锁定目标 PLC 并进入添加点位表单）</summary>
+    public PlcSimulatorViewModel Page => _page;
+
     /// <summary>标签列表</summary>
     public IReadOnlyList<string> Tags => _config.Tags;
 
@@ -1384,6 +1387,30 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         _page.RaiseProjectChanged();
         return null;
     }
+
+    /// <summary>带确认删除点位（移动端寄存器行"更多"入口）：确认后转调行上既有删除命令；运行中不执行</summary>
+    [RelayCommand(CanExecute = nameof(CanRequestRemovePoint))]
+    private async Task RequestRemovePointAsync(SimulatorRegisterRow? row)
+    {
+        if (row is null || IsRunning)
+        {
+            return;
+        }
+
+        var display = string.IsNullOrWhiteSpace(row.PointName)
+            ? $"{PollPointRow.GetAreaDisplay(row.FunctionCode)} {row.Address}"
+            : row.PointName;
+        if (!await _page.ConfirmAsync(
+                LangStrings.Get("Mobile_DeletePointTitle"),
+                LangStrings.Format("Mobile_DeletePointMessage", display)))
+        {
+            return;
+        }
+
+        row.RemoveCommand.Execute(null);
+    }
+
+    private bool CanRequestRemovePoint(SimulatorRegisterRow? row) => row is not null && !IsRunning;
 
     /// <summary>删除点位定义；从站原始值保留，供后续补建同定义点位时恢复</summary>
     private void RemovePoint(SimulatedPointConfig point)
@@ -2271,6 +2298,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         RefreshWritePointOptions();
         RefreshAggregates();
         ApplyFilter();
+        RefreshNewPlcValidation();
         RaiseProjectChanged();
     }
 
@@ -2284,6 +2312,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>新建 PLC 名称输入</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPlcNameError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPlc))]
     public partial string NewPlcName { get; set; } = string.Empty;
 
     /// <summary>新建 PLC 标签输入（逗号分隔）</summary>
@@ -2302,6 +2332,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     [NotifyPropertyChangedFor(nameof(NewPlcProtocol))]
     [NotifyPropertyChangedFor(nameof(NewPlcIsTcp))]
     [NotifyPropertyChangedFor(nameof(NewPlcIsRtu))]
+    [NotifyPropertyChangedFor(nameof(NewPlcPortError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPlc))]
     public partial string NewPlcProtocolDisplay { get; set; } = ModbusTransportDisplay.Tcp;
 
     /// <summary>TCP 绑定地址（留空提交时默认 127.0.0.1）</summary>
@@ -2310,6 +2342,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>TCP 端口（默认 502）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPlcPortError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPlc))]
     public partial string NewPlcPort { get; set; } = "502";
 
     /// <summary>RTU 串口名</summary>
@@ -2334,6 +2368,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>响应从站上限输入（1-247，默认 32）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPlcMaxUnitError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPlc))]
     public partial string NewPlcMaxUnitText { get; set; } = SimulatedPlcServer.DefaultMaxResponsiveUnitId.ToString();
 
     /// <summary>新建状态提示</summary>
@@ -2397,48 +2433,80 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         SelectedTagSuggestion = null;
     }
 
+    /// <summary>新建 PLC：名称行内错误（空 / 重名；通过为 null）</summary>
+    public string? NewPlcNameError
+    {
+        get
+        {
+            var name = NewPlcName.Trim();
+            return name.Length == 0
+                ? LangStrings.Get("Sim_PlcNameRequired")
+                : Plcs.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+                    ? LangStrings.Get("Sim_PlcNameExists")
+                    : null;
+        }
+    }
+
+    /// <summary>新建 PLC：TCP 端口行内错误（范围 / 已被占用；RTU 或通过为 null）</summary>
+    public string? NewPlcPortError
+    {
+        get
+        {
+            if (!NewPlcIsTcp)
+            {
+                return null;
+            }
+
+            if (!int.TryParse(NewPlcPort.Trim(), out var port) || port is < 1 or > 65535)
+            {
+                return LangStrings.Get("Sim_PortInvalid");
+            }
+
+            return Plcs.Where(p => p.IsTcp).Any(p => p.ExportConfig().Port == port)
+                ? LangStrings.Get("Sim_PortExists")
+                : null;
+        }
+    }
+
+    /// <summary>新建 PLC：响应从站上限行内错误（通过为 null）</summary>
+    public string? NewPlcMaxUnitError
+        => int.TryParse(NewPlcMaxUnitText.Trim(), out var maxUnit) && maxUnit is >= 1 and <= 247
+            ? null
+            : LangStrings.Get("Sim_MaxUnitInvalid");
+
+    /// <summary>新建 PLC 表单是否可提交（名称 / 上限 / TCP 端口行内校验全部通过）</summary>
+    public bool CanAddPlc => NewPlcNameError is null && NewPlcMaxUnitError is null && NewPlcPortError is null;
+
+    // PLC 增删后重名 / 端口占用的行内错误需要重新计算
+    private void RefreshNewPlcValidation()
+    {
+        OnPropertyChanged(nameof(NewPlcNameError));
+        OnPropertyChanged(nameof(NewPlcPortError));
+        OnPropertyChanged(nameof(CanAddPlc));
+    }
+
     /// <summary>新建虚拟 PLC（名称/端口唯一、RTU 参数校验通过后创建卡片）</summary>
     [RelayCommand]
     private void AddPlc()
     {
         AddPlcStatusText = null;
 
+        // 行内校验与提交同源：名称 / 从站上限 / TCP 端口任一未通过即拒绝，文案与行内提示一致
+        if (NewPlcNameError is not null || NewPlcMaxUnitError is not null || (NewPlcIsTcp && NewPlcPortError is not null))
+        {
+            AddPlcStatusText = NewPlcNameError ?? NewPlcMaxUnitError ?? NewPlcPortError;
+            return;
+        }
+
         var name = NewPlcName.Trim();
-        if (name.Length == 0)
-        {
-            AddPlcStatusText = LangStrings.Get("Sim_PlcNameRequired");
-            return;
-        }
-
-        if (Plcs.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            AddPlcStatusText = LangStrings.Get("Sim_PlcNameExists");
-            return;
-        }
-
-        if (!int.TryParse(NewPlcMaxUnitText.Trim(), out var maxUnit) || maxUnit is < 1 or > 247)
-        {
-            AddPlcStatusText = LangStrings.Get("Sim_MaxUnitInvalid");
-            return;
-        }
-
+        int.TryParse(NewPlcMaxUnitText.Trim(), out var maxUnit);
         var host = string.IsNullOrWhiteSpace(NewPlcHost) ? "127.0.0.1" : NewPlcHost.Trim();
         var port = 0;
         var portName = string.Empty;
         var baudRate = 0;
         if (NewPlcIsTcp)
         {
-            if (!int.TryParse(NewPlcPort.Trim(), out port) || port is < 1 or > 65535)
-            {
-                AddPlcStatusText = LangStrings.Get("Sim_PortInvalid");
-                return;
-            }
-
-            if (Plcs.Where(p => p.IsTcp).Any(p => p.ExportConfig().Port == port))
-            {
-                AddPlcStatusText = LangStrings.Get("Sim_PortExists");
-                return;
-            }
+            int.TryParse(NewPlcPort.Trim(), out port);
         }
         else
         {
@@ -2481,6 +2549,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         RefreshAggregates();
         ApplyFilter();
         AddPlcStatusText = LangStrings.Get("Sim_PlcAdded");
+        RefreshNewPlcValidation();
         RaiseProjectChanged();
     }
 
@@ -2503,10 +2572,13 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>点位目标虚拟 PLC（下拉选择）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddPoints))]
     public partial VirtualPlcViewModel? PointTargetPlc { get; set; }
 
     /// <summary>点位从站号文本（1-247；从站存储不存在时自动创建）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PointSlaveIdError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPoints))]
     public partial string PointSlaveIdText { get; set; } = "1";
 
     /// <summary>区类型下拉索引</summary>
@@ -2515,6 +2587,8 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>点位数据类型（位区固定 Bool，寄存器区默认 Int16）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PointTypeError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPoints))]
     public partial RegisterDataType PointDataType { get; set; } = RegisterDataType.Int16;
 
     /// <summary>点位名称输入（可选；批量添加按 名称-序号 展开）</summary>
@@ -2523,11 +2597,48 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
 
     /// <summary>批量添加起始地址文本</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PointStartError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPoints))]
     public partial string PointStartText { get; set; } = "0";
 
     /// <summary>批量添加数量文本（每个元素生成一个独立点位）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PointCountError))]
+    [NotifyPropertyChangedFor(nameof(CanAddPoints))]
     public partial string PointCountText { get; set; } = "10";
+
+    /// <summary>添加点位：从站号行内错误（1-247；通过为 null）</summary>
+    public string? PointSlaveIdError
+        => byte.TryParse(PointSlaveIdText.Trim(), out var unitId) && unitId is >= 1 and <= 247
+            ? null
+            : LangStrings.Format("Val_SlaveIdRange", 1, 247);
+
+    /// <summary>添加点位：起始地址行内错误（通过为 null）</summary>
+    public string? PointStartError
+        => ushort.TryParse(PointStartText.Trim(), out _) ? null : LangStrings.Get("Val_AddressRange");
+
+    /// <summary>添加点位：数量行内错误（通过为 null）</summary>
+    public string? PointCountError
+        => ushort.TryParse(PointCountText.Trim(), out var count) && count > 0 ? null : LangStrings.Get("Val_CountRange");
+
+    /// <summary>添加点位：数据类型与区类型是否匹配（位区仅 Bool、寄存器区不支持 Bool；通过为 null）</summary>
+    public string? PointTypeError
+    {
+        get
+        {
+            var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(PointAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
+            var isBitArea = area is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+            return isBitArea != (PointDataType == RegisterDataType.Bool) ? LangStrings.Get("Mon_TypeMismatch") : null;
+        }
+    }
+
+    /// <summary>添加点位表单是否可提交（已选目标 PLC 且各字段行内校验通过）</summary>
+    public bool CanAddPoints
+        => PointTargetPlc is not null
+           && PointSlaveIdError is null
+           && PointStartError is null
+           && PointCountError is null
+           && PointTypeError is null;
 
     /// <summary>点位操作状态提示</summary>
     [ObservableProperty]
@@ -2558,6 +2669,10 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
         {
             PointDataType = RegisterDataType.Int16;
         }
+
+        // 数据类型未变化时（如从线圈切到离散输入）仍要刷新类型匹配校验
+        OnPropertyChanged(nameof(PointTypeError));
+        OnPropertyChanged(nameof(CanAddPoints));
     }
 
     /// <summary>向选中的虚拟 PLC 批量添加持久化点位</summary>
@@ -2573,14 +2688,16 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             return;
         }
 
-        if (!byte.TryParse(PointSlaveIdText.Trim(), out var unitId)
-            || unitId is < 1 or > 247
-            || !ushort.TryParse(PointStartText.Trim(), out var start)
-            || !ushort.TryParse(PointCountText.Trim(), out var count))
+        // 行内校验与提交同源：任一字段未通过即拒绝，文案与桌面既有提示一致
+        if (PointSlaveIdError is not null || PointStartError is not null || PointCountError is not null)
         {
             PointStatusText = LangStrings.Get("Sim_PointInvalid");
             return;
         }
+
+        byte.TryParse(PointSlaveIdText.Trim(), out var unitId);
+        ushort.TryParse(PointStartText.Trim(), out var start);
+        ushort.TryParse(PointCountText.Trim(), out var count);
 
         var area = VirtualPlcViewModel.AreaOptions[Math.Clamp(PointAreaIndex, 0, VirtualPlcViewModel.AreaOptions.Count - 1)];
         var error = target.TryAddPoints(unitId, area, PointDataType, start, count, PointNameText);

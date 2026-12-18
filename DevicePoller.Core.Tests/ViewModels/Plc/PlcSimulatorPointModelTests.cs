@@ -1,5 +1,6 @@
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Localization;
 using DevicePoller.Services;
 using Xunit;
 using DevicePoller.Core.Tests.TestDoubles;
@@ -239,6 +240,64 @@ public sealed class PlcSimulatorPointModelTests : IDisposable
         var slave = Assert.Single(config.Slaves);
         Assert.Equal((ushort)1, slave.HoldingRegisterValues[0]);
         Assert.NotEqual("0", floatRow.ValueText);
+    }
+
+    [Fact]
+    public async Task 带确认删除点位_未确认时保留_确认后移除并重建行()
+    {
+        var keepDialog = new NullDialogService();
+        var keepVm = new PlcSimulatorViewModel(keepDialog, new PollerProject());
+        SetupTwoPoints(keepVm);
+        var keepPlc = Assert.Single(keepVm.Plcs);
+        var keepRow = keepPlc.Rows[0];
+        Assert.True(keepPlc.RequestRemovePointCommand.CanExecute(keepRow));
+
+        await keepPlc.RequestRemovePointCommand.ExecuteAsync(keepRow);
+
+        Assert.Equal(2, keepPlc.Rows.Count);
+        Assert.Equal(LangStrings.Get("Mobile_DeletePointTitle"), keepDialog.LastConfirmTitle);
+        Assert.Equal(LangStrings.Format("Mobile_DeletePointMessage", keepRow.PointName), keepDialog.LastConfirmMessage);
+
+        var removeVm = new PlcSimulatorViewModel(new NullDialogService(confirm: true), new PollerProject());
+        SetupTwoPoints(removeVm);
+        var removePlc = Assert.Single(removeVm.Plcs);
+        var removeRow = removePlc.Rows[0];
+        var saved = 0;
+        removeVm.ProjectChanged += (_, _) => saved++;
+
+        await removePlc.RequestRemovePointCommand.ExecuteAsync(removeRow);
+
+        var remaining = Assert.Single(removePlc.Rows);
+        Assert.NotSame(removeRow, remaining);
+        Assert.Single(removePlc.ExportConfig().Points);
+        Assert.Equal(1, saved);
+    }
+
+    [Fact]
+    public async Task 带确认删除点位_PLC运行中不可执行且不弹确认()
+    {
+        var dialog = new NullDialogService(confirm: true);
+        var vm = new PlcSimulatorViewModel(dialog, new PollerProject());
+        SetupTwoPoints(vm);
+        var plc = Assert.Single(vm.Plcs);
+        var row = plc.Rows[0];
+
+        plc.IsRunning = true;
+
+        Assert.False(plc.RequestRemovePointCommand.CanExecute(row));
+        await plc.RequestRemovePointCommand.ExecuteAsync(row);
+        Assert.Equal(2, plc.Rows.Count);
+        Assert.Null(dialog.LastConfirmTitle);
+    }
+
+    // 新建一个 PLC 并添加两个点位
+    private static void SetupTwoPoints(PlcSimulatorViewModel vm)
+    {
+        vm.NewPlcName = "PLC-A";
+        vm.AddPlcCommand.Execute(null);
+        vm.PointNameText = "点位";
+        vm.PointCountText = "2";
+        vm.AddPointsToPlcCommand.Execute(null);
     }
 
     #endregion
