@@ -107,6 +107,12 @@ public sealed partial class MonitorPointRow : ViewModelBase
     /// <summary>行内删除命令（由所属分组注入）</summary>
     public IRelayCommand<MonitorPointRow?>? DeleteCommand { get; set; }
 
+    /// <summary>带确认的删除命令（由所属分组注入，移动端详情页使用；桌面按钮仍绑 DeleteCommand 直接删除）</summary>
+    public IAsyncRelayCommand<MonitorPointRow?>? RequestDeleteCommand { get; set; }
+
+    /// <summary>所属分组（创建时注入；移动端详情页据此判断运行状态）</summary>
+    public MonitorGroupViewModel? Owner { get; internal set; }
+
     /// <summary>标签变更后请求保存工程（由所属分组注入）</summary>
     public Action? SaveRequested { get; set; }
 
@@ -252,6 +258,12 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
     /// <summary>按连接名解析临时读写参数的解析器；连接改名后以分组当前名查找，优先于构造时注入的提供器</summary>
     internal Func<string, ModbusConnectionSettings?>? ConnectionSettingsResolver { get; set; }
+
+    /// <summary>所属页面（创建分组时注入；移动端分组页经它取连接列表与进入新增点位表单）</summary>
+    public PlcMonitorViewModel? Page { get; internal set; }
+
+    /// <summary>带确认的点位删除命令（由页面注入到各行，移动端详情页使用）</summary>
+    internal IAsyncRelayCommand<MonitorPointRow?>? RequestDeletePointCommand { get; set; }
 
     /// <summary>监控点位列表（全部点位，监控与轮询始终作用于它）</summary>
     public ObservableCollection<MonitorPointRow> Points { get; } = [];
@@ -675,6 +687,8 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     private MonitorPointRow CreateRow(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags)
         => new(ConnectionName, slaveId, name, functionCode, address, dataType, userTags)
         {
+            Owner = this,
+            RequestDeleteCommand = RequestDeletePointCommand,
             WriteCommand = WritePointCommand,
             WriteCoilTrueCommand = WriteCoilTrueCommand,
             WriteCoilFalseCommand = WriteCoilFalseCommand,
@@ -941,6 +955,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
     /// <summary>选中的源连接（新增点位归属的连接）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
     public partial ConnectionViewModel? SelectedSourceConnection { get; set; }
 
     /// <summary>添加点位状态文案</summary>
@@ -950,6 +965,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     /// <summary>新点位：功能码</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewPointDataTypeOptions))]
+    [NotifyPropertyChangedFor(nameof(NewPointTypeError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
     public partial ModbusFunctionCode NewPointFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
 
     /// <summary>点位数据类型全量选项（固定实例，避免 ComboBox 因选项列表重建而丢选中态）</summary>
@@ -985,7 +1002,11 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     }
 
     partial void OnNewPointDataTypeChanged(RegisterDataType value)
-        => OnPropertyChanged(nameof(NewPointDataTypeIndex));
+    {
+        OnPropertyChanged(nameof(NewPointDataTypeIndex));
+        OnPropertyChanged(nameof(NewPointTypeError));
+        OnPropertyChanged(nameof(CanSubmitNewPoint));
+    }
 
     partial void OnNewPointFunctionCodeChanged(ModbusFunctionCode value)
     {
@@ -1042,19 +1063,55 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
     /// <summary>新点位：从站号</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointSlaveIdError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
     public partial string NewPointSlaveId { get; set; } = "1";
 
     /// <summary>新点位：起始地址</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointAddressError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
     public partial string NewPointAddress { get; set; } = "0";
 
     /// <summary>新点位：批量添加数量（地址按类型寄存器数步进）</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointCountError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
     public partial string NewPointCount { get; set; } = "1";
 
     /// <summary>新点位：解码数据类型</summary>
     [ObservableProperty]
     public partial RegisterDataType NewPointDataType { get; set; } = RegisterDataType.Int16;
+
+    /// <summary>从站号行内错误文案（通过为 null）</summary>
+    public string? NewPointSlaveIdError
+        => byte.TryParse(NewPointSlaveId, out _) ? null : LangStrings.Format("Val_SlaveIdRange", 0, 255);
+
+    /// <summary>起始地址行内错误文案（通过为 null）</summary>
+    public string? NewPointAddressError
+        => ushort.TryParse(NewPointAddress, out _) ? null : LangStrings.Get("Val_AddressRange");
+
+    /// <summary>数量行内错误文案（通过为 null）</summary>
+    public string? NewPointCountError
+        => ushort.TryParse(NewPointCount, out var count) && count > 0 ? null : LangStrings.Get("Val_CountRange");
+
+    /// <summary>数据类型与功能码是否匹配（位区仅 Bool、寄存器区不支持 Bool；通过为 null）</summary>
+    public string? NewPointTypeError
+    {
+        get
+        {
+            var isBitArea = NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
+            return isBitArea != (NewPointDataType == RegisterDataType.Bool) ? LangStrings.Get("Mon_TypeMismatch") : null;
+        }
+    }
+
+    /// <summary>新增点位表单是否可提交（已选连接且各字段行内校验通过）</summary>
+    public bool CanSubmitNewPoint
+        => SelectedSourceConnection is not null
+           && NewPointSlaveIdError is null
+           && NewPointAddressError is null
+           && NewPointCountError is null
+           && NewPointTypeError is null;
 
     #endregion
 
@@ -1076,20 +1133,23 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!byte.TryParse(NewPointSlaveId, out var slaveId) || !ushort.TryParse(NewPointAddress, out var startAddress)
-            || !ushort.TryParse(NewPointCount, out var count) || count == 0)
+        // 行内校验与提交同源：任一字段未通过即拒绝，文案与行内提示一致
+        if (NewPointSlaveIdError is not null || NewPointAddressError is not null || NewPointCountError is not null)
         {
             AddPointStatusText = LangStrings.Get("Status_ParseInvalid");
             return;
         }
 
         // 位区仅支持 Bool，寄存器区不支持 Bool：不兼容组合直接拒绝
-        var isBitArea = NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
-        if (isBitArea != (NewPointDataType == RegisterDataType.Bool))
+        if (NewPointTypeError is not null)
         {
             AddPointStatusText = LangStrings.Get("Mon_TypeMismatch");
             return;
         }
+
+        byte.TryParse(NewPointSlaveId, out var slaveId);
+        ushort.TryParse(NewPointAddress, out var startAddress);
+        ushort.TryParse(NewPointCount, out var count);
 
         var userTags = NewPointTags
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -1133,6 +1193,27 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         AddPointStatusText = LangStrings.Format("Poll_PointsAdded", added, skipped);
     }
 
+    /// <summary>带确认删除点位（移动端详情页入口）：确认后转调所属分组既有删除；分组监控中不执行</summary>
+    [RelayCommand(CanExecute = nameof(CanRequestDeletePoint))]
+    private async Task RequestDeletePointAsync(MonitorPointRow? row)
+    {
+        if (row?.Owner is not { } group || group.IsRunning)
+        {
+            return;
+        }
+
+        var display = string.IsNullOrWhiteSpace(row.Name) ? $"{row.AreaDisplay} {row.Address}" : row.Name;
+        if (!await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mobile_DeletePointTitle"),
+                LangStrings.Format("Mobile_DeletePointMessage", display)))
+        {
+            return;
+        }
+
+        group.DeletePointCommand.Execute(row);
+    }
+
+    private bool CanRequestDeletePoint(MonitorPointRow? row) => row?.Owner is { IsRunning: false };
 
     /// <summary>全部开始：只针对筛选结果，自动连接并启动监控，单个失败不阻塞其他</summary>
     [RelayCommand]
@@ -1270,6 +1351,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         var group = new MonitorGroupViewModel(_factory, connectionName, OnGroupChanged);
         group.ConnectionSettingsResolver = GetConnectionSettings;
+        group.Page = this;
+        group.RequestDeletePointCommand = RequestDeletePointCommand;
         return group;
     }
 

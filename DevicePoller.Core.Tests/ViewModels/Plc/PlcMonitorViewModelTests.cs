@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Localization;
 using DevicePoller.Services;
 using DevicePoller.Core.Tests.TestDoubles;
 using Xunit;
@@ -470,6 +471,115 @@ public sealed class PlcMonitorViewModelTests
         Assert.Equal((ushort)1, factory.Client.LastSingleWrite.Value);
         Assert.Equal(1, factory.Client.ConnectCount);
     }
+    [Fact]
+    public void 新增点位_行内校验随输入变化并与提交结果同源()
+    {
+        var viewModel = CreateViewModel();
+        Assert.Empty(viewModel.Groups);
+        Assert.False(viewModel.CanSubmitNewPoint);
+
+        // 未选连接：保存不可用，提交状态文案同既有逻辑
+        viewModel.AddPointCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Mon_SelectConnection"), viewModel.AddPointStatusText);
+
+        viewModel.SelectedSourceConnection = viewModel.SourceConnections[0];
+        Assert.True(viewModel.CanSubmitNewPoint);
+        Assert.Null(viewModel.NewPointSlaveIdError);
+
+        viewModel.NewPointSlaveId = "300";
+        Assert.Equal(LangStrings.Format("Val_SlaveIdRange", 0, 255), viewModel.NewPointSlaveIdError);
+        Assert.False(viewModel.CanSubmitNewPoint);
+        viewModel.AddPointCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Status_ParseInvalid"), viewModel.AddPointStatusText);
+        Assert.Empty(viewModel.Groups);
+
+        viewModel.NewPointSlaveId = "1";
+        viewModel.NewPointAddress = "abc";
+        Assert.Equal(LangStrings.Get("Val_AddressRange"), viewModel.NewPointAddressError);
+        viewModel.NewPointAddress = "0";
+        viewModel.NewPointCount = "0";
+        Assert.Equal(LangStrings.Get("Val_CountRange"), viewModel.NewPointCountError);
+        viewModel.NewPointCount = "3";
+
+        // 功能码切到线圈时数据类型自动纠正为 Bool；手动改回寄存器类型则行内提示不匹配且提交被拒
+        viewModel.NewPointFunctionCode = ModbusFunctionCode.ReadCoils;
+        Assert.Equal(RegisterDataType.Bool, viewModel.NewPointDataType);
+        Assert.Null(viewModel.NewPointTypeError);
+        viewModel.NewPointDataType = RegisterDataType.Int16;
+        Assert.Equal(LangStrings.Get("Mon_TypeMismatch"), viewModel.NewPointTypeError);
+        Assert.False(viewModel.CanSubmitNewPoint);
+        viewModel.AddPointCommand.Execute(null);
+        Assert.Equal(LangStrings.Get("Mon_TypeMismatch"), viewModel.AddPointStatusText);
+        Assert.Empty(viewModel.Groups);
+
+        viewModel.NewPointDataType = RegisterDataType.Bool;
+        Assert.True(viewModel.CanSubmitNewPoint);
+        viewModel.NewPointName = "线圈";
+        viewModel.NewPointTags = "产线A, 产线B";
+        viewModel.AddPointCommand.Execute(null);
+
+        var group = Assert.Single(viewModel.Groups);
+        Assert.Equal(3, group.Points.Count);
+        Assert.Equal(["线圈1", "线圈2", "线圈3"], group.Points.Select(p => p.Name));
+        Assert.Equal([0, 1, 2], group.Points.Select(p => (int)p.Address));
+        Assert.Equal(LangStrings.Format("Poll_PointsAdded", 3, 0), viewModel.AddPointStatusText);
+        Assert.Equal(string.Empty, viewModel.NewPointName);
+        Assert.Contains("产线A", Assert.Single(viewModel.TagFilters, t => t.Name == "产线A").Name);
+
+        // 再次提交相同定义全部重复：计数不变，状态文案提示跳过 3 个
+        viewModel.AddPointCommand.Execute(null);
+        Assert.Equal(3, group.Points.Count);
+        Assert.Equal(LangStrings.Format("Poll_PointsAdded", 0, 3), viewModel.AddPointStatusText);
+    }
+
+    [Fact]
+    public async Task 删除点位_未确认时保留_确认后移除并触发保存()
+    {
+        var keepDialog = new NullDialogService();
+        var keep = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }, new MonitorPointConfig { Name = "Pressure" }), dialogService: keepDialog);
+        var keepGroup = Assert.Single(keep.Groups);
+        var keepRow = keepGroup.Points[0];
+        Assert.Same(keepGroup, keepRow.Owner);
+        Assert.Same(keep, keepGroup.Page);
+        Assert.Same(keep.RequestDeletePointCommand, keepRow.RequestDeleteCommand);
+        Assert.True(keep.RequestDeletePointCommand.CanExecute(keepRow));
+
+        await keep.RequestDeletePointCommand.ExecuteAsync(keepRow);
+
+        Assert.Equal(2, keepGroup.Points.Count);
+        Assert.Equal(LangStrings.Get("Mobile_DeletePointTitle"), keepDialog.LastConfirmTitle);
+        Assert.Equal(LangStrings.Format("Mobile_DeletePointMessage", "Temperature"), keepDialog.LastConfirmMessage);
+
+        var saveCount = 0;
+        var remove = CreateViewModel(
+            CreateProject(new MonitorPointConfig { Name = "Temperature" }, new MonitorPointConfig { Name = "Pressure" }, new MonitorPointConfig { Name = "Humidity" }),
+            dialogService: new NullDialogService(confirm: true));
+        remove.ProjectChanged += (_, _) => saveCount++;
+        var removeGroup = Assert.Single(remove.Groups);
+        var removeRow = removeGroup.Points[2];
+        remove.RequestDeletePointCommand.Execute(removeRow);
+
+        Assert.Equal(2, removeGroup.Points.Count);
+        Assert.DoesNotContain(removeRow, removeGroup.Points);
+        Assert.Equal(1, saveCount);
+    }
+
+    [Fact]
+    public async Task 删除点位_分组监控中不可执行且不弹确认()
+    {
+        var dialog = new NullDialogService(confirm: true);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temp" }), dialogService: dialog);
+        var group = Assert.Single(viewModel.Groups);
+        var row = Assert.Single(group.Points);
+
+        group.IsRunning = true;
+
+        Assert.False(viewModel.RequestDeletePointCommand.CanExecute(row));
+        await viewModel.RequestDeletePointCommand.ExecuteAsync(row);
+        Assert.Single(group.Points);
+        Assert.Null(dialog.LastConfirmTitle);
+    }
+
     private static PollerProject CreateProject(params MonitorPointConfig[] points)
         => new()
         {
