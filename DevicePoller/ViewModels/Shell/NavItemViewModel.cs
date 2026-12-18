@@ -1,6 +1,4 @@
-using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
-using DevicePoller.Navigation;
 using DevicePoller.ViewModels.Base;
 using DevicePoller.ViewModels.Plc;
 using DevicePoller.ViewModels.Settings;
@@ -23,11 +21,7 @@ public sealed partial class NavItemViewModel : ViewModelBase
     /// <summary>菜单对应的页面 ViewModel（经 ViewLocator 路由到 View）</summary>
     public ViewModelBase Page { get; }
 
-    /// <summary>目的地返回栈宿主（MainViewModel 构造时创建，内容区实际显示对象）</summary>
-    public NavigationPage? PageHost { get; internal set; }
-
-    /// <summary>目的地返回栈适配器（供导航服务操作当前活动目的地）</summary>
-    public IPageNavigator? Navigator { get; internal set; }
+    // 页面宿主（NavigationPage）与返回栈适配器由 MainView 实例持有：Activity 重建会新建视图，宿主不能跨视图复用
 
     /// <summary>是否为 PLC 客户端页（导航图标切换用）</summary>
     public bool IsClientPage => Page is PlcClientViewModel;

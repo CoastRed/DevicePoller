@@ -9,6 +9,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
              x:Class="DevicePoller.Views.Shell.MainView"
+             x:Name="Root"
              x:DataType="vm:MainViewModel">
 
     <UserControl.Resources>
@@ -244,9 +245,10 @@
                         PointerCaptureLost="OnResizeGripCaptureLost" />
             </Panel>
 
+            <!-- 页面宿主由本视图实例创建并切换（见 PageHostContent），Activity 重建时新建视图不复用旧宿主 -->
             <controls:AnimatedContentControl Grid.Column="1"
                                              Classes="pageHost"
-                                             Content="{Binding SelectedNavItem.PageHost}" />
+                                             Content="{Binding #Root.PageHostContent}" />
         </Grid>
 
         <!-- 手机档底部 Tab：与桌面侧栏共用 NavItems 与 SelectedNavItem -->

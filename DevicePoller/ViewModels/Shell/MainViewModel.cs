@@ -114,10 +114,6 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         groups.Add(new NavGroupViewModel(LangStrings.Get("Main_Settings"), [_settingsNavItem], isDirectLink: true));
         NavItems.Add(_settingsNavItem);
         NavigationGroups = groups;
-        foreach (var item in NavItems)
-        {
-            (item.PageHost, item.Navigator) = CreatePageHost(item.Page);
-        }
 
         SelectedNavItem = NavItems[0];
         // 删除连接的确认文案需要知道将级联删除的监控点位数
@@ -193,10 +189,6 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     {
         // 展开态保留侧栏，让滑动指示器完成过渡；收起态悬浮选择后仍保持图标栏
         CloseFlyouts();
-        if (value?.Navigator is { } navigator)
-        {
-            _navigationService?.Activate(navigator);
-        }
     }
 
     #endregion
@@ -373,8 +365,11 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     }
 
 
-    /// <summary>为页面 ViewModel 创建独立返回栈宿主（NavigationPage + 淡入过渡）</summary>
-    private static (NavigationPage Host, PageNavigator Navigator) CreatePageHost(ViewModelBase page)
+    /// <summary>视图切换目的地后激活其返回栈（返回键与深层页面压栈经导航服务作用于当前目的地）</summary>
+    public void ActivateNavigator(IPageNavigator navigator) => _navigationService?.Activate(navigator);
+
+    /// <summary>为页面 ViewModel 创建独立返回栈宿主（NavigationPage + 淡入过渡）；由 MainView 按视图实例调用，宿主不跨视图复用</summary>
+    internal static (NavigationPage Host, PageNavigator Navigator) CreatePageHost(ViewModelBase page)
     {
         var host = new NavigationPage
         {

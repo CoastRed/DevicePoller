@@ -1,4 +1,6 @@
 using Avalonia;
+using System.ComponentModel;
+using DevicePoller.Navigation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -13,8 +15,21 @@ namespace DevicePoller.Views.Shell;
 
 public partial class MainView : UserControl
 {
+    private readonly Dictionary<NavItemViewModel, (NavigationPage Host, PageNavigator Navigator)> _pageHosts = [];
+    private INotifyPropertyChanged? _observedViewModel;
     private bool _isResizingWidth;
     private double _resizeStartWidth;
+
+    /// <summary>内容区当前显示的页面宿主，随 SelectedNavItem 切换；宿主按 MainView 实例创建，Activity 重建时新建视图不会复用旧宿主</summary>
+    public static readonly StyledProperty<Control?> PageHostContentProperty =
+        AvaloniaProperty.Register<MainView, Control?>(nameof(PageHostContent));
+
+    /// <summary>内容区当前显示的页面宿主</summary>
+    public Control? PageHostContent
+    {
+        get => GetValue(PageHostContentProperty);
+        set => SetValue(PageHostContentProperty, value);
+    }
     private double _resizeStartX;
     private bool _isSelectionIndicatorUpdateQueued;
     private string? _lastSelectionIndicatorTransform;
@@ -27,6 +42,11 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => QueueSelectionIndicatorUpdate();
+        DataContextChanged += (_, _) =>
+        {
+            ObserveViewModel();
+            UpdatePageHost();
+        };
         LayoutUpdated += (_, _) => QueueSelectionIndicatorUpdate();
     }
 
@@ -35,6 +55,8 @@ public partial class MainView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ObserveViewModel();
+        UpdatePageHost();
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
             topLevel.BackRequested += OnBackRequested;
@@ -44,6 +66,16 @@ public partial class MainView : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        // 解除对单例 ViewModel 的订阅，旧视图不再响应目的地切换，宿主随视图一起释放
+        if (_observedViewModel is not null)
+        {
+            _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _observedViewModel = null;
+        }
+
+        PageHostContent = null;
+        _pageHosts.Clear();
+
         if (_backSubscribedTopLevel is not null)
         {
             _backSubscribedTopLevel.BackRequested -= OnBackRequested;
@@ -73,6 +105,56 @@ public partial class MainView : UserControl
     }
 
     // 配置入口不在功能导航列表内，列表只单向同步选中页
+    #region 页面宿主
+
+    private void ObserveViewModel()
+    {
+        if (ReferenceEquals(_observedViewModel, DataContext))
+        {
+            return;
+        }
+
+        if (_observedViewModel is not null)
+        {
+            _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+
+        _observedViewModel = DataContext as INotifyPropertyChanged;
+        if (_observedViewModel is not null)
+        {
+            _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SelectedNavItem))
+        {
+            UpdatePageHost();
+        }
+    }
+
+    // 宿主按目的地懒创建并缓存在本视图内；切换目的地后把对应返回栈交给导航服务（返回键 / 深层页面压栈用）
+    private void UpdatePageHost()
+    {
+        if (DataContext is not MainViewModel { SelectedNavItem: { } item } viewModel)
+        {
+            PageHostContent = null;
+            return;
+        }
+
+        if (!_pageHosts.TryGetValue(item, out var host))
+        {
+            host = MainViewModel.CreatePageHost(item.Page);
+            _pageHosts[item] = host;
+        }
+
+        PageHostContent = host.Host;
+        viewModel.ActivateNavigator(host.Navigator);
+    }
+
+    #endregion
+
     private void OnNavListSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (e.AddedItems.Count > 0 && e.AddedItems[0] is NavItemViewModel item && DataContext is MainViewModel viewModel)
