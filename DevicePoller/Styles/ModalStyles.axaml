@@ -219,6 +219,15 @@
     <Style Selector=".formField" x:SetterTargetType="Control">
         <Setter Property="Grid.Column" Value="1" />
     </Style>
+    <!-- 字段下方行内错误：宽屏跟在控件下方（第 1 列），窄宽单列时独占第 2 行 -->
+    <Style Selector="TextBlock.formError">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource StatusRedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.Column" Value="1" />
+    </Style>
     <ContainerQuery Name="formRoot" Query="max-width:420">
         <Style Selector="Grid.formRow">
             <Setter Property="RowSpacing" Value="4" />
@@ -228,6 +237,11 @@
         </Style>
         <Style Selector=".formField" x:SetterTargetType="Control">
             <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="TextBlock.formError">
+            <Setter Property="Grid.Row" Value="2" />
             <Setter Property="Grid.Column" Value="0" />
             <Setter Property="Grid.ColumnSpan" Value="2" />
         </Style>

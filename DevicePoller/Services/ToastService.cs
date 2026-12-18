@@ -11,10 +11,14 @@ public sealed class ToastService : IToastService
 
     private WindowNotificationManager? _manager;
 
+    /// <summary>最近一次安装到顶层控件的实例，供无依赖注入的视图辅助（全屏表单页）复用提示能力；未安装为 null</summary>
+    public static ToastService? Current { get; private set; }
+
     /// <summary>宿主就绪后安装通知管理器（窗口右上角弹出）</summary>
     /// <param name="host">宿主顶层控件</param>
     public void Install(TopLevel host)
     {
+        Current = this;
         _manager = new WindowNotificationManager(host)
         {
             Position = NotificationPosition.TopRight,

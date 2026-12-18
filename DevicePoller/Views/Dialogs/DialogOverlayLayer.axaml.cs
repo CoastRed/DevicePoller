@@ -19,6 +19,9 @@ public partial class DialogOverlayLayer : UserControl
     private DialogSheet? _sheet;
     private TaskCompletionSource? _closed;
 
+    // 类型选择器按 StyleKey 精确匹配：声明为 UserControl 才能让 MobileStyles 的 UserControl.fullscreen 全屏外壳样式生效
+    protected override Type StyleKeyOverride => typeof(UserControl);
+
     public DialogOverlayLayer()
     {
         InitializeComponent();

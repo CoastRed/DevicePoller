@@ -24,6 +24,10 @@ public partial class DialogSheet : UserControl
     private bool _hasUnsavedChanges;
     private bool _isFullScreen;
     private bool _isDiscardPromptShown;
+    private IDisposable? _inputPaneAvoidance;
+
+    // 类型选择器按 StyleKey 精确匹配：声明为 UserControl 才能让 MobileStyles 的 UserControl.fullscreen 全屏外壳样式生效
+    protected override Type StyleKeyOverride => typeof(UserControl);
 
     public DialogSheet()
     {
@@ -48,6 +52,13 @@ public partial class DialogSheet : UserControl
         {
             _isFullScreen = value;
             Root.RowDefinitions = new RowDefinitions(value ? "Auto,*,Auto" : "Auto,Auto,Auto");
+            _inputPaneAvoidance?.Dispose();
+            _inputPaneAvoidance = null;
+            // 全屏时软键盘不缩放窗口，按 InputPane 上报的遮挡区域给底栏让位
+            if (value)
+            {
+                _inputPaneAvoidance = InputPaneAvoidance.Attach(this);
+            }
         }
     }
 
@@ -56,6 +67,18 @@ public partial class DialogSheet : UserControl
 
     /// <summary>主操作命令（确定 / 保存）</summary>
     public ICommand? PrimaryCommand { get => PrimaryButton.Command; set => PrimaryButton.Command = value; }
+
+    /// <summary>主操作按钮文案（默认"确定"；全屏表单页用"保存"）</summary>
+    public string PrimaryText { get => PrimaryButton.Content as string ?? string.Empty; set => PrimaryButton.Content = value; }
+
+    /// <summary>是否已有未保存修改</summary>
+    public bool HasUnsavedChanges => _hasUnsavedChanges;
+
+    /// <summary>是否正处于放弃确认态（底栏显示 继续编辑 / 放弃）</summary>
+    public bool IsDiscardConfirmShown => _isDiscardPromptShown;
+
+    /// <summary>限定哪些属性变更视为未保存修改（null 表示内容 DataContext 的任意属性变更都算）</summary>
+    public IReadOnlySet<string>? TrackedProperties { get; set; }
 
     /// <summary>取消命令；为 null 时（提示类）返回键与关闭按钮直接关闭</summary>
     public ICommand? CancelCommand { get => CancelButton.Command; set => CancelButton.Command = value; }
@@ -119,7 +142,13 @@ public partial class DialogSheet : UserControl
         CancelCommand?.Execute(null);
     }
 
-    private void OnContentPropertyChanged(object? sender, PropertyChangedEventArgs e) => _hasUnsavedChanges = true;
+    private void OnContentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (TrackedProperties is null || (e.PropertyName is { } name && TrackedProperties.Contains(name)))
+        {
+            _hasUnsavedChanges = true;
+        }
+    }
 
     private void OnCloseClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RequestCancel();
 
