@@ -13,6 +13,21 @@ public sealed record MobileMenuItem(string Header, ICommand? Command, object? Pa
 /// <summary>移动端"列表 → 详情"导航辅助：复用目的地已有的 NavigationPage 返回栈，页面内容由 ViewLocator 按形态解析</summary>
 public static class MobilePage
 {
+    /// <summary>当前打开的卡片菜单与最近一次关闭时刻；Popup 收到系统返回键会自行关闭但不把事件标记为已处理，外壳据此避免继续弹页面栈</summary>
+    private static MenuFlyout? _openMenu;
+    private static bool _isCardMenuOpen;
+    private static long _cardMenuClosedAt;
+
+    /// <summary>是否有卡片菜单正在显示</summary>
+    public static bool IsCardMenuOpen => _isCardMenuOpen;
+
+    /// <summary>卡片菜单是否刚刚关闭（系统返回键已用于关闭菜单）</summary>
+    public static bool WasCardMenuClosedJustNow
+        => _cardMenuClosedAt != 0 && Environment.TickCount64 - _cardMenuClosedAt < 500;
+
+    /// <summary>关闭正在显示的卡片菜单</summary>
+    public static void CloseCardMenu() => _openMenu?.Hide();
+
     /// <summary>从点击事件源找到所在列表项的 DataContext；点击落在按钮等交互元素上时返回 null，避免与按钮操作冲突</summary>
     public static T? FindListItem<T>(object? source)
         where T : class
@@ -55,6 +70,24 @@ public static class MobilePage
             menu.Items.Add(menuItem);
         }
 
+        _openMenu?.Hide();
+        _openMenu = menu;
+        menu.Opened += (_, _) =>
+        {
+            if (ReferenceEquals(_openMenu, menu))
+            {
+                _isCardMenuOpen = true;
+            }
+        };
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_openMenu, menu))
+            {
+                _isCardMenuOpen = false;
+                _cardMenuClosedAt = Environment.TickCount64;
+                _openMenu = null;
+            }
+        };
         menu.ShowAt(anchor);
     }
 

@@ -10,6 +10,7 @@ using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using DevicePoller.ViewModels.Shell;
 using DevicePoller.Views.Dialogs;
+using DevicePoller.Views.Mobile;
 
 namespace DevicePoller.Views.Shell;
 
@@ -102,6 +103,14 @@ public partial class MainView : UserControl
         {
             e.Handled = true;
             OverlayLayer.RequestCancel();
+            return;
+        }
+
+        // 卡片菜单（Popup）收到返回键会自行关闭但不标记事件已处理：菜单打开或刚被返回键关闭时不再弹页面栈
+        if (MobilePage.IsCardMenuOpen || MobilePage.WasCardMenuClosedJustNow)
+        {
+            e.Handled = true;
+            MobilePage.CloseCardMenu();
             return;
         }
 
