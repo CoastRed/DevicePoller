@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="DevicePoller.Views.Plc.SimulatorPlcFormView"
+             x:DataType="vm:PlcSimulatorViewModel"
+             Container.Name="formRoot" Container.Sizing="Width">
+    <!-- 移动端新建虚拟 PLC 表单：字段同桌面新建区，行内校验文案来自 PlcSimulatorViewModel；由 MobileFormPage 全屏承载 -->
+    <StackPanel Spacing="10" Margin="22,20,22,20">
+        <!-- 名称（重名行内提示） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PlcName}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding NewPlcNameError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding NewPlcName}" />
+            <TextBlock Classes="formError" Text="{Binding NewPlcNameError}"
+                       IsVisible="{Binding NewPlcNameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 标签：手输或从已有标签下拉追加 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Tags}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPlcTags}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_TagsOptional}}" />
+        </Grid>
+        <ComboBox Classes="dialogInput" HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding TagSuggestions}"
+                  SelectedItem="{Binding SelectedTagSuggestion}"
+                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_TagPick}}" />
+
+        <!-- 协议（移动系统没有串口，代码后置只列 TCP） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Protocol}}" />
+            <ComboBox x:Name="ProtocolPicker" Classes="dialogInput formField"
+                      SelectedItem="{Binding NewPlcProtocolDisplay}" HorizontalAlignment="Stretch" />
+        </Grid>
+
+        <StackPanel Spacing="10" IsVisible="{Binding NewPlcIsTcp}">
+            <!-- 绑定地址（留空默认 127.0.0.1） -->
+            <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+                <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Host}}" />
+                <TextBox Classes="dialogInput formField" Text="{Binding NewPlcHost}" PlaceholderText="127.0.0.1" />
+            </Grid>
+
+            <!-- 端口（已被其它虚拟 PLC 占用时行内提示） -->
+            <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+                <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_Port}}" />
+                <TextBox Classes="dialogInput formField"
+                         Classes.invalid="{Binding NewPlcPortError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         Text="{Binding NewPlcPort}" PlaceholderText="502" />
+                <TextBlock Classes="formError" Text="{Binding NewPlcPortError}"
+                           IsVisible="{Binding NewPlcPortError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Grid>
+        </StackPanel>
+
+        <!-- 数据顺序（PLC 级，决定全部点位解码 / 编码字序） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_WordOrder}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:PlcSimulatorViewModel.WordOrderOptions}"
+                      SelectedItem="{Binding NewPlcWordOrder}" />
+        </Grid>
+
+        <!-- 响应从站上限 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_MaxUnit}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding NewPlcMaxUnitError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
+            <TextBlock Classes="formError" Text="{Binding NewPlcMaxUnitError}"
+                       IsVisible="{Binding NewPlcMaxUnitError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 保存失败原因 -->
+        <Border x:Name="SaveErrorBox" Classes="dialogAlert" Margin="0,4,0,0" IsVisible="False">
+            <TextBlock x:Name="SaveErrorText" Classes="dialogAlertText" />
+        </Border>
+    </StackPanel>
+</UserControl>

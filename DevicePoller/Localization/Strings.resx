@@ -639,4 +639,9 @@
   <data name="Mobile_DeletePointMessage" xml:space="preserve"><value>确定删除点位「{0}」？</value></data>
   <data name="Mobile_StopBeforeEdit" xml:space="preserve"><value>监控运行中，停止后可新增或删除点位</value></data>
   <data name="Mobile_MonEmptyHint" xml:space="preserve"><value>暂无监控点位，点击「新增点位」开始添加</value></data>
+  <!-- 移动端模拟器编辑 -->
+  <data name="Mobile_NewPlc" xml:space="preserve"><value>新建 PLC</value></data>
+  <data name="Mobile_AddSimPoint" xml:space="preserve"><value>添加点位</value></data>
+  <data name="Mobile_StopPlcBeforeEdit" xml:space="preserve"><value>PLC 运行中，停止后可增删点位</value></data>
+  <data name="Mobile_SimEmptyHint" xml:space="preserve"><value>暂无虚拟 PLC，点击下方「新建 PLC」开始</value></data>
 </root>

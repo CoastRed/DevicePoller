@@ -26,6 +26,9 @@
                             <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <Button Classes="primaryAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Start}}" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
                                 <Button Classes="softAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Stop}}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+                                <!-- 卡片操作入口：删除（级联从站与点位，ViewModel 已带确认；菜单在代码后置构建） -->
+                                <Button Classes="ghostAction mobileCardMore" Margin="0,0,-8,0"
+                                        Content="⋯" Click="OnMoreClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
                                 <TextBlock Classes="mobileCardMeta" Text="Modbus Tcp" IsVisible="{Binding IsTcp}" />
@@ -39,6 +42,8 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="2" Classes="mobileHint" Margin="0,4,0,8" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_EditNotSupported}}" />
+        <TextBlock Grid.Row="1" Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SimEmptyHint}}" IsVisible="{Binding HasNoPlcs}" HorizontalAlignment="Center" />
+        <Button Grid.Row="2" Classes="softAction" HorizontalAlignment="Stretch" MinHeight="48" Margin="0,4,0,8"
+                Content="{l:Localize {x:Static loc:StringsKeys.Mobile_NewPlc}}" Click="OnNewPlcClicked" />
     </Grid>
 </UserControl>

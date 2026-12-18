@@ -639,4 +639,9 @@
   <data name="Mobile_DeletePointMessage" xml:space="preserve"><value>Delete point "{0}"?</value></data>
   <data name="Mobile_StopBeforeEdit" xml:space="preserve"><value>Monitoring is running; stop it before adding or deleting points</value></data>
   <data name="Mobile_MonEmptyHint" xml:space="preserve"><value>No monitor points yet. Tap "Add point" to start</value></data>
+  <!-- Mobile simulator editing -->
+  <data name="Mobile_NewPlc" xml:space="preserve"><value>New PLC</value></data>
+  <data name="Mobile_AddSimPoint" xml:space="preserve"><value>Add point</value></data>
+  <data name="Mobile_StopPlcBeforeEdit" xml:space="preserve"><value>PLC is running; stop it before adding or deleting points</value></data>
+  <data name="Mobile_SimEmptyHint" xml:space="preserve"><value>No virtual PLC yet. Tap "New PLC" below to start</value></data>
 </root>

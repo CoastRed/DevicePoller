@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="DevicePoller.Views.Plc.SimulatorPointFormView"
+             x:DataType="vm:PlcSimulatorViewModel"
+             Container.Name="formRoot" Container.Sizing="Width">
+    <!-- 移动端添加点位表单：目标 PLC 锁定为当前 PLC（隐藏选择器），字段同桌面"数据点位"区；由 MobileFormPage 全屏承载 -->
+    <StackPanel Spacing="10" Margin="22,20,22,20">
+        <!-- 目标 PLC（锁定） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_TargetPlc}}" />
+            <Border Classes="mobileChip formField" Padding="10,7" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding PointTargetPlc.Name}" FontSize="14" />
+            </Border>
+        </Grid>
+
+        <!-- 从站号（存储不存在时自动创建） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_SlaveId}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding PointSlaveIdError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding PointSlaveIdText}" PlaceholderText="1" />
+            <TextBlock Classes="formError" Text="{Binding PointSlaveIdError}"
+                       IsVisible="{Binding PointSlaveIdError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 区类型（位区数据类型固定 Bool） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_AreaType}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      SelectedIndex="{Binding PointAreaIndex}"
+                      ItemsSource="{x:Static vm:VirtualPlcViewModel.AreaOptions}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 起始地址 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointStart}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding PointStartError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding PointStartText}" PlaceholderText="0" />
+            <TextBlock Classes="formError" Text="{Binding PointStartError}"
+                       IsVisible="{Binding PointStartError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 数量（每个元素生成一个独立点位） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointCount}}" />
+            <TextBox Classes="dialogInput formField"
+                     Classes.invalid="{Binding PointCountError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding PointCountText}" PlaceholderText="10" />
+            <TextBlock Classes="formError" Text="{Binding PointCountError}"
+                       IsVisible="{Binding PointCountError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 数据类型（与区类型匹配：位区仅 Bool） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:PlcSimulatorViewModel.PointDataTypeOptions}"
+                      SelectedItem="{Binding PointDataType}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="formError" Text="{Binding PointTypeError}"
+                       IsVisible="{Binding PointTypeError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <!-- 名称（可选；批量添加按 名称-序号 展开） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Sim_PointName}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding PointNameText}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Sim_PointNameOptional}}" />
+        </Grid>
+
+        <!-- 保存失败原因（点位已存在等） -->
+        <Border x:Name="SaveErrorBox" Classes="dialogAlert" Margin="0,4,0,0" IsVisible="False">
+            <TextBlock x:Name="SaveErrorText" Classes="dialogAlertText" />
+        </Border>
+    </StackPanel>
+</UserControl>
