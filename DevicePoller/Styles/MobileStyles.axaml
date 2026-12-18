@@ -195,6 +195,59 @@
     <Style Selector="MenuItem.danger">
         <Setter Property="Foreground" Value="{DynamicResource StatusRedBrush}" />
     </Style>
+    <!-- ===== 会话页快捷指令芯片：横向滚动，点按发送；删除态显示红 ✕ 并把"新建"换成"完成" ===== -->
+    <Style Selector="Button.quickChip">
+        <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.quickChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+    </Style>
+    <Style Selector="Button.quickChipNew">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.quickChipText">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="MaxWidth" Value="180" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.quickChipDelete">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{DynamicResource StatusRedBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,-6,-6,0" />
+    </Style>
+    <Style Selector="Border.quickChipDelete TextBlock">
+        <Setter Property="Text" Value="✕" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.deleteMode Border.quickChipDelete">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.deleteMode Button.quickChipNew">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.quickChipDone">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.deleteMode Button.quickChipDone">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
     <!-- ===== 平板触控密度（根节点 Grid.touch，由 IsTouchShell 开启；桌面与手机不生效） ===== -->
     <Style Selector="Grid.touch Button:not(.clearSearchAction)">
         <Setter Property="MinHeight" Value="40" />

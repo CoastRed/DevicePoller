@@ -42,7 +42,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="1" Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Socket_EmptyHint}}" IsVisible="{Binding HasNoSessions}" />
+        <TextBlock Grid.Row="1" Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SocketEmptyHint}}" IsVisible="{Binding HasNoSessions}" TextWrapping="Wrap" TextAlignment="Center" Margin="16,0" />
         <Button Grid.Row="2" Classes="primaryAction" HorizontalAlignment="Stretch" Margin="0,4,0,8" Content="{l:Localize {x:Static loc:StringsKeys.Socket_AddSession}}" Command="{Binding AddSessionCommand}" />
     </Grid>
 </UserControl>

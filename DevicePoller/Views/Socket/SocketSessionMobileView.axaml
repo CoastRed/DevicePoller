@@ -8,18 +8,43 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Socket.SocketSessionMobileView"
              x:DataType="vm:SocketSessionViewModel">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <!-- 顶部操作行：目标 / 状态、启停、清空、"⋯"菜单（导出日志 / 实时落盘 / 删除快捷指令） -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
-            <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" />
-            <StackPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+            <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Button Classes="primaryAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}" Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
                 <Button Classes="softAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}" Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
                 <Button Classes="ghostAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
+                <Button Classes="ghostAction mobileCardMore" Content="⋯" Click="OnMoreClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
             </StackPanel>
-            <TextBlock Grid.Row="1" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
         </Grid>
 
-        <ListBox x:Name="LogList" Grid.Row="1" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
+        <!-- 快捷指令：横向滚动芯片，点按即发送；"新建"打开全屏表单；删除态（菜单进入）芯片带红 ✕ -->
+        <Border Grid.Row="1" Classes="mobileField" Margin="0,0,0,6" Padding="10,6">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="QuickChipPanel" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommands}}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ItemsControl ItemsSource="{Binding Scripts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SocketScriptItemViewModel">
+                                <Panel IsVisible="{Binding !IsAutomated}" Margin="0,6,6,0">
+                                    <Button Classes="quickChip" Click="OnQuickChipClicked" Tag="{Binding}">
+                                        <TextBlock Classes="quickChipText" Text="{Binding Name}" />
+                                    </Button>
+                                    <Border Classes="quickChipDelete"><TextBlock /></Border>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="quickChip quickChipNew" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_NewQuickCommand}}" Click="OnNewQuickClicked" />
+                    <Button Classes="quickChip quickChipDone" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_Done}}" Click="OnDeleteModeDoneClicked" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <ListBox x:Name="LogList" Grid.Row="2" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SocketLogEntry">
                     <Grid ColumnDefinitions="Auto,*" Margin="0,2">
@@ -36,7 +61,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <Border Grid.Row="2" Classes="mobileField" Margin="0,0,0,8">
+        <Border Grid.Row="3" Classes="mobileField" Margin="0,0,0,8">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <ToggleButton Grid.Column="0" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Grid.Column="1" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />

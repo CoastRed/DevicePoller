@@ -644,4 +644,13 @@
   <data name="Mobile_AddSimPoint" xml:space="preserve"><value>添加点位</value></data>
   <data name="Mobile_StopPlcBeforeEdit" xml:space="preserve"><value>PLC 运行中，停止后可增删点位</value></data>
   <data name="Mobile_SimEmptyHint" xml:space="preserve"><value>暂无虚拟 PLC，点击下方「新建 PLC」开始</value></data>
+  <!-- 移动端会话页菜单与快捷指令 -->
+  <data name="Mobile_QuickCommands" xml:space="preserve"><value>快捷指令</value></data>
+  <data name="Mobile_NewQuickCommand" xml:space="preserve"><value>新建</value></data>
+  <data name="Mobile_DeleteQuickCommand" xml:space="preserve"><value>删除快捷指令</value></data>
+  <data name="Mobile_ExportLog" xml:space="preserve"><value>导出日志</value></data>
+  <data name="Mobile_SendChecksum" xml:space="preserve"><value>校验</value></data>
+  <data name="Mobile_SendTerminator" xml:space="preserve"><value>结束符</value></data>
+  <data name="Mobile_QuickCommandAdded" xml:space="preserve"><value>已添加快捷指令「{0}」</value></data>
+  <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>暂无会话，点击下方「新建会话」开始调试</value></data>
 </root>

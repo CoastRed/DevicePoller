@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Text;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Tests.TestDoubles;
+using DevicePoller.Localization;
 using DevicePoller.ViewModels.Dialogs;
 using DevicePoller.Services;
 using Xunit;
@@ -197,6 +199,44 @@ public sealed class SocketSessionQuickCommandTests
         await vm.StopFileLoggingAsync();
 
         Assert.Contains("PING", Encoding.UTF8.GetString(buffer.ToArray()));
+    }
+
+    [Fact]
+    public async Task 删除快捷指令_未确认时保留_确认后移除()
+    {
+        var keepDialog = new NullDialogService();
+        var keep = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" }, dialogService: keepDialog);
+        AddQuickCommand(keep, "快捷1");
+        var script = Assert.Single(keep.Scripts);
+
+        await keep.DeleteScriptCommand.ExecuteAsync(script);
+
+        Assert.Single(keep.Scripts);
+        Assert.Equal(LangStrings.Get("Socket_DeleteScript"), keepDialog.LastConfirmTitle);
+        Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, LangStrings.Get("Socket_DeleteScriptConfirm"), script.Name),
+            keepDialog.LastConfirmMessage);
+
+        var remove = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: new NullDialogService(confirm: true));
+        AddQuickCommand(remove, "快捷1");
+        AddQuickCommand(remove, "快捷2");
+        var saved = 0;
+        remove.ProjectChanged += (_, _) => saved++;
+
+        await remove.DeleteScriptCommand.ExecuteAsync(remove.Scripts[0]);
+
+        Assert.Equal("快捷2", Assert.Single(remove.Scripts).Name);
+        Assert.Equal(1, saved);
+    }
+
+    private static void AddQuickCommand(SocketSessionViewModel viewModel, string name)
+    {
+        viewModel.QuickDraft.Name = name;
+        viewModel.QuickDraft.Content = "02210";
+        viewModel.AddQuickCommandCommand.Execute(null);
     }
 
     private static SocketSessionViewModel CreateExportViewModel(IDialogService dialogService)

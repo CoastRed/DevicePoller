@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Socket"
+             xmlns:conv="using:DevicePoller.Converters"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="DevicePoller.Views.Socket.QuickCommandFormView"
+             x:DataType="vm:QuickCommandDraftViewModel"
+             Container.Name="formRoot" Container.Sizing="Width">
+    <!-- 移动端快捷指令表单：DataContext 为会话的 QuickDraft 草稿，校验沿用桌面规则（名称 / 内容必填） -->
+    <StackPanel Spacing="10" Margin="22,20,22,20">
+        <!-- 名称 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldName}}" />
+            <TextBox Classes="dialogInput formField" Text="{Binding Name}" />
+        </Grid>
+
+        <!-- 内容（按模式解析） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldContent}}" VerticalAlignment="Top" Margin="0,10,0,0" />
+            <TextBox Classes="dialogInput formField" Text="{Binding Content}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" />
+        </Grid>
+
+        <!-- 模式：文本 / 十六进制 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Script_FieldMode}}" />
+            <ListBox Classes="dialogSegment formField" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" ColumnSpacing="4" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- 编码（仅文本模式） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" IsVisible="{Binding IsTextMode}">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketScriptFormViewModel.TextEncodingOptions}"
+                      SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 校验 / 结束符 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
+                      SelectedItem="{Binding ChecksumMode}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendTerminator}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
+                      SelectedItem="{Binding TerminatorMode}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 保存失败原因（校验未通过） -->
+        <Border x:Name="SaveErrorBox" Classes="dialogAlert" Margin="0,4,0,0" IsVisible="False">
+            <TextBlock x:Name="SaveErrorText" Classes="dialogAlertText" />
+        </Border>
+    </StackPanel>
+</UserControl>

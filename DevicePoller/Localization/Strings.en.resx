@@ -644,4 +644,13 @@
   <data name="Mobile_AddSimPoint" xml:space="preserve"><value>Add point</value></data>
   <data name="Mobile_StopPlcBeforeEdit" xml:space="preserve"><value>PLC is running; stop it before adding or deleting points</value></data>
   <data name="Mobile_SimEmptyHint" xml:space="preserve"><value>No virtual PLC yet. Tap "New PLC" below to start</value></data>
+  <!-- Mobile session menu and quick commands -->
+  <data name="Mobile_QuickCommands" xml:space="preserve"><value>Quick commands</value></data>
+  <data name="Mobile_NewQuickCommand" xml:space="preserve"><value>New</value></data>
+  <data name="Mobile_DeleteQuickCommand" xml:space="preserve"><value>Delete quick command</value></data>
+  <data name="Mobile_ExportLog" xml:space="preserve"><value>Export log</value></data>
+  <data name="Mobile_SendChecksum" xml:space="preserve"><value>Checksum</value></data>
+  <data name="Mobile_SendTerminator" xml:space="preserve"><value>Terminator</value></data>
+  <data name="Mobile_QuickCommandAdded" xml:space="preserve"><value>Quick command "{0}" added</value></data>
+  <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>No sessions yet. Tap "New session" below to start debugging</value></data>
 </root>
