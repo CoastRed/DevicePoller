@@ -608,7 +608,6 @@
   <!-- 移动端界面 -->
   <data name="Mobile_PointsUnit" xml:space="preserve"><value>个点位</value></data>
   <data name="Mobile_WriteValue" xml:space="preserve"><value>写值</value></data>
-  <data name="Mobile_EditNotSupported" xml:space="preserve"><value>移动端暂为只读查看，新建、编辑与脚本功能请在桌面端操作</value></data>
   <!-- 删除连接 -->
   <data name="Conn_DeleteTitle" xml:space="preserve"><value>删除连接</value></data>
   <data name="Conn_DeleteMessage" xml:space="preserve"><value>将断开并移除连接「{0}」？</value></data>
