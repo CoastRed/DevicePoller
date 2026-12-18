@@ -3,6 +3,7 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Tests.TestDoubles;
+using DevicePoller.ViewModels.Dialogs;
 using DevicePoller.Services;
 using Xunit;
 using DevicePoller.ViewModels.Socket;
@@ -155,6 +156,83 @@ public sealed class SocketSessionQuickCommandTests
         Assert.Single(lines);
         Assert.Contains("AA BB", lines[0]);
         File.Delete(path);
+    }
+
+    [Fact]
+    public async Task 导出通讯内容_流式入口与路径导出内容一致()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"DevicePollerExport_{Guid.NewGuid():N}.txt");
+        try
+        {
+            var pathViewModel = CreateExportViewModel(new NullDialogService { SaveFilePath = path });
+            await pathViewModel.ExportLogCommand.ExecuteAsync(null);
+
+            using var buffer = new MemoryStream();
+            var streamViewModel = CreateExportViewModel(new MemoryStreamDialogService(buffer));
+            await streamViewModel.ExportLogCommand.ExecuteAsync(null);
+
+            Assert.Equal(await File.ReadAllTextAsync(path), Encoding.UTF8.GetString(buffer.ToArray()));
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task 实时落盘_按选择器返回的流启动并写入()
+    {
+        using var buffer = new MemoryStream();
+        var vm = CreateStartedSession();
+
+        await vm.StartFileLoggingAsync(buffer, "socket.log");
+        Assert.True(vm.IsFileLogging);
+        Assert.Equal("socket.log", vm.FileLogPath);
+
+        vm.InputText = "PING";
+        await vm.SendCommand.ExecuteAsync(null);
+        await vm.StopFileLoggingAsync();
+
+        Assert.Contains("PING", Encoding.UTF8.GetString(buffer.ToArray()));
+    }
+
+    private static SocketSessionViewModel CreateExportViewModel(IDialogService dialogService)
+    {
+        var viewModel = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: dialogService);
+        // 固定时间戳，路径导出与流式导出才能逐字比对
+        var time = new DateTimeOffset(2026, 12, 18, 10, 30, 0, TimeSpan.Zero);
+        viewModel.LogEntries.Add(new SocketLogEntry(time, true, "127.0.0.1:8080", "01 02", useHex: true));
+        viewModel.LogEntries.Add(new SocketLogEntry(time, false, "127.0.0.1:8080", "AA BB", useHex: true));
+        viewModel.LogEntries.Add(new SocketLogEntry(time, false, string.Empty, "已连接", isSystem: true));
+        return viewModel;
+    }
+
+    /// <summary>流式保存对话框桩：把导出内容写入指定内存流（模拟 Android 选择器返回的流）</summary>
+    private sealed class MemoryStreamDialogService(MemoryStream stream) : IDialogService
+    {
+        public Task<Stream?> OpenSaveFileAsync(string name, string defaultExtension, string fileTypeLabel, IReadOnlyList<string> patterns)
+            => Task.FromResult<Stream?>(stream);
+
+        public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
+            => Task.FromResult<ConnectionDialogResult?>(null);
+
+        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(false);
+
+        public Task<SocketSessionDialogResult?> ShowSocketSessionDialogAsync(SocketSessionDialogViewModel viewModel)
+            => Task.FromResult<SocketSessionDialogResult?>(null);
+
+        public Task<SerialSessionDialogResult?> ShowSerialSessionDialogAsync(SerialSessionDialogViewModel viewModel)
+            => Task.FromResult<SerialSessionDialogResult?>(null);
+
+        public Task<string?> PickSaveFilePathAsync(string suggestedFileName) => Task.FromResult<string?>(null);
+
+        public Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null) => Task.FromResult<string?>(null);
     }
 
     [Fact]

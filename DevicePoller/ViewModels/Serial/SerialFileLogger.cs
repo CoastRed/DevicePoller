@@ -10,7 +10,7 @@ public sealed class SerialFileLogger : IAsyncDisposable
 
     private sealed record LogWriteItem(string? TextLine, byte[]? BinaryBytes);
 
-    private readonly string _filePath;
+    private readonly string? _filePath;
     private readonly bool _binaryMode;
     private readonly Action<string>? _onWriteError;
     private readonly Channel<LogWriteItem> _channel;
@@ -29,11 +29,7 @@ public sealed class SerialFileLogger : IAsyncDisposable
         _filePath = filePath;
         _binaryMode = binaryMode;
         _onWriteError = onWriteError;
-        _channel = Channel.CreateUnbounded<LogWriteItem>(new UnboundedChannelOptions
-        {
-            SingleReader = true,
-            SingleWriter = false,
-        });
+        _channel = CreateChannel();
 
         var directory = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(directory))
@@ -46,12 +42,29 @@ public sealed class SerialFileLogger : IAsyncDisposable
         _writerTask = Task.Run(() => ConsumeLoopAsync(stream), CancellationToken.None);
     }
 
+    /// <summary>按已打开的可写流落盘（移动端系统选择器返回的流，拿不到本地路径）；流的释放随本对象 DisposeAsync</summary>
+    public SerialFileLogger(Stream stream, bool binaryMode, Action<string>? onWriteError = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        _binaryMode = binaryMode;
+        _onWriteError = onWriteError;
+        _channel = CreateChannel();
+        _writerTask = Task.Run(() => ConsumeLoopAsync(stream), CancellationToken.None);
+    }
+
+    private Channel<LogWriteItem> CreateChannel()
+        => Channel.CreateUnbounded<LogWriteItem>(new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = false,
+        });
+
     #endregion
 
     #region 属性与写入
 
-    /// <summary>目标文件路径</summary>
-    public string FilePath => _filePath;
+    /// <summary>目标文件路径（按流构造时为 null）</summary>
+    public string? FilePath => _filePath;
 
     /// <summary>是否为原始二进制落盘模式（仅写 RX 字节）</summary>
     public bool BinaryMode => _binaryMode;
@@ -130,7 +143,7 @@ public sealed class SerialFileLogger : IAsyncDisposable
 
     #region 后台消费
 
-    private async Task ConsumeLoopAsync(FileStream stream)
+    private async Task ConsumeLoopAsync(Stream stream)
     {
         try
         {

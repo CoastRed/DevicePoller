@@ -34,4 +34,21 @@ public interface IDialogService
 
     /// <summary>弹出打开文件对话框；返回选择的本地路径，取消返回 null</summary>
     Task<string?> PickOpenFilePathAsync(string title, IReadOnlyList<string>? patterns = null);
+
+    /// <summary>
+    /// 弹出保存文件对话框并以可写流返回目标文件；取消返回 null。
+    /// 默认实现桥接路径版（按所选路径创建文件）；移动端覆写为系统选择器返回的流（Android 上选择器给的是 content://，取不到本地路径）
+    /// </summary>
+    async Task<Stream?> OpenSaveFileAsync(string name, string defaultExtension, string fileTypeLabel, IReadOnlyList<string> patterns)
+    {
+        var path = await PickSaveFilePathAsync(name, defaultExtension, fileTypeLabel, patterns).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(path) ? null : File.Create(path);
+    }
+
+    /// <summary>弹出打开文件对话框并以只读流返回所选文件；取消返回 null。默认实现桥接路径版</summary>
+    async Task<Stream?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
+    {
+        var path = await PickOpenFilePathAsync(title, patterns).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(path) ? null : File.OpenRead(path);
+    }
 }

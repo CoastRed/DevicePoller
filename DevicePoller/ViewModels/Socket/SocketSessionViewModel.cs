@@ -479,16 +479,19 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             return;
         }
 
+        // 经选择器返回的流写入：Android 上选择器给的是 content://，取本地路径会静默失败
         var suggested = $"socket_{DateTime.Now:yyyyMMdd_HHmmss}.log";
-        var path = _dialogService is null
+        var stream = _dialogService is null
             ? null
-            : await _dialogService.PickSaveFilePathAsync(suggested, "log", LangStrings.Get("Serial_LogFileType"), ["*.log", "*.txt", "*.bin"]);
-        if (string.IsNullOrWhiteSpace(path))
+            : await _dialogService.OpenSaveFileAsync(suggested, "log", LangStrings.Get("Serial_LogFileType"), ["*.log", "*.txt", "*.bin"]);
+        if (stream is null)
         {
             return;
         }
 
-        await StartFileLoggingAsync(path);
+        // 桌面桥接实现返回文件流，可取到真实路径（含用户改写的扩展名）；平台选择器返回的流只知建议文件名
+        var actualPath = (stream as FileStream)?.Name ?? suggested;
+        await StartFileLoggingAsync(stream, actualPath);
     }
 
     /// <summary>按指定路径启动实时日志落盘（便于单元测试直接调用）</summary>
@@ -500,6 +503,25 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         {
             _liveLogger = new SerialFileLogger(path, binaryMode, OnLiveLoggerWriteError);
             FileLogPath = path;
+            IsFileLogging = true;
+        }
+        catch (Exception ex)
+        {
+            FileLogPath = string.Empty;
+            IsFileLogging = false;
+            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
+        }
+    }
+
+    /// <summary>按已打开的可写流启动实时日志落盘；displayName 为界面展示用（路径或选择器返回的文件名）</summary>
+    public async Task StartFileLoggingAsync(Stream stream, string displayName)
+    {
+        await StopFileLoggingAsync();
+        var binaryMode = displayName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            _liveLogger = new SerialFileLogger(stream, binaryMode, OnLiveLoggerWriteError);
+            FileLogPath = displayName;
             IsFileLogging = true;
         }
         catch (Exception ex)
@@ -553,38 +575,46 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             "Socket_LogExportFileName",
             Name,
             DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
-        var path = await _dialogService.PickSaveFilePathAsync(fileName);
-        if (string.IsNullOrWhiteSpace(path))
+        // 经选择器返回的流写入：Android 上选择器给的是 content://，取本地路径会静默失败
+        await using (var stream = await _dialogService.OpenSaveFileAsync(fileName, "txt", LangStrings.Get("Socket_TextFileType"), ["*.txt"]))
         {
-            return;
-        }
-
-        try
-        {
-            // 制表符分隔：时间、方向、地址、内容，便于查看或粘贴到表格
-            var builder = new StringBuilder();
-            foreach (var entry in FilteredLogEntries)
+            if (stream is null)
             {
-                builder.Append(entry.TimeText).Append('\t');
-                if (entry.IsSystem)
-                {
-                    builder.Append("\t\t");
-                }
-                else
-                {
-                    builder.Append(entry.DirectionLabel).Append('\t').Append(entry.Remote).Append('\t');
-                }
-
-                builder.AppendLine(entry.Content);
+                return;
             }
 
-            await File.WriteAllTextAsync(path, builder.ToString());
-            _toastService.ShowSuccess(LangStrings.Get("Socket_LogExported"));
+            try
+            {
+                // 制表符分隔：时间、方向、地址、内容，便于查看或粘贴到表格
+                var builder = new StringBuilder();
+                foreach (var entry in FilteredLogEntries)
+                {
+                    builder.Append(entry.TimeText).Append('\t');
+                    if (entry.IsSystem)
+                    {
+                        builder.Append("\t\t");
+                    }
+                    else
+                    {
+                        builder.Append(entry.DirectionLabel).Append('\t').Append(entry.Remote).Append('\t');
+                    }
+
+                    builder.AppendLine(entry.Content);
+                }
+
+                // 不带 BOM 的 UTF-8，与 File.WriteAllTextAsync 一致
+                await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true);
+                await writer.WriteAsync(builder.ToString());
+                await writer.FlushAsync();
+            }
+            catch (Exception ex)
+            {
+                _toastService.ShowError(LangStrings.Get("Socket_LogExportFailed") + ": " + ex.Message);
+                return;
+            }
         }
-        catch (Exception ex)
-        {
-            _toastService.ShowError(LangStrings.Get("Socket_LogExportFailed") + ": " + ex.Message);
-        }
+
+        _toastService.ShowSuccess(LangStrings.Get("Socket_LogExported"));
     }
 
     /// <summary>切换抽屉页签（页签按钮命令）</summary>

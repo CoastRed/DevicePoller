@@ -1,3 +1,4 @@
+using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
 using DevicePoller.ViewModels.Dialogs;
 using Xunit;
@@ -19,6 +20,43 @@ public sealed class MobileDialogServiceTests
         Assert.Null(await service.PickOpenFilePathAsync("选择文件"));
         Assert.Null(await service.PickSaveFilePathAsync("log.txt"));
         Assert.Null(await service.PickSaveFilePathAsync("log.txt", "txt", "文本", ["*.txt"]));
+        Assert.Null(await service.OpenSaveFileAsync("log.txt", "txt", "文本", ["*.txt"]));
+        Assert.Null(await service.OpenReadFileAsync("选择文件"));
+    }
+
+    [Fact]
+    public async Task 接口默认实现_桥接路径版选择器_按路径创建可写流与可读流()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "dp_dialog_stream_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var savePath = Path.Combine(directory, "export.txt");
+        var readPath = Path.Combine(directory, "input.txt");
+        try
+        {
+            await File.WriteAllTextAsync(readPath, "已有内容");
+            IDialogService service = new NullDialogService { SaveFilePath = savePath, OpenFilePath = readPath };
+
+            await using (var saveStream = await service.OpenSaveFileAsync("export", "txt", "文本", ["*.txt"]))
+            {
+                Assert.NotNull(saveStream);
+                Assert.True(saveStream.CanWrite);
+                await saveStream.WriteAsync("导出内容"u8.ToArray());
+            }
+
+            await using var readStream = await service.OpenReadFileAsync("选择文件");
+            Assert.NotNull(readStream);
+            using var reader = new StreamReader(readStream);
+            Assert.Equal("已有内容", await reader.ReadToEndAsync());
+            Assert.Equal("导出内容", await File.ReadAllTextAsync(savePath));
+
+            IDialogService cancelled = new NullDialogService();
+            Assert.Null(await cancelled.OpenSaveFileAsync("export", "txt", "文本", ["*.txt"]));
+            Assert.Null(await cancelled.OpenReadFileAsync("选择文件"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]

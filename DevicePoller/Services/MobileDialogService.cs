@@ -145,6 +145,46 @@ public sealed class MobileDialogService(IDialogHost host) : IDialogService
         return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
+    /// <inheritdoc />
+    public async Task<Stream?> OpenSaveFileAsync(string name, string defaultExtension, string fileTypeLabel, IReadOnlyList<string> patterns)
+    {
+        if (host.TopLevel is not { } topLevel)
+        {
+            return null;
+        }
+
+        // 系统选择器会自动补上默认扩展名：建议文件名已带该扩展名时先去掉，避免生成 …txt.txt
+        var suggested = name.EndsWith("." + defaultExtension, StringComparison.OrdinalIgnoreCase)
+            ? name[..^(defaultExtension.Length + 1)]
+            : name;
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggested,
+            DefaultExtension = defaultExtension,
+            FileTypeChoices = [new FilePickerFileType(fileTypeLabel) { Patterns = patterns.ToArray() }],
+        });
+        // Android 上选择器返回的是 content://，取不到本地路径，只能经它给的流写入
+        return file is null ? null : await file.OpenWriteAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<Stream?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
+    {
+        if (host.TopLevel is not { } topLevel)
+        {
+            return null;
+        }
+
+        var options = new FilePickerOpenOptions { Title = title, AllowMultiple = false };
+        if (patterns is { Count: > 0 })
+        {
+            options.FileTypeFilter = [new FilePickerFileType(title) { Patterns = patterns.ToArray() }];
+        }
+
+        var file = (await topLevel.StorageProvider.OpenFilePickerAsync(options)).FirstOrDefault();
+        return file is null ? null : await file.OpenReadAsync();
+    }
+
     #endregion
 
     #region 私有辅助
