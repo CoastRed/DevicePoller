@@ -154,6 +154,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     private readonly IToastService _toastService;
     private readonly IClipboardService _clipboardService;
     private readonly IDialogService? _dialogService;
+    private readonly Action<Action> _dispatchToUi;
     private readonly object _fileLock = new();
     private DevicePoller.ViewModels.Serial.SerialFileLogger? _liveLogger;
     private CancellationTokenSource? _fileSendCts;
@@ -166,12 +167,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         SocketSessionConfig config,
         IToastService? toastService = null,
         IClipboardService? clipboardService = null,
-        IDialogService? dialogService = null)
+        IDialogService? dialogService = null,
+        Action<Action>? dispatchToUi = null)
     {
         _factory = factory;
         _toastService = toastService ?? NullToastService.Instance;
         _clipboardService = clipboardService ?? NullClipboardService.Instance;
         _dialogService = dialogService;
+        _dispatchToUi = dispatchToUi ?? DefaultDispatchToUi;
         LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
         ScriptForm.SaveRequested += OnScriptFormSave;
         ScriptForm.CancelRequested += OnScriptFormCancel;
@@ -665,11 +668,24 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>落盘写入异常时自动安全关闭并提示（不影响正常收发）</summary>
     private void OnLiveLoggerWriteError(string error)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatchToUi(() =>
         {
             _ = StopFileLoggingAsync();
             _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", error));
         });
+    }
+
+    /// <summary>默认 UI 调度：已在 UI 线程则直接执行，否则投递到 UI 线程</summary>
+    private static void DefaultDispatchToUi(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            action();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(action);
+        }
     }
 
     /// <summary>导出当前显示的通讯内容（跟随搜索与客户端过滤）到文本文件</summary>
@@ -996,7 +1012,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         var useHex = UseHex;
         var encoding = TextEncoding;
         var content = MessageDataEncoder.ToDisplayText(e.Data, useHex, encoding);
-        Dispatcher.UIThread.Post(() =>
+        _dispatchToUi(() =>
         {
             AddLog(false, e.RemoteEndPoint, content, useHex, encoding, e.Data);
             CheckAutoReply(e);
@@ -1006,7 +1022,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>底层状态变化回调（IO 线程，调度回 UI 线程处理）</summary>
     private void OnSessionStateChanged(object? sender, SocketStateChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() => HandleStateChanged(e));
+        _dispatchToUi(() => HandleStateChanged(e));
     }
 
     /// <summary>处理连接状态变化（客户端列表维护与日志）</summary>

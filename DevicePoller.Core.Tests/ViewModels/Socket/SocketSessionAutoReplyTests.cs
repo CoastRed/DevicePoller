@@ -1,5 +1,4 @@
 using System.Text;
-using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Socket;
@@ -15,11 +14,10 @@ public sealed class SocketSessionAutoReplyTests
     public async Task 服务端会话收到匹配数据时_启用的自动回复脚本定向回复来源客户端()
     {
         var factory = new StubSocketSessionFactory();
-        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpServer, EnabledAutoReply()));
+        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpServer, EnabledAutoReply()), dispatchToUi: static a => a());
 
         await viewModel.StartSessionCommand.ExecuteAsync(null);
         factory.Session.RaiseReceived("c1", "10.0.0.1:5000", Encoding.UTF8.GetBytes("HELLO WORLD"));
-        Dispatcher.UIThread.RunJobs();
 
         var sent = Assert.Single(factory.Session.SentFrames);
         Assert.Equal("OK", Encoding.UTF8.GetString(sent.Data));
@@ -32,11 +30,10 @@ public sealed class SocketSessionAutoReplyTests
     {
         // 此前自动回复被限定为服务端模式，客户端会话里创建的自动回复脚本从不执行
         var factory = new StubSocketSessionFactory();
-        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpClient, EnabledAutoReply()));
+        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpClient, EnabledAutoReply()), dispatchToUi: static a => a());
 
         await viewModel.StartSessionCommand.ExecuteAsync(null);
         factory.Session.RaiseReceived(null, "127.0.0.1:8080", Encoding.UTF8.GetBytes("HELLO WORLD"));
-        Dispatcher.UIThread.RunJobs();
 
         var sent = Assert.Single(factory.Session.SentFrames);
         Assert.Equal("OK", Encoding.UTF8.GetString(sent.Data));
@@ -56,18 +53,16 @@ public sealed class SocketSessionAutoReplyTests
             MatchPattern = "HELLO",
         };
         var factory = new StubSocketSessionFactory();
-        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpServer, disabled, EnabledAutoReply()));
+        var viewModel = new SocketSessionViewModel(factory, CreateConfig(SocketSessionKind.TcpServer, disabled, EnabledAutoReply()), dispatchToUi: static a => a());
 
         await viewModel.StartSessionCommand.ExecuteAsync(null);
 
         // 只有启用的脚本命中时才回复
         factory.Session.RaiseReceived("c1", "10.0.0.1:5000", Encoding.UTF8.GetBytes("HELLO WORLD"));
-        Dispatcher.UIThread.RunJobs();
         Assert.Equal("OK", Encoding.UTF8.GetString(Assert.Single(factory.Session.SentFrames).Data));
 
         // 规则未命中不回复
         factory.Session.RaiseReceived("c1", "10.0.0.1:5000", Encoding.UTF8.GetBytes("WORLD"));
-        Dispatcher.UIThread.RunJobs();
         Assert.Single(factory.Session.SentFrames);
     }
 
