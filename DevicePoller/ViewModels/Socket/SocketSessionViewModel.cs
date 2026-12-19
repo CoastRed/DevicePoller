@@ -1180,14 +1180,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         await SendScriptCoreAsync(run.Script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false);
     }
 
-    /// <summary>服务端模式检查启用中的自动回复脚本（首条命中回复来源客户端；配置的规则需全部命中）</summary>
+    /// <summary>检查启用中的自动回复脚本（首条命中即回复，配置的规则需全部命中）：服务端定向回复来源客户端，客户端 / UDP 会话回复到会话配置的对端</summary>
     private void CheckAutoReply(SocketDataReceivedEventArgs e)
     {
-        if (!IsServerKind)
-        {
-            return;
-        }
-
         foreach (var script in Scripts)
         {
             if (!script.Enabled || script.ScriptType != DebugScriptType.AutoReply)
