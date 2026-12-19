@@ -6,7 +6,7 @@
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <!-- 以下四项在构建时写入 Info.plist；Bundle ID 须与 Apple Developer 后台登记的 App ID 及描述文件一致 -->
-    <ApplicationId>com.coastred.devicepoller</ApplicationId>
+    <ApplicationId>io.github.coastred.devicepoller</ApplicationId>
     <ApplicationTitle>DevicePoller</ApplicationTitle>
     <!-- App Store 只接受纯数字版本号，预发布后缀仅保留在程序集版本中；同一版本多次上传 TestFlight 时用 -p:ApplicationVersion= 传入更大的构建号 -->
     <ApplicationDisplayVersion>$(NumericVersion)</ApplicationDisplayVersion>

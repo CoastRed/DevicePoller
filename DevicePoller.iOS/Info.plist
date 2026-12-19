@@ -6,7 +6,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>DevicePoller</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.coastred.devicepoller</string>
+	<string>io.github.coastred.devicepoller</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.2.4</string>
 	<key>CFBundleVersion</key>

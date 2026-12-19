@@ -45,7 +45,7 @@ Release 附件命名：
 - Release 作业用正式密钥签名，并传入 `-p:AndroidPackageFormat=aab` 与 `AndroidPackageFormats=aab;apk`：同一次构建同时产出 AAB 与由 bundletool 从 AAB 生成的通用 APK
 - 发布包 ABI 为 `android-arm64` + `android-arm`，覆盖 64 位与 32 位工控平板，由 `-p:AndroidReleaseAbis=true` 让 csproj 选用（CI 与本地打包脚本都会传入）。VS / 本地构建不传该开关，沿用 SDK 默认 ABI（`android-arm64` + `android-x64`），因此 x86_64 模拟器能原生运行；曾直接在 csproj 写死发布 ABI，导致 VS 部署到模拟器的 APK 只含 ARM 库、经指令翻译运行并与快速部署目录不匹配而闪退。注意不能用 `-p:RuntimeIdentifiers` 从命令行覆盖：全局属性会流到被引用的 `net10.0` 工程并报 NETSDK1083
 - CI 产出的调试签名 APK 与发布包 ABI 相同，可直接安装到真机；模拟器安装请用 VS 部署
-- 应用 ID 为 `com.coastred.devicepoller`（`ApplicationId`）。Android 以应用 ID 识别同一应用，对外发布后不能再改
+- 应用 ID 为 `io.github.coastred.devicepoller`（`ApplicationId`）。Android 以应用 ID 识别同一应用，对外发布后不能再改
 
 创建正式密钥库（`keytool` 位于 JDK 的 `bin` 目录；密钥库与密码务必备份，丢失后将无法更新已安装的应用）：
 
@@ -81,7 +81,7 @@ base64 -i devicepoller-release.jks | tr -d '\n'
 
 - 只能在 macOS Runner 上编译。CI 作业以 `-p:EnableCodeSigning=false` 跑完整的设备端发布（Mono AOT + 裁剪），验证可打包
 - Release 作业把 `.p12` 导入临时钥匙串、把描述文件安装到 `~/Library/MobileDevice/Provisioning Profiles/`，再从文件中解析签名身份与描述文件名称后签名产出 IPA；作业结束时删除临时钥匙串
-- Bundle ID 为 `com.coastred.devicepoller`（`ApplicationId`），须先在 Apple Developer 后台登记 App ID 并创建描述文件
+- Bundle ID 为 `io.github.coastred.devicepoller`（`ApplicationId`），须先在 Apple Developer 后台登记 App ID 并创建描述文件
 - 不包含上传 TestFlight / App Store Connect；启动图 `LaunchScreen.xib` 仍为模板空白页，正式发布前可按需美化
 
 准备材料（在 macOS「钥匙串访问」中操作）：

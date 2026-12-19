@@ -6,7 +6,7 @@
     <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <!-- 应用 ID 一旦对外发布就不能再改：Android 以它识别同一应用，改名会被视为另一款应用而无法覆盖安装 -->
-    <ApplicationId>com.coastred.devicepoller</ApplicationId>
+    <ApplicationId>io.github.coastred.devicepoller</ApplicationId>
     <!-- versionName 直接取统一版本号；versionCode 必须是整数且逐版递增，由主.次.修订拼接（0.2.4 → 204），预发布版与正式版同值 -->
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <AppVersionMajor>$([System.Version]::Parse('$(NumericVersion)').Major)</AppVersionMajor>
