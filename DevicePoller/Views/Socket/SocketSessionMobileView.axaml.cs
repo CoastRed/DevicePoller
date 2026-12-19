@@ -84,9 +84,14 @@ public partial class SocketSessionMobileView : UserControl
         }
 
         var hasQuickCommands = viewModel.Scripts.Any(static script => !script.IsAutomated);
+        // 发送中把"发文件"换成"取消发送"，避免重复发起
+        var fileSendItem = viewModel.IsSendingFile
+            ? new MobileMenuItem(LangStrings.Get("Serial_CancelFileSend"), viewModel.CancelSendFileCommand)
+            : new MobileMenuItem(LangStrings.Get("Serial_SendFile"), viewModel.SendFileCommand, IsEnabled: viewModel.IsRunning);
         MobilePage.ShowCardMenu(
             anchor,
             new MobileMenuItem(LangStrings.Get("Mobile_ExportLog"), viewModel.ExportLogCommand),
+            fileSendItem,
             new MobileMenuItem(
                 LangStrings.Get(viewModel.IsFileLogging ? "Serial_FileLoggingStop" : "Serial_FileLoggingStart"),
                 viewModel.ToggleFileLoggingCommand),

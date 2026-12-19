@@ -170,7 +170,7 @@ public sealed class SocketSessionQuickCommandTests
             await pathViewModel.ExportLogCommand.ExecuteAsync(null);
 
             using var buffer = new MemoryStream();
-            var streamViewModel = CreateExportViewModel(new MemoryStreamDialogService(buffer));
+            var streamViewModel = CreateExportViewModel(new MemoryStreamDialogService { SaveStream = buffer });
             await streamViewModel.ExportLogCommand.ExecuteAsync(null);
 
             Assert.Equal(await File.ReadAllTextAsync(path), Encoding.UTF8.GetString(buffer.ToArray()));
@@ -253,11 +253,107 @@ public sealed class SocketSessionQuickCommandTests
         return viewModel;
     }
 
-    /// <summary>流式保存对话框桩：把导出内容写入指定内存流（模拟 Android 选择器返回的流）</summary>
-    private sealed class MemoryStreamDialogService(MemoryStream stream) : IDialogService
+    [Fact]
+    public async Task 发送文件_按原始字节分块发送且不附加校验或结束符()
     {
+        var factory = new StubSocketSessionFactory();
+        var viewModel = new SocketSessionViewModel(factory, new SocketSessionConfig { Name = "S" });
+        viewModel.StartSessionCommand.Execute(null);
+        viewModel.ChecksumMode = SendChecksumMode.Sum8;
+        viewModel.TerminatorMode = SendTerminatorMode.Crlf;
+
+        var data = new byte[2500];
+        new Random(7).NextBytes(data);
+        await viewModel.SendFileStreamAsync(new MemoryStream(data), "a.bin");
+
+        var frames = factory.Session.SentFrames;
+        Assert.Equal(3, frames.Count);
+        Assert.Equal(data, frames.SelectMany(static frame => frame).ToArray());
+        Assert.False(viewModel.IsSendingFile);
+        Assert.Equal(100, viewModel.FileSendProgress);
+        var log = viewModel.LogEntries[^1];
+        Assert.True(log.IsSystem);
+        Assert.Equal(LangStrings.Format("Serial_LogFileSent", "a.bin", 2500), log.Content);
+    }
+
+    [Fact]
+    public async Task 发送文件_经选择器返回的流发送并释放流()
+    {
+        var factory = new StubSocketSessionFactory();
+        var stream = new MemoryStream([1, 2, 3, 4, 5]);
+        var dialog = new MemoryStreamDialogService { OpenReadResult = (stream, "pick.bin") };
+        var viewModel = new SocketSessionViewModel(factory, new SocketSessionConfig { Name = "S" }, dialogService: dialog);
+        viewModel.StartSessionCommand.Execute(null);
+
+        await viewModel.SendFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, dialog.OpenReadCount);
+        Assert.Equal([1, 2, 3, 4, 5], Assert.Single(factory.Session.SentFrames));
+        Assert.False(stream.CanRead);
+        Assert.Equal(LangStrings.Format("Serial_LogFileSent", "pick.bin", 5), viewModel.LogEntries[^1].Content);
+    }
+
+    [Fact]
+    public async Task 发送文件_会话未启动时提示且不打开选择器()
+    {
+        var factory = new StubSocketSessionFactory();
+        var dialog = new MemoryStreamDialogService { OpenReadResult = (new MemoryStream([1]), "x.bin") };
+        var viewModel = new SocketSessionViewModel(factory, new SocketSessionConfig { Name = "S" }, dialogService: dialog);
+
+        await viewModel.SendFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, dialog.OpenReadCount);
+        Assert.Empty(factory.Session.SentFrames);
+    }
+
+    [Fact]
+    public async Task 发送文件_取消后停止发送并记录取消日志()
+    {
+        var factory = new StubSocketSessionFactory();
+        var viewModel = new SocketSessionViewModel(factory, new SocketSessionConfig { Name = "S" });
+        viewModel.StartSessionCommand.Execute(null);
+
+        var sendTask = viewModel.SendFileStreamAsync(new SlowStream(5 * 1024, TimeSpan.FromMilliseconds(60)), "big.bin");
+        await Task.Delay(150);
+        viewModel.CancelSendFileCommand.Execute(null);
+        await sendTask;
+
+        Assert.False(viewModel.IsSendingFile);
+        Assert.InRange(factory.Session.SentFrames.Count, 1, 4);
+        Assert.Equal(LangStrings.Get("Serial_LogFileSendCancelled"), viewModel.LogEntries[^1].Content);
+    }
+
+    /// <summary>每次读取延迟一段时间的只读流，用于验证发送中途取消</summary>
+    private sealed class SlowStream(int length, TimeSpan delay)
+        : MemoryStream(Enumerable.Range(0, length).Select(static i => (byte)i).ToArray())
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(delay, cancellationToken);
+            return await base.ReadAsync(buffer, cancellationToken);
+        }
+    }
+
+    /// <summary>流式保存 / 打开对话框桩：保存写入 SaveStream、打开返回 OpenReadResult（模拟 Android 选择器返回的流）</summary>
+    private sealed class MemoryStreamDialogService : IDialogService
+    {
+        /// <summary>保存选择器返回的流</summary>
+        public MemoryStream? SaveStream { get; set; }
+
+        /// <summary>打开选择器返回的流与显示名</summary>
+        public (Stream Stream, string Name)? OpenReadResult { get; set; }
+
+        /// <summary>打开选择器被调用的次数</summary>
+        public int OpenReadCount { get; private set; }
+
         public Task<Stream?> OpenSaveFileAsync(string name, string defaultExtension, string fileTypeLabel, IReadOnlyList<string> patterns)
-            => Task.FromResult<Stream?>(stream);
+            => Task.FromResult<Stream?>(SaveStream);
+
+        public Task<(Stream Stream, string Name)?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
+        {
+            OpenReadCount++;
+            return Task.FromResult(OpenReadResult);
+        }
 
         public Task<ConnectionDialogResult?> ShowConnectionDialogAsync(ConnectionDialogViewModel viewModel)
             => Task.FromResult<ConnectionDialogResult?>(null);

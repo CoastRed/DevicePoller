@@ -168,7 +168,7 @@ public sealed class MobileDialogService(IDialogHost host) : IDialogService
     }
 
     /// <inheritdoc />
-    public async Task<Stream?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
+    public async Task<(Stream Stream, string Name)?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
     {
         if (host.TopLevel is not { } topLevel)
         {
@@ -182,7 +182,8 @@ public sealed class MobileDialogService(IDialogHost host) : IDialogService
         }
 
         var file = (await topLevel.StorageProvider.OpenFilePickerAsync(options)).FirstOrDefault();
-        return file is null ? null : await file.OpenReadAsync();
+        // Android 上选择器返回的是 content://，只能经它给的流读取；显示名取选择器返回的文件名
+        return file is null ? null : (await file.OpenReadAsync(), file.Name);
     }
 
     #endregion

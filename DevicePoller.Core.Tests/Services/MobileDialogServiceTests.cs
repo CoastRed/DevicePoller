@@ -43,8 +43,10 @@ public sealed class MobileDialogServiceTests
                 await saveStream.WriteAsync("导出内容"u8.ToArray());
             }
 
-            await using var readStream = await service.OpenReadFileAsync("选择文件");
-            Assert.NotNull(readStream);
+            var picked = await service.OpenReadFileAsync("选择文件");
+            Assert.NotNull(picked);
+            Assert.Equal("input.txt", picked.Value.Name);
+            await using var readStream = picked.Value.Stream;
             using var reader = new StreamReader(readStream);
             Assert.Equal("已有内容", await reader.ReadToEndAsync());
             Assert.Equal("导出内容", await File.ReadAllTextAsync(savePath));

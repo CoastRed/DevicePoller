@@ -180,6 +180,13 @@
                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearLog}}" Command="{Binding ClearLogCommand}" />
                             <Button Classes="softAction" Padding="10,4" VerticalAlignment="Center"
                                     Content="{l:Localize {x:Static loc:StringsKeys.Socket_LogExport}}" Command="{Binding ExportLogCommand}" />
+                            <!-- 发送文件：按原始字节分块发送（不附加校验 / 结束符）；发送中切换为取消 -->
+                            <Button Classes="softAction" Padding="10,4" VerticalAlignment="Center"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Serial_SendFile}}" Command="{Binding SendFileCommand}"
+                                    IsVisible="{Binding !IsSendingFile}" IsEnabled="{Binding IsRunning}" />
+                            <Button Classes="softAction" Padding="10,4" VerticalAlignment="Center"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Serial_CancelFileSend}}" Command="{Binding CancelSendFileCommand}"
+                                    IsVisible="{Binding IsSendingFile}" />
                         </WrapPanel>
                     </Grid>
                     <ListBox Grid.Row="1" x:Name="LogList" Classes="connectionList"

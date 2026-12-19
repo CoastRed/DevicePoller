@@ -45,10 +45,10 @@ public interface IDialogService
         return string.IsNullOrWhiteSpace(path) ? null : File.Create(path);
     }
 
-    /// <summary>弹出打开文件对话框并以只读流返回所选文件；取消返回 null。默认实现桥接路径版</summary>
-    async Task<Stream?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
+    /// <summary>弹出打开文件对话框并以只读流返回所选文件及其显示名；取消返回 null。默认实现桥接路径版（流由调用方释放）</summary>
+    async Task<(Stream Stream, string Name)?> OpenReadFileAsync(string title, IReadOnlyList<string>? patterns = null)
     {
         var path = await PickOpenFilePathAsync(title, patterns).ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(path) ? null : File.OpenRead(path);
+        return string.IsNullOrWhiteSpace(path) ? null : (File.OpenRead(path), Path.GetFileName(path));
     }
 }

@@ -144,6 +144,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>定时脚本间隔下限毫秒</summary>
     private const int MinScriptIntervalMs = 100;
 
+    /// <summary>文件分块发送的块大小</summary>
+    private const int FileSendChunkSize = 1024;
+
     /// <summary>收发日志落盘文件（复用应用日志目录）</summary>
     private const string LogFilePath = "logs/SocketDebug.log";
 
@@ -153,6 +156,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     private readonly IDialogService? _dialogService;
     private readonly object _fileLock = new();
     private DevicePoller.ViewModels.Serial.SerialFileLogger? _liveLogger;
+    private CancellationTokenSource? _fileSendCts;
     private ISocketSession? _session;
     private readonly List<TimedScriptRun> _timedRuns = [];
 
@@ -356,6 +360,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     [ObservableProperty]
     public partial string FileLogPath { get; set; } = string.Empty;
 
+    /// <summary>是否正在分块发送文件</summary>
+    [ObservableProperty]
+    public partial bool IsSendingFile { get; set; }
+
+    /// <summary>文件发送进度（0~100）</summary>
+    [ObservableProperty]
+    public partial double FileSendProgress { get; set; }
+
     /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 
@@ -441,6 +453,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         SelectedClient = null;
         FilterClient = null;
         StopAllScripts();
+        // 文件分块发送依赖活动会话，停止前先取消，避免继续向已释放的会话写入
+        CancelSendFile();
         try
         {
             await session.StopAsync();
@@ -469,6 +483,106 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     {
         LogEntries.Clear();
     }
+
+    /// <summary>选择本地文件按原始字节流分块发送（不附加校验 / 结束符；经选择器返回的流读取，兼容 Android 的 content://）</summary>
+    [RelayCommand]
+    private async Task SendFileAsync()
+    {
+        if (_session is null)
+        {
+            _toastService.ShowError(LangStrings.Get("Socket_LogNotStarted"));
+            return;
+        }
+
+        if (IsSendingFile || _dialogService is null)
+        {
+            return;
+        }
+
+        var picked = await _dialogService.OpenReadFileAsync(LangStrings.Get("Serial_PickSendFile"));
+        if (picked is not { } file)
+        {
+            return;
+        }
+
+        await SendFileStreamAsync(file.Stream, file.Name);
+    }
+
+    /// <summary>按已打开的只读流分块发送（便于单元测试直接调用）；流在本方法内释放</summary>
+    public async Task SendFileStreamAsync(Stream stream, string displayName)
+    {
+        var session = _session;
+        if (session is null)
+        {
+            await stream.DisposeAsync();
+            return;
+        }
+
+        CancelSendFile();
+        var cts = new CancellationTokenSource();
+        _fileSendCts = cts;
+        IsSendingFile = true;
+        FileSendProgress = 0;
+        var sentBytes = 0L;
+        try
+        {
+            await using (stream.ConfigureAwait(true))
+            {
+                var totalBytes = stream.CanSeek ? stream.Length : -1;
+                var buffer = new byte[FileSendChunkSize];
+                while (true)
+                {
+                    var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cts.Token).ConfigureAwait(true);
+                    if (read <= 0)
+                    {
+                        break;
+                    }
+
+                    // 每块独立分配，避免传输层异步持有缓冲区时被下一块覆盖
+                    await session.SendAsync(buffer.AsSpan(0, read).ToArray(), GetCurrentTargetId(), cts.Token).ConfigureAwait(true);
+                    sentBytes += read;
+                    FileSendProgress = totalBytes > 0 ? Math.Min(100, sentBytes * 100.0 / totalBytes) : 100;
+                }
+            }
+
+            FileSendProgress = 100;
+            AddSystemLog(LangStrings.Format("Serial_LogFileSent", displayName, sentBytes));
+        }
+        catch (OperationCanceledException)
+        {
+            AddSystemLog(LangStrings.Get("Serial_LogFileSendCancelled"));
+        }
+        catch (Exception ex)
+        {
+            AddSystemLog(LangStrings.Format("Serial_LogSendFailed", ex.Message));
+            _toastService.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsSendingFile = false;
+            if (ReferenceEquals(_fileSendCts, cts))
+            {
+                _fileSendCts = null;
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>取消正在进行的文件发送</summary>
+    [RelayCommand]
+    private void CancelSendFile()
+    {
+        try
+        {
+            _fileSendCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 发送已结束并释放取消源
+        }
+    }
+
     /// <summary>开关实时日志落盘（.bin 按原始 RX 流写入，其他后缀按格式化文本写入）</summary>
     [RelayCommand]
     private async Task ToggleFileLoggingAsync()
@@ -1289,6 +1403,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         /// <inheritdoc />
     protected override void DisposeCore()
     {
+        CancelSendFile();
         var logger = _liveLogger;
         _liveLogger = null;
         if (logger is not null)
