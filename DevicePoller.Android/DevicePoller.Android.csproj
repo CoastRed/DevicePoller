@@ -14,8 +14,9 @@
     <AppVersionBuild>$([System.Version]::Parse('$(NumericVersion)').Build)</AppVersionBuild>
     <AppVersionMinorBuild>$([MSBuild]::Add($([MSBuild]::Multiply($(AppVersionMinor), 100)), $(AppVersionBuild)))</AppVersionMinorBuild>
     <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Multiply($(AppVersionMajor), 10000)), $(AppVersionMinorBuild)))</ApplicationVersion>
-    <!-- 发布包 ABI 覆盖 arm64 与 32 位工控平板（SDK 默认为 arm64 + x64，x64 只服务模拟器）；VS 按设备部署时会显式传入单个 RuntimeIdentifier，不受影响 -->
-    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">android-arm64;android-arm</RuntimeIdentifiers>
+    <!-- 本地与 VS 构建沿用 SDK 默认 ABI（arm64 + x64，x64 服务模拟器）；发布包只要 arm64 + armv7，由 CI 与 scripts/publish-android.ps1 传入 -p:AndroidReleaseAbis=true 切换。
+         不能在这里直接写死 RuntimeIdentifiers：VS 部署不传 RID，只含 ARM 的 APK 装到 x86_64 模拟器上会走指令翻译，与快速部署目录不匹配而闪退 -->
+    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == '' And '$(AndroidReleaseAbis)' == 'true'">android-arm64;android-arm</RuntimeIdentifiers>
     <!-- 本地构建只产出 APK；CI 传入 -p:AndroidPackageFormat=aab 时同时产出 AAB（应用商店上传格式）与由其生成的通用 APK -->
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>

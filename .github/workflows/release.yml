@@ -262,7 +262,8 @@ jobs:
           chmod 600 "$RUNNER_TEMP/devicepoller-release.jks"
 
       # .NET Android 工具链在 JDK 17 上验证最充分，不使用 Runner 默认的过新 JDK
-      # ABI（arm64 + armv7）由 csproj 的 RuntimeIdentifiers 决定；不能用 -p:RuntimeIdentifiers 传入，否则会流到被引用的 net10.0 工程报 NETSDK1083
+      # 发布包 ABI（arm64 + armv7）通过 AndroidReleaseAbis 开关从 csproj 取得；VS / 本地构建不传该开关，沿用 SDK 默认 ABI 以支持 x86_64 模拟器。
+      # 不能用 -p:RuntimeIdentifiers 直接传入：全局属性会流到被引用的 net10.0 工程报 NETSDK1083
       - name: Publish Signed AAB & APK
         shell: bash
         env:
@@ -279,6 +280,7 @@ jobs:
             -c Release \
             -p:AndroidPackageFormat=aab \
             "-p:AndroidPackageFormats=aab%3Bapk" \
+            -p:AndroidReleaseAbis=true \
             -p:Version="${{ needs.verify.outputs.version }}" \
             -p:AssemblyVersion="${{ needs.verify.outputs.numeric_version }}.0" \
             -p:FileVersion="${{ needs.verify.outputs.numeric_version }}.0" \

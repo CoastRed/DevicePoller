@@ -89,7 +89,8 @@ jobs:
           workloads: android
 
       # 与桌面端门禁使用同一套 AOT / 裁剪警告列表；publish 会完整走一遍打包流程，提前暴露打包配置问题
-      # ABI 与发布包一致（csproj 的 RuntimeIdentifiers：arm64 + armv7），真机可直接安装；模拟器请用 VS 部署。.NET Android 工具链在 JDK 17 上验证最充分，不使用 Runner 默认的过新 JDK
+      # -p:AndroidReleaseAbis=true 让产物与发布包 ABI 一致（arm64 + armv7），真机可直接安装；模拟器请用 VS 部署（SDK 默认 ABI 含 x64）。
+      # .NET Android 工具链在 JDK 17 上验证最充分，不使用 Runner 默认的过新 JDK
       - name: Publish APK (Release, debug-signed)
         shell: bash
         env:
@@ -97,6 +98,7 @@ jobs:
         run: >
           dotnet publish DevicePoller.Android/DevicePoller.Android.csproj
           -c Release
+          -p:AndroidReleaseAbis=true
           -o publish/android
           "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}"
 

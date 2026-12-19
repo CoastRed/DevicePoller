@@ -43,7 +43,7 @@ Release 附件命名：
 - 工程文件 `DevicePoller.Android/DevicePoller.Android.csproj` 固定 `AndroidPackageFormat=apk`，本地构建只产出 APK
 - CI 作业每次运行都执行 `dotnet publish -c Release`，未配置密钥时 .NET SDK 自动生成调试密钥签名，产物作为 `android-apk` 附件供安装验证，**不能对外分发**（调试签名与正式签名不同，后续无法覆盖安装）
 - Release 作业用正式密钥签名，并传入 `-p:AndroidPackageFormat=aab` 与 `AndroidPackageFormats=aab;apk`：同一次构建同时产出 AAB 与由 bundletool 从 AAB 生成的通用 APK
-- 发布包 ABI 由 csproj 的 `RuntimeIdentifiers` 决定：`android-arm64` + `android-arm`，覆盖 64 位与 32 位工控平板；SDK 默认的 `android-x64` 只服务模拟器，不进入发布包。VS 按设备部署时会显式传入单个 `RuntimeIdentifier`，不受该默认值影响。注意不能用 `-p:RuntimeIdentifiers` 从命令行覆盖：全局属性会流到被引用的 `net10.0` 工程并报 NETSDK1083
+- 发布包 ABI 为 `android-arm64` + `android-arm`，覆盖 64 位与 32 位工控平板，由 `-p:AndroidReleaseAbis=true` 让 csproj 选用（CI 与本地打包脚本都会传入）。VS / 本地构建不传该开关，沿用 SDK 默认 ABI（`android-arm64` + `android-x64`），因此 x86_64 模拟器能原生运行；曾直接在 csproj 写死发布 ABI，导致 VS 部署到模拟器的 APK 只含 ARM 库、经指令翻译运行并与快速部署目录不匹配而闪退。注意不能用 `-p:RuntimeIdentifiers` 从命令行覆盖：全局属性会流到被引用的 `net10.0` 工程并报 NETSDK1083
 - CI 产出的调试签名 APK 与发布包 ABI 相同，可直接安装到真机；模拟器安装请用 VS 部署
 - 应用 ID 为 `com.coastred.devicepoller`（`ApplicationId`）。Android 以应用 ID 识别同一应用，对外发布后不能再改
 

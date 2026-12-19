@@ -15,8 +15,8 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
-# ABI 由 DevicePoller.Android.csproj 的 RuntimeIdentifiers 决定（arm64 + armv7）
-$extraArgs = @()
+# 发布包 ABI 为 arm64 + armv7（真机）；开关让 csproj 选用发布 ABI，VS / 模拟器构建不带该开关以沿用含 x64 的 SDK 默认值
+$extraArgs = @("-p:AndroidReleaseAbis=true")
 if ($Aab) {
     # MSBuild 命令行会把 ; 当作多个属性的分隔符，列表里的分号需转义为 %3B
     $extraArgs += "-p:AndroidPackageFormat=aab", "-p:AndroidPackageFormats=aab%3Bapk"
