@@ -1,4 +1,4 @@
-name: CI (Desktop)
+name: CI
 
 on:
   push:
@@ -14,6 +14,10 @@ on:
       - '**/*.md'
       - '.gitignore'
   workflow_dispatch:
+
+# 桌面端与移动端共用同一套 AOT / 裁剪警告门禁（与 release.yml 一致）
+env:
+  AOT_WARNINGS_AS_ERRORS: "IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2104;IL2122;IL3050;IL3051;IL3052;IL3053"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -32,7 +36,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -58,7 +62,7 @@ jobs:
           -c Release --no-incremental
           -p:EnableAotAnalyzer=true
           -p:EnableTrimAnalyzer=true
-          "-warnaserror:IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2104;IL2122;IL3050;IL3051;IL3052;IL3053"
+          "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}"
 
       - name: Upload Test Results on Failure
         if: failure()
@@ -67,3 +71,95 @@ jobs:
           name: test-results-${{ matrix.os }}
           path: TestResults/*.trx
           retention-days: 7
+
+  # Android：Release 打包门禁。未配置签名密钥时 .NET SDK 自动用调试密钥签名，产物只能用于安装验证，不能对外分发
+  android:
+    name: Package (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: android
+
+      # 与桌面端门禁使用同一套 AOT / 裁剪警告列表；publish 会完整走一遍打包流程，提前暴露打包配置问题
+      # ABI 与发布包一致（csproj 的 RuntimeIdentifiers：arm64 + armv7），真机可直接安装；模拟器请用 VS 部署。.NET Android 工具链在 JDK 17 上验证最充分，不使用 Runner 默认的过新 JDK
+      - name: Publish APK (Release, debug-signed)
+        shell: bash
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: >
+          dotnet publish DevicePoller.Android/DevicePoller.Android.csproj
+          -c Release
+          -o publish/android
+          "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}"
+
+      # 新版 Android SDK 可能不再把 bundletool 生成的 APK 复制到发布目录，因此同时收集工程输出目录
+      - name: Upload APK for QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: |
+            publish/android/*.apk
+            DevicePoller.Android/bin/Release/**/*-Signed.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  # iOS：只能在 macOS 上编译。关闭代码签名以验证完整的设备端发布流程（Mono AOT + 裁剪），签名与 IPA 由发布流水线完成
+  ios:
+    name: Package (iOS, unsigned)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: ios
+
+      - name: Publish (Release, unsigned)
+        shell: bash
+        run: >
+          dotnet publish DevicePoller.iOS/DevicePoller.iOS.csproj
+          -c Release
+          -r ios-arm64
+          -p:EnableCodeSigning=false
+          -o publish/ios
+          "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}"
+
+  # 浏览器端：Avalonia 需要用 wasm-tools 原生重链接 SkiaSharp / HarfBuzz，因此必须安装该工作负载
+  browser:
+    name: Package (Browser)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: wasm-tools
+
+      - name: Publish (Release)
+        run: dotnet publish DevicePoller.Browser/DevicePoller.Browser.csproj -c Release -o publish/browser
+
+      - name: Upload WebAssembly Site for QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-wasm
+          path: publish/browser
+          retention-days: 7
+          if-no-files-found: error

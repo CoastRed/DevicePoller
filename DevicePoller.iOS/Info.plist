@@ -2,14 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- 构建时由 DevicePoller.iOS.csproj 的 ApplicationId / ApplicationTitle / ApplicationDisplayVersion / ApplicationVersion 覆盖 -->
 	<key>CFBundleDisplayName</key>
-	<string>AvaloniaTest</string>
+	<string>DevicePoller</string>
 	<key>CFBundleIdentifier</key>
-	<string>companyName.AvaloniaTest</string>
+	<string>com.coastred.devicepoller</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>0.2.4</string>
 	<key>CFBundleVersion</key>
-	<string>1.0</string>
+	<string>0.2.4</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>

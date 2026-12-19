@@ -5,9 +5,18 @@
     <TargetFramework>net10.0-android</TargetFramework>
     <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
-    <ApplicationId>com.CompanyName.DevicePoller</ApplicationId>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.0.1</ApplicationDisplayVersion>
+    <!-- 应用 ID 一旦对外发布就不能再改：Android 以它识别同一应用，改名会被视为另一款应用而无法覆盖安装 -->
+    <ApplicationId>com.coastred.devicepoller</ApplicationId>
+    <!-- versionName 直接取统一版本号；versionCode 必须是整数且逐版递增，由主.次.修订拼接（0.2.4 → 204），预发布版与正式版同值 -->
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <AppVersionMajor>$([System.Version]::Parse('$(NumericVersion)').Major)</AppVersionMajor>
+    <AppVersionMinor>$([System.Version]::Parse('$(NumericVersion)').Minor)</AppVersionMinor>
+    <AppVersionBuild>$([System.Version]::Parse('$(NumericVersion)').Build)</AppVersionBuild>
+    <AppVersionMinorBuild>$([MSBuild]::Add($([MSBuild]::Multiply($(AppVersionMinor), 100)), $(AppVersionBuild)))</AppVersionMinorBuild>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Multiply($(AppVersionMajor), 10000)), $(AppVersionMinorBuild)))</ApplicationVersion>
+    <!-- 发布包 ABI 覆盖 arm64 与 32 位工控平板（SDK 默认为 arm64 + x64，x64 只服务模拟器）；VS 按设备部署时会显式传入单个 RuntimeIdentifier，不受影响 -->
+    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">android-arm64;android-arm</RuntimeIdentifiers>
+    <!-- 本地构建只产出 APK；CI 传入 -p:AndroidPackageFormat=aab 时同时产出 AAB（应用商店上传格式）与由其生成的通用 APK -->
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
   </PropertyGroup>

@@ -6,7 +6,7 @@ using Avalonia.Android;
 namespace DevicePoller.Android;
 
 [Activity(
-    Label = "DevicePoller.Android",
+    Label = "DevicePoller",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

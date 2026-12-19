@@ -2,6 +2,8 @@
 	<PropertyGroup>
 		<!-- 应用统一程序集版本（本地发布前在这里改；CI 会用工作流传入的版本覆盖）。AssemblyVersion / FileVersion / InformationalVersion 由 SDK 从 Version 推导，不要写死 -->
 		<Version>0.2.4</Version>
+		<!-- 不带预发布后缀的数字版本：iOS 的 CFBundleShortVersionString / CFBundleVersion 与 Android versionCode 都基于它生成 -->
+		<NumericVersion>$([System.String]::Copy('$(Version)').Split('-')[0])</NumericVersion>
 	</PropertyGroup>
 
 	<!-- 日常生成即启用 Native AOT / 裁剪分析器（与 CI 门禁一致），不改变生成产物 -->

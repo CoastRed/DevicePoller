@@ -14,8 +14,10 @@
 
 ### 发布流程（维护者）
 
-- 推送 `v*.*.*` 标签或在 Actions 页手动运行 **Release (Desktop)** 工作流；手动触发需填版本号（如 `0.2.0` 或 `0.2.0-beta.1`），可选填更新说明（支持多行，不会附带提交记录），并选择是否公开发布（不发布时上传为草稿，用户不可见、客户端也检测不到）
+- 推送 `v*.*.*` 标签或在 Actions 页手动运行 **Release** 工作流；手动触发需填版本号（如 `0.2.0` 或 `0.2.0-beta.1`），可选填更新说明（支持多行，不会附带提交记录），并选择是否公开发布（不发布时上传为草稿，用户不可见、客户端也检测不到）
 - 四个 RID 分别在对应架构的原生 Runner 上完成 Native AOT 发布后，用 `vpk pack` 打包并生成增量包，最后合并上传到发布仓库的同一个 GitHub Release
+- 移动端与浏览器端随同一个 Release 一起打包：Android 产出正式签名的通用 APK 与 AAB，iOS 产出签名 IPA，浏览器端产出 WebAssembly 站点 zip，均作为附件追加到同一个 Release；移动端签名为可选配置，未配置对应 Secret（`ANDROID_KEYSTORE_*`、`IOS_P12_*` / `IOS_PROVISION_BASE64`）时跳过该平台并在运行摘要中提示，桌面端发布不受影响
+- CI 工作流每次推送都会打包 Android 调试签名 APK（供安装验证）、iOS 未签名发布与浏览器站点，把移动端打包问题拦截在合入前；版本号规则、签名密钥生成与本地打包脚本见 [docs/发布与CICD.md](docs/发布与CICD.md)
 - 依赖仓库 Secret `RELEASES_REPO_TOKEN`：对发布仓库具有 `Contents: Read and write` 权限的 fine-grained PAT（`GITHUB_TOKEN` 不能写入另一个仓库）
 - CI 中的 `vpk` 工具版本必须与 `Directory.Packages.props` 中的 `Velopack` 包版本一致（当前 1.2.161），升级时两处同步修改
 - 本地验证打包（推荐 VS 界面）：先执行一次 `dotnet tool install -g vpk --version 1.2.161`，之后在 Visual Studio 中右键 `DevicePoller.Desktop` → 发布 → 选择配置文件 **LocalVpkSetup**（版本号在仓库根目录 `Directory.Build.props` 的 `<Version>` 里改），发布完成会自动调用 vpk 打包到 `publish\vpk\<版本>\`（目录内全部文件即一次 Release 的上传内容，可重复发布同一版本）；等价命令行为 `dotnet publish DevicePoller.Desktop/DevicePoller.Desktop.csproj -p:PublishProfile=LocalVpkSetup`
@@ -46,4 +48,5 @@
 dotnet build ./DevicePoller.Desktop/DevicePoller.Desktop.csproj
 dotnet test ./DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj
 dotnet build ./DevicePoller.Browser/DevicePoller.Browser.csproj
+dotnet build ./DevicePoller.Android/DevicePoller.Android.csproj -c Release
 ```

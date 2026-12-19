@@ -1,4 +1,4 @@
-name: Release (Desktop)
+name: Release
 
 on:
   push:
@@ -28,6 +28,8 @@ permissions:
 env:
   VELOPACK_VERSION: "1.2.161"
   RELEASES_REPO: CoastRed/DevicePoller-Releases
+  # 移动端与桌面端共用同一套 AOT / 裁剪警告门禁（与 build.yml 一致）
+  AOT_WARNINGS_AS_ERRORS: "IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2104;IL2122;IL3050;IL3051;IL3052;IL3053"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -45,6 +47,8 @@ jobs:
       should_release: ${{ steps.meta.outputs.should_release }}
       is_draft: ${{ steps.meta.outputs.is_draft }}
       release_notes: ${{ steps.meta.outputs.release_notes }}
+      has_android_signing: ${{ steps.signing.outputs.android }}
+      has_ios_signing: ${{ steps.signing.outputs.ios }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -100,8 +104,34 @@ jobs:
             echo "VELOPACK_EOF"
           } >> "$GITHUB_OUTPUT"
 
+      # 移动端签名为可选配置：缺少密钥 / 证书时跳过对应平台的打包，不影响桌面端发布
+      - name: Detect Mobile Signing Secrets
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_BASE64: ${{ secrets.IOS_PROVISION_BASE64 }}
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_ALIAS" && -n "$ANDROID_KEYSTORE_PASSWORD" ]]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Android 打包已跳过::未配置 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_ALIAS / ANDROID_KEYSTORE_PASSWORD，配置方法见 docs/发布与CICD.md"
+          fi
+
+          if [[ -n "$IOS_P12_BASE64" && -n "$IOS_P12_PASSWORD" && -n "$IOS_PROVISION_BASE64" ]]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=iOS 打包已跳过::未配置 IOS_P12_BASE64 / IOS_P12_PASSWORD / IOS_PROVISION_BASE64，配置方法见 docs/发布与CICD.md"
+          fi
+
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -140,7 +170,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -201,35 +231,292 @@ jobs:
           path: vpk/**
           retention-days: 14
 
-  # 四个 RID 的 Velopack 产物合并后一次性上传到公开发布仓库；同一版本重复发布时覆盖同名附件
+  # Android：用正式密钥签名，同一次构建同时产出 AAB（应用商店上传格式）与由其生成的通用 APK（可直接侧载）
+  package-android:
+    name: Package (Android)
+    needs: verify
+    if: needs.verify.outputs.has_android_signing == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # 密码经环境变量作为 MSBuild 属性传入，不出现在命令行与进程列表中
+      AndroidSigningStorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      AndroidSigningKeyPass: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: android
+
+      - name: Decode Signing Keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/devicepoller-release.jks"
+          chmod 600 "$RUNNER_TEMP/devicepoller-release.jks"
+
+      # .NET Android 工具链在 JDK 17 上验证最充分，不使用 Runner 默认的过新 JDK
+      # ABI（arm64 + armv7）由 csproj 的 RuntimeIdentifiers 决定；不能用 -p:RuntimeIdentifiers 传入，否则会流到被引用的 net10.0 工程报 NETSDK1083
+      - name: Publish Signed AAB & APK
+        shell: bash
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # 密钥密码未单独配置时与密钥库密码相同（keytool 默认行为）
+          if [[ -z "$ANDROID_KEY_PASSWORD" ]]; then
+            export AndroidSigningKeyPass="$ANDROID_KEYSTORE_PASSWORD"
+          fi
+          dotnet publish DevicePoller.Android/DevicePoller.Android.csproj \
+            -c Release \
+            -p:AndroidPackageFormat=aab \
+            "-p:AndroidPackageFormats=aab%3Bapk" \
+            -p:Version="${{ needs.verify.outputs.version }}" \
+            -p:AssemblyVersion="${{ needs.verify.outputs.numeric_version }}.0" \
+            -p:FileVersion="${{ needs.verify.outputs.numeric_version }}.0" \
+            -p:InformationalVersion="${{ needs.verify.outputs.version }}" \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/devicepoller-release.jks" \
+            -p:AndroidSigningKeyAlias="$ANDROID_KEYSTORE_ALIAS" \
+            "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}" \
+            -o publish/android
+
+      - name: Collect Release Assets
+        shell: bash
+        run: |
+          # 发布目录同时含未签名的 .aab，只取 -Signed 产物；新版 SDK 不再把 bundletool 生成的通用 APK 复制到发布目录，此时回退到工程输出目录
+          APK=$(find publish/android -name '*-Signed.apk' -print -quit 2>/dev/null)
+          AAB=$(find publish/android -name '*-Signed.aab' -print -quit 2>/dev/null)
+          [[ -n "$APK" ]] || APK=$(find DevicePoller.Android/bin/Release -name '*-Signed.apk' -print -quit)
+          [[ -n "$AAB" ]] || AAB=$(find DevicePoller.Android/bin/Release -name '*-Signed.aab' -print -quit)
+          if [[ -z "$APK" || -z "$AAB" ]]; then
+            echo "::error::未找到已签名的 APK / AAB 产物"
+            find publish/android DevicePoller.Android/bin/Release -maxdepth 3 \( -name '*.apk' -o -name '*.aab' \) 2>/dev/null
+            exit 1
+          fi
+          mkdir -p out
+          cp "$APK" "out/DevicePoller-${{ needs.verify.outputs.version }}-android.apk"
+          cp "$AAB" "out/DevicePoller-${{ needs.verify.outputs.version }}-android.aab"
+          ls -la out
+
+      - name: Upload Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: extra-android
+          path: out/*
+          retention-days: 14
+          if-no-files-found: error
+
+  # iOS：导入证书与描述文件后签名产出 IPA；未配置签名时作业被跳过
+  package-ios:
+    name: Package (iOS)
+    needs: verify
+    if: needs.verify.outputs.has_ios_signing == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: ios
+
+      # 证书导入临时钥匙串，描述文件按名称安装到 Xcode 查找目录；签名身份与描述文件名称从上传的文件中解析，无需额外配置
+      - name: Import Signing Identity & Provisioning Profile
+        id: signing
+        shell: bash
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_BASE64: ${{ secrets.IOS_PROVISION_BASE64 }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/devicepoller-build.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          P12="$RUNNER_TEMP/devicepoller-signing.p12"
+          PROFILE="$RUNNER_TEMP/devicepoller.mobileprovision"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          echo "$IOS_P12_BASE64" | base64 -d > "$P12"
+          security import "$P12" -k "$KEYCHAIN" -P "$IOS_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -nE 's/^ *[0-9]+\) [0-9A-F]{40} "(.*)"$/\1/p' | head -n 1)
+          if [[ -z "$IDENTITY" ]]; then
+            echo "::error::未能从 IOS_P12_BASE64 解析出签名身份，请确认导出的是证书私钥（.p12）且 IOS_P12_PASSWORD 正确"
+            exit 1
+          fi
+
+          echo "$IOS_PROVISION_BASE64" | base64 -d > "$PROFILE"
+          security cms -D -i "$PROFILE" > "$RUNNER_TEMP/devicepoller-profile.plist"
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/devicepoller-profile.plist" 2>/dev/null || true)
+          if [[ -z "$PROFILE_NAME" ]]; then
+            echo "::error::未能从 IOS_PROVISION_BASE64 解析出描述文件名称，请确认上传的是 .mobileprovision 文件"
+            exit 1
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_NAME.mobileprovision"
+
+          {
+            echo "identity=$IDENTITY"
+            echo "profile=$PROFILE_NAME"
+            echo "keychain=$KEYCHAIN"
+          } >> "$GITHUB_OUTPUT"
+          echo "签名身份: $IDENTITY"
+          echo "描述文件: $PROFILE_NAME"
+
+      - name: Publish Signed IPA
+        shell: bash
+        env:
+          IDENTITY: ${{ steps.signing.outputs.identity }}
+          PROFILE: ${{ steps.signing.outputs.profile }}
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+        run: |
+          dotnet publish DevicePoller.iOS/DevicePoller.iOS.csproj \
+            -c Release \
+            -r ios-arm64 \
+            -p:Version="${{ needs.verify.outputs.version }}" \
+            -p:AssemblyVersion="${{ needs.verify.outputs.numeric_version }}.0" \
+            -p:FileVersion="${{ needs.verify.outputs.numeric_version }}.0" \
+            -p:InformationalVersion="${{ needs.verify.outputs.version }}" \
+            -p:CodesignKey="$IDENTITY" \
+            -p:CodesignProvision="$PROFILE" \
+            -p:CodesignKeychain="$KEYCHAIN" \
+            "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}" \
+            -o publish/ios
+
+      - name: Collect Release Assets
+        shell: bash
+        run: |
+          IPA=$(find publish/ios DevicePoller.iOS/bin/Release -name '*.ipa' -print -quit 2>/dev/null)
+          if [[ -z "$IPA" ]]; then
+            echo "::error::未找到 IPA 产物"
+            find publish/ios DevicePoller.iOS/bin/Release -maxdepth 3 -type d | head -n 50
+            exit 1
+          fi
+          mkdir -p out
+          cp "$IPA" "out/DevicePoller-${{ needs.verify.outputs.version }}-ios.ipa"
+          ls -la out
+
+      - name: Cleanup Keychain
+        if: always()
+        shell: bash
+        run: security delete-keychain "$RUNNER_TEMP/devicepoller-build.keychain-db" || true
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: extra-ios
+          path: out/*.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+  # 浏览器端：静态站点压缩包，部署到任意静态服务器即可访问
+  package-browser:
+    name: Package (Browser)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+          workloads: wasm-tools
+
+      - name: Publish WebAssembly
+        shell: bash
+        run: >
+          dotnet publish DevicePoller.Browser/DevicePoller.Browser.csproj
+          -c Release
+          -p:Version=${{ needs.verify.outputs.version }}
+          -p:AssemblyVersion=${{ needs.verify.outputs.numeric_version }}.0
+          -p:FileVersion=${{ needs.verify.outputs.numeric_version }}.0
+          -p:InformationalVersion=${{ needs.verify.outputs.version }}
+          -o publish/browser
+
+      - name: Zip Release Asset
+        shell: bash
+        run: |
+          mkdir -p out
+          (cd publish/browser && zip -qr "$GITHUB_WORKSPACE/out/DevicePoller-${{ needs.verify.outputs.version }}-browser.zip" .)
+          ls -la out
+
+      - name: Upload Browser Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: extra-browser
+          path: out/*.zip
+          retention-days: 14
+          if-no-files-found: error
+
+  # 桌面端 Velopack 产物与移动端 / 浏览器附件合并后一次性上传到公开发布仓库；同一版本重复发布时覆盖同名附件
   release:
     name: Publish to Releases Repo
-    needs: [ verify, package ]
+    needs: [ verify, package, package-android, package-ios, package-browser ]
     runs-on: ubuntu-latest
     steps:
       - name: Download Velopack Artifacts
         uses: actions/download-artifact@v4
         with:
           pattern: velopack-*
-          path: release-assets
+          path: release-assets/velopack
+          merge-multiple: true
+
+      # 未配置移动端签名时对应作业被跳过，不会产生附件；download-artifact 对无匹配的 pattern 不会报错
+      - name: Download Mobile & Browser Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: extra-*
+          path: release-assets/extra
           merge-multiple: true
 
       - name: Upload to Releases Repo
         shell: bash
         env:
           RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.verify.outputs.is_prerelease }}
+          SHOULD_RELEASE: ${{ needs.verify.outputs.should_release }}
         run: |
           dotnet tool install -g vpk --version "${{ env.VELOPACK_VERSION }}"
-          cd release-assets
-          TAG="${{ needs.verify.outputs.tag }}"
           FLAGS=(--repoUrl "https://github.com/${{ env.RELEASES_REPO }}" --token "$RELEASES_REPO_TOKEN"
                  --tag "$TAG" --releaseName "DevicePoller $TAG" --targetCommitish main --merge)
-          if [[ "${{ needs.verify.outputs.is_prerelease }}" == "true" ]]; then
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
             FLAGS+=(--pre)
           fi
           # 手动触发且未勾选公开发布时保持草稿：用户不可见，客户端也检测不到
-          if [[ "${{ needs.verify.outputs.should_release }}" == "true" ]]; then
+          if [[ "$SHOULD_RELEASE" == "true" ]]; then
             FLAGS+=(--publish)
           fi
           # upload 的 -o 指向待上传的产物目录
-          vpk upload github -o . "${FLAGS[@]}"
+          (cd release-assets/velopack && vpk upload github -o . "${FLAGS[@]}")
+
+          # Android / iOS / 浏览器包不属于 Velopack 清单，作为附件追加到同一个 Release（草稿或正式均可）；--clobber 允许重复发布时覆盖
+          shopt -s nullglob
+          EXTRA=(release-assets/extra/*)
+          if (( ${#EXTRA[@]} )); then
+            gh release upload "$TAG" "${EXTRA[@]}" --repo "${{ env.RELEASES_REPO }}" --clobber
+          else
+            echo "没有移动端 / 浏览器产物，跳过附件上传"
+          fi
