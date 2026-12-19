@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       create_release:
-        description: '是否公开发布到发布仓库（仅手动触发有效；关闭时上传为草稿，用户不可见）'
+        description: '是否公开发布到本仓库 Release（仅手动触发有效；关闭时上传为草稿，用户不可见）'
         required: false
         default: false
         type: boolean
@@ -24,10 +24,9 @@ on:
 permissions:
   contents: write
 
-# 自动更新：Velopack 客户端库与 vpk 工具版本必须一致（见 Directory.Packages.props）；发布产物上传到独立的公开仓库
+# 自动更新：Velopack 客户端库与 vpk 工具版本必须一致（见 Directory.Packages.props）；发布产物上传到本仓库（github.repository）的 Release，使用工作流内置的 GITHUB_TOKEN
 env:
   VELOPACK_VERSION: "1.2.161"
-  RELEASES_REPO: CoastRed/DevicePoller-Releases
   # 移动端与桌面端共用同一套 AOT / 裁剪警告门禁（与 build.yml 一致）
   AOT_WARNINGS_AS_ERRORS: "IL2026;IL2055;IL2072;IL2075;IL2087;IL2091;IL2104;IL2122;IL3050;IL3051;IL3052;IL3053"
 
@@ -212,11 +211,11 @@ jobs:
       - name: Pack with Velopack
         shell: bash
         env:
-          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           dotnet tool install -g vpk --version "${{ env.VELOPACK_VERSION }}"
           mkdir -p vpk && cd vpk
-          vpk download github --repoUrl "https://github.com/${{ env.RELEASES_REPO }}" --token "$RELEASES_REPO_TOKEN" \
+          vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "$GITHUB_TOKEN" \
             -c "${{ matrix.rid }}" -o . || true
           vpk pack -u DevicePoller -v "${{ needs.verify.outputs.version }}" \
             -p "../publish/${{ matrix.rid }}" -e "${{ matrix.main_exe }}" \
@@ -471,9 +470,9 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # 桌面端 Velopack 产物与移动端 / 浏览器附件合并后一次性上传到公开发布仓库；同一版本重复发布时覆盖同名附件
+  # 桌面端 Velopack 产物与移动端 / 浏览器附件合并后一次性上传到本仓库的同一个 Release；同一版本重复发布时覆盖同名附件
   release:
-    name: Publish to Releases Repo
+    name: Publish Release
     needs: [ verify, package, package-android, package-ios, package-browser ]
     runs-on: ubuntu-latest
     steps:
@@ -492,17 +491,17 @@ jobs:
           path: release-assets/extra
           merge-multiple: true
 
-      - name: Upload to Releases Repo
+      - name: Upload Release Assets
         shell: bash
         env:
-          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.tag }}
           IS_PRERELEASE: ${{ needs.verify.outputs.is_prerelease }}
           SHOULD_RELEASE: ${{ needs.verify.outputs.should_release }}
         run: |
           dotnet tool install -g vpk --version "${{ env.VELOPACK_VERSION }}"
-          FLAGS=(--repoUrl "https://github.com/${{ env.RELEASES_REPO }}" --token "$RELEASES_REPO_TOKEN"
+          FLAGS=(--repoUrl "https://github.com/${{ github.repository }}" --token "$GITHUB_TOKEN"
                  --tag "$TAG" --releaseName "DevicePoller $TAG" --targetCommitish main --merge)
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             FLAGS+=(--pre)
@@ -518,7 +517,7 @@ jobs:
           shopt -s nullglob
           EXTRA=(release-assets/extra/*)
           if (( ${#EXTRA[@]} )); then
-            gh release upload "$TAG" "${EXTRA[@]}" --repo "${{ env.RELEASES_REPO }}" --clobber
+            gh release upload "$TAG" "${EXTRA[@]}" --repo "${{ github.repository }}" --clobber
           else
             echo "没有移动端 / 浏览器产物，跳过附件上传"
           fi

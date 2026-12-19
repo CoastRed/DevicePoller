@@ -1,13 +1,13 @@
 # 发布与 CI/CD
 
-源码仓库为私有仓库，全部发布产物统一托管在公开仓库 [CoastRed/DevicePoller-Releases](https://github.com/CoastRed/DevicePoller-Releases/releases)。本文说明两条 GitHub Actions 工作流的职责、版本号规则、各平台打包方式与所需 Secret。
+全部发布产物托管在**本仓库的 [Releases](https://github.com/CoastRed/DevicePoller/releases)**，由 Release 工作流用内置的 `GITHUB_TOKEN` 创建。程序内自动更新读取「最新版 Release」的匿名下载直链，因此**仓库必须公开**，私有仓库下匿名下载返回 404、自动更新不可用。本文说明两条 GitHub Actions 工作流的职责、版本号规则、各平台打包方式与所需 Secret。
 
 ## 1. 总览
 
 | 工作流 | 触发方式 | 内容 |
 |---|---|---|
 | **CI**（`.github/workflows/build.yml`） | 推送 / PR 到 `main`（忽略 `docs/**`、`*.md`、`.gitignore`）、手动 | 桌面端 Release 构建 + `DevicePoller.Core.Tests` + Native AOT 兼容门禁（Ubuntu / Windows）；Android APK 打包（调试签名）；iOS 未签名发布；浏览器站点打包 |
-| **Release**（`.github/workflows/release.yml`） | 推送 `v*.*.*` 标签、手动（填版本号 / 更新说明 / 是否公开） | 版本校验 + 测试门禁 → 桌面端 Native AOT + Velopack（`win-x64` / `linux-x64` / `osx-arm64` / `osx-x64`）；Android AAB + APK（正式签名）；iOS IPA（签名）；浏览器站点 zip → 合并上传到发布仓库的同一个 Release |
+| **Release**（`.github/workflows/release.yml`） | 推送 `v*.*.*` 标签、手动（填版本号 / 更新说明 / 是否公开） | 版本校验 + 测试门禁 → 桌面端 Native AOT + Velopack（`win-x64` / `linux-x64` / `osx-arm64` / `osx-x64`）；Android AAB + APK（正式签名）；iOS IPA（签名）；浏览器站点 zip → 合并上传到本仓库的同一个 Release |
 
 Release 附件命名：
 
@@ -31,7 +31,7 @@ Release 附件命名：
 
 ## 3. 桌面端
 
-流程与原发布流程一致：四个 RID 分别在相同架构的原生 Runner 上完成 Native AOT 发布，`vpk pack` 打包并生成增量包，`vpk upload` 合并上传到发布仓库。要点：
+流程与原发布流程一致：四个 RID 分别在相同架构的原生 Runner 上完成 Native AOT 发布，`vpk pack` 打包并生成增量包，`vpk upload` 合并上传到本仓库的 Release。要点：
 
 - `vpk` 工具版本（`release.yml` 的 `VELOPACK_VERSION`）必须与 `Directory.Packages.props` 中的 `Velopack` 包版本一致
 - 本地验证：`scripts/publish.ps1`（命令行）或 VS 发布配置 `LocalVpkSetup`（发布后自动调用 vpk），详见 README「发布流程」
@@ -105,11 +105,10 @@ Base64 转换命令同 Android。
 
 ## 5. Secret 清单
 
-在源码仓库「Settings → Secrets and variables → Actions」中配置：
+发布到本仓库 Release 使用工作流内置的 `GITHUB_TOKEN`，不需要配置访问令牌。以下 Secret 仅在需要移动端正式签名时，于本仓库「Settings → Secrets and variables → Actions」中配置：
 
 | 名称 | 何时必需 | 说明 |
 |---|---|---|
-| `RELEASES_REPO_TOKEN` | 所有发布 | 对发布仓库具有 `Contents: Read and write` 权限的 fine-grained PAT（`GITHUB_TOKEN` 不能写入另一个仓库） |
 | `ANDROID_KEYSTORE_BASE64` | Android 正式签名 | 密钥库文件 Base64 |
 | `ANDROID_KEYSTORE_ALIAS` | Android 正式签名 | 密钥别名（如 `devicepoller`） |
 | `ANDROID_KEYSTORE_PASSWORD` | Android 正式签名 | 密钥库密码 |
@@ -125,7 +124,7 @@ Android 签名密码在工作流中只经环境变量作为 MSBuild 属性传入
 1. 在 `Directory.Build.props` 修改 `<Version>`，提交并推送
 2. 推送标签 `git tag v0.2.5 && git push origin v0.2.5`；或在 Actions 页手动运行 **Release**，填写版本号（如 `0.2.5` 或 `0.2.5-beta.1`）、更新说明（不会附带提交记录）并选择是否公开发布（不公开时上传为草稿，用户不可见、客户端也检测不到）
 3. 等待工作流完成；未配置移动端签名的平台会在运行摘要中提示「打包已跳过」
-4. 到发布仓库核对 Release 与附件；手动触发的草稿在确认无误后手动发布
+4. 到本仓库的 Releases 页核对 Release 与附件；手动触发的草稿在确认无误后手动发布
 
 ## 7. 工作流维护说明
 

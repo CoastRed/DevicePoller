@@ -8,14 +8,15 @@ using Velopack.Sources;
 
 namespace DevicePoller.Desktop.Services;
 
-/// <summary>基于 Velopack 的自动更新实现：更新源为公开发布仓库「最新版 Release」的下载直链</summary>
+/// <summary>基于 Velopack 的自动更新实现：更新源为本仓库「最新版 Release」的下载直链</summary>
 public sealed class VelopackUpdateService : IUpdateService
 {
     /// <summary>
-    /// 公开发布仓库最新版 Release 的下载直链：按固定地址读取 releases.{channel}.json 与包文件，
-    /// 不经过 GitHub REST API，不受匿名 API 每小时 60 次限频影响；草稿与预发布版不会被 latest 指向
+    /// 本仓库最新版 Release 的下载直链：按固定地址读取 releases.{channel}.json 与包文件，
+    /// 不经过 GitHub REST API，不受匿名 API 每小时 60 次限频影响；草稿与预发布版不会被 latest 指向。
+    /// 直链按匿名访问，仓库必须公开，私有仓库会返回 404
     /// </summary>
-    public const string ReleasesDownloadUrl = "https://github.com/CoastRed/DevicePoller-Releases/releases/latest/download/";
+    public const string ReleasesDownloadUrl = "https://github.com/CoastRed/DevicePoller/releases/latest/download/";
 
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(10);
 
