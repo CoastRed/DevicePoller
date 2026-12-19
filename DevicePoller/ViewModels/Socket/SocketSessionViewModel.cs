@@ -1068,8 +1068,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             LogEntries.RemoveAt(0);
         }
 
-        AppendLiveLog(entry);
-
         AppendLogFile(entry);
         AppendLiveLog(entry);
     }
@@ -1304,7 +1302,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
 
         AppendLogFile(entry);
-        AppendLiveLog(entry);
         AppendLiveLog(entry);
     }
 

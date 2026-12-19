@@ -185,6 +185,25 @@ public sealed class SocketSessionQuickCommandTests
     }
 
     [Fact]
+    public async Task 实时落盘_系统日志与脚本日志只写入一次()
+    {
+        using var buffer = new MemoryStream();
+        var vm = CreateStartedSession();
+        await vm.StartFileLoggingAsync(buffer, "socket.log");
+
+        AddQuickCommand(vm, "心跳");
+        await vm.SendScriptCommand.ExecuteAsync(vm.Scripts[0]);
+        await vm.SendFileStreamAsync(new MemoryStream([1, 2, 3]), "a.bin");
+        await vm.StopFileLoggingAsync();
+
+        // 脚本日志与系统日志各只写一行（此前两条链路都重复调用了两次 AppendLiveLog）
+        var lines = Encoding.UTF8.GetString(buffer.ToArray()).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("02210", lines[0]);
+        Assert.EndsWith(LangStrings.Format("Serial_LogFileSent", "a.bin", 3), lines[1]);
+    }
+
+    [Fact]
     public async Task 实时落盘_按选择器返回的流启动并写入()
     {
         using var buffer = new MemoryStream();
