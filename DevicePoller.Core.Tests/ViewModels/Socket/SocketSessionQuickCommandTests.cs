@@ -361,6 +361,19 @@ public sealed class SocketSessionQuickCommandTests
         Assert.Null(remove.SelectedQuickCommand);
     }
 
+    [Fact]
+    public void 快捷指令占位文案_没有快捷指令时提示新建_有则提示选择()
+    {
+        var viewModel = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" });
+        Assert.Equal(LangStrings.Get("Mobile_QuickCommandEmptyHint"), viewModel.QuickCommandPlaceholder);
+
+        AddQuickCommand(viewModel, "快捷1");
+        Assert.Equal(LangStrings.Get("Mobile_QuickCommandPick"), viewModel.QuickCommandPlaceholder);
+
+        viewModel.DeleteQuickCommandCommand.Execute(viewModel.QuickCommands[0]);
+        Assert.Equal(LangStrings.Get("Mobile_QuickCommandEmptyHint"), viewModel.QuickCommandPlaceholder);
+    }
+
     private static void AddQuickCommand(SocketSessionViewModel viewModel, string name)
     {
         viewModel.QuickDraft.Name = name;

@@ -179,6 +179,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
         ScriptForm.SaveRequested += OnScriptFormSave;
         ScriptForm.CancelRequested += OnScriptFormCancel;
+        QuickCommands.CollectionChanged += (_, _) => OnPropertyChanged(nameof(QuickCommandPlaceholder));
         foreach (var preset in config.PresetMessages)
         {
             AddScriptItem(SocketScriptItemViewModel.FromConfig(preset));
@@ -425,6 +426,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>移动端快捷指令下拉框当前选中的条目（发送 / 编辑 / 删除的对象）</summary>
     [ObservableProperty]
     public partial SocketScriptItemViewModel? SelectedQuickCommand { get; set; }
+
+    /// <summary>快捷指令下拉框的占位文案：没有快捷指令时提示新建入口，否则提示选择（列表增减时刷新）</summary>
+    public string QuickCommandPlaceholder => QuickCommands.Count == 0
+        ? LangStrings.Get("Mobile_QuickCommandEmptyHint")
+        : LangStrings.Get("Mobile_QuickCommandPick");
 
     /// <summary>抽屉当前页签（快捷指令/脚本管理）</summary>
     [ObservableProperty]

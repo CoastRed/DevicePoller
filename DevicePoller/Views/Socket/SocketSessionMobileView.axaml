@@ -118,23 +118,19 @@
 
                 <!-- 快捷指令：下拉选择后发送，紧邻输入框；"⋯"菜单提供新建 / 编辑 / 删除（编辑复用全屏表单页） -->
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                    <Panel Grid.Column="0">
-                        <ComboBox Classes="mobilePick" HorizontalAlignment="Stretch"
-                                  ItemsSource="{Binding QuickCommands}" SelectedItem="{Binding SelectedQuickCommand, Mode=TwoWay}"
-                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandPick}}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SocketScriptItemViewModel">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <TextBlock Classes="mobileCardMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" MaxWidth="160" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <!-- 没有快捷指令时在下拉框位置提示新建入口 -->
-                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandEmptyHint}}" Margin="12,0" VerticalAlignment="Center"
-                                    IsVisible="{Binding QuickCommands.Count, Converter={x:Static conv:SocketScriptCountToIsEmptyConverter.Instance}}" IsHitTestVisible="False" />
-                    </Panel>
+                    <!-- 占位文案由 ViewModel 按是否有快捷指令给出，避免下拉框占位与叠加提示重叠 -->
+                    <ComboBox Grid.Column="0" Classes="mobilePick" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding QuickCommands}" SelectedItem="{Binding SelectedQuickCommand, Mode=TwoWay}"
+                              PlaceholderText="{Binding QuickCommandPlaceholder}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SocketScriptItemViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Classes="mobileCardMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" MaxWidth="160" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Grid.Column="1" Classes="softAction" Padding="12,0" MinHeight="36" VerticalAlignment="Center"
                             Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}"
                             Command="{Binding SendScriptCommand}" CommandParameter="{Binding SelectedQuickCommand}"
