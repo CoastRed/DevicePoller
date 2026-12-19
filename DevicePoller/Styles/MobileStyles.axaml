@@ -148,6 +148,32 @@
     <Style Selector="TextBlock.mobileLogContent.system">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
+    <!-- 日志条目底色卡片（与桌面端 logEntry 一致：接收绿底、发送蓝底、系统灰底；system 置后覆盖前两者） -->
+    <Style Selector="Border.mobileLogEntry">
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+    </Style>
+    <Style Selector="Border.mobileLogEntry.incoming">
+        <Setter Property="Background" Value="{DynamicResource StatusGreenSoftBrush}" />
+    </Style>
+    <Style Selector="Border.mobileLogEntry.outgoing">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    </Style>
+    <Style Selector="Border.mobileLogEntry.system">
+        <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+    </Style>
+    <Style Selector="Button.mobileLogCopy">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Button.mobileLogCopy:pointerover">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
     <Style Selector="Border.mobileLogTxBadge">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         <Setter Property="CornerRadius" Value="4" />

@@ -9,7 +9,7 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Socket.SocketSessionMobileView"
              x:DataType="vm:SocketSessionViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
         <!-- 顶部操作行：目标 / 状态、启停、清空、"⋯"菜单（导出日志 / 发送文件 / 实时落盘） -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
             <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardMeta" Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -22,64 +22,38 @@
             </StackPanel>
         </Grid>
 
-        <!-- 快捷指令：下拉选择后发送；"⋯"菜单提供新建 / 编辑 / 删除，编辑复用全屏表单页 -->
-        <Border Grid.Row="1" Classes="mobileField" Margin="0,0,0,6" Padding="10,6">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
-                <TextBlock Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommands}}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <Panel Grid.Column="1">
-                    <ComboBox Classes="mobilePick" HorizontalAlignment="Stretch"
-                              ItemsSource="{Binding QuickCommands}" SelectedItem="{Binding SelectedQuickCommand, Mode=TwoWay}"
-                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandPick}}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SocketScriptItemViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <TextBlock Classes="mobileCardMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" MaxWidth="160" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <!-- 没有快捷指令时在下拉框位置提示新建入口 -->
-                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandEmptyHint}}" Margin="12,0" VerticalAlignment="Center"
-                                IsVisible="{Binding QuickCommands.Count, Converter={x:Static conv:SocketScriptCountToIsEmptyConverter.Instance}}" IsHitTestVisible="False" />
-                </Panel>
-                <Button Grid.Column="2" Classes="softAction" Padding="12,0" MinHeight="36" VerticalAlignment="Center"
-                        Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}"
-                        Command="{Binding SendScriptCommand}" CommandParameter="{Binding SelectedQuickCommand}"
-                        IsEnabled="{Binding SelectedQuickCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <Button Grid.Column="3" Classes="ghostAction mobileCardMore" Content="⋯" Click="OnQuickMenuClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
-            </Grid>
-        </Border>
-
-        <ListBox x:Name="LogList" Grid.Row="2" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
+        <ListBox x:Name="LogList" Grid.Row="1" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SocketLogEntry">
-                    <!-- 第一行：时间、方向与模式标签、对端地址、复制按钮；第二行：内容靠左顶格 -->
-                    <StackPanel Margin="0,2" Spacing="2">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Classes="mobileLogTime" Text="{Binding TimeText}" VerticalAlignment="Center" />
-                                <Panel VerticalAlignment="Center" IsVisible="{Binding !IsSystem}">
-                                    <Border Classes="mobileLogTxBadge" IsVisible="{Binding !IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
-                                    <Border Classes="mobileLogRxBadge" IsVisible="{Binding IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
-                                </Panel>
-                                <TextBlock Classes="mobileLogTime" Text="{Binding ModeLabel}" IsVisible="{Binding HasMode}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Classes="mobileLogTime" Text="{Binding Remote}" IsVisible="{Binding HasRemote}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                            <Button Grid.Column="2" Classes="ghostAction" Padding="8,2" MinHeight="30" VerticalAlignment="Center"
-                                    Tag="{Binding}" Click="OnCopyLogClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Socket_CopyEntry}}">
-                                <Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
-                                      Data="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
-                            </Button>
-                        </Grid>
-                        <TextBlock Classes="mobileLogContent" Classes.incoming="{Binding IsIncoming}" Classes.system="{Binding IsSystem}" Text="{Binding Content}" />
-                    </StackPanel>
+                    <!-- 每条消息一张底色卡片区分（与桌面端一致：接收绿底、发送蓝底、系统灰底）；第一行时间、方向与模式标签、对端地址、复制按钮，第二行内容靠左 -->
+                    <Border Classes="mobileLogEntry" Margin="0,0,0,6"
+                            Classes.incoming="{Binding IsIncoming}" Classes.outgoing="{Binding !IsIncoming}" Classes.system="{Binding IsSystem}">
+                        <StackPanel Spacing="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Classes="mobileLogTime" Text="{Binding TimeText}" VerticalAlignment="Center" />
+                                    <Panel VerticalAlignment="Center" IsVisible="{Binding !IsSystem}">
+                                        <Border Classes="mobileLogTxBadge" IsVisible="{Binding !IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                                        <Border Classes="mobileLogRxBadge" IsVisible="{Binding IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                                    </Panel>
+                                    <TextBlock Classes="mobileLogTime" Text="{Binding ModeLabel}" IsVisible="{Binding HasMode}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="mobileLogTime" Text="{Binding Remote}" IsVisible="{Binding HasRemote}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Classes="mobileLogCopy" VerticalAlignment="Center"
+                                        Tag="{Binding}" Click="OnCopyLogClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Socket_CopyEntry}}">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
+                                          Data="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+                                </Button>
+                            </Grid>
+                            <TextBlock Classes="mobileLogContent" Classes.incoming="{Binding IsIncoming}" Classes.system="{Binding IsSystem}" Text="{Binding Content}" />
+                        </StackPanel>
+                    </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <!-- 发送栏：模式 / 清除输入 / 文本编码 → 更多选项（校验 / 结束符 / 自定义尾串，默认折叠）→ 输入框与发送，与桌面端发送区对齐 -->
-        <Border Grid.Row="3" Classes="mobileField" Margin="0,0,0,8">
+        <!-- 发送栏：模式 / 清除输入 / 文本编码 → 更多选项（校验 / 结束符 / 自定义尾串，默认折叠）→ 快捷指令下拉发送 → 输入框与发送 -->
+        <Border Grid.Row="2" Classes="mobileField" Margin="0,0,0,8">
             <StackPanel Spacing="6">
                 <WrapPanel>
                     <CheckBox MinHeight="36" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex}" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -96,6 +70,7 @@
                         </ComboBox>
                     </StackPanel>
                 </WrapPanel>
+
                 <!-- 更多选项：展开后才显示校验 / 结束符 / 自定义尾串；有非默认设置时右侧显示摘要，避免折叠后遗忘 -->
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <ToggleButton x:Name="MoreOptionsToggle" Classes="ghostAction mobileExpander" Padding="10,0" MinHeight="32" HorizontalAlignment="Left" VerticalAlignment="Center">
@@ -108,26 +83,29 @@
                     <TextBlock Grid.Column="1" Classes="mobileCardMeta" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"
                                Text="{Binding SendOptionsSummary}" IsVisible="{Binding HasCustomSendOptions}" />
                 </Grid>
-                <WrapPanel IsVisible="{Binding #MoreOptionsToggle.IsChecked}">
-                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <ComboBox Classes="mobilePick" MinWidth="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
-                              SelectedItem="{Binding ChecksumMode}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendTerminator}}" VerticalAlignment="Center" Margin="12,0,6,0" />
-                    <ComboBox Classes="mobilePick" MinWidth="104" ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
-                              SelectedItem="{Binding TerminatorMode}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBox Classes="mobilePick" Width="150" Margin="12,0,0,0" Text="{Binding CustomSuffix}"
+                <StackPanel Spacing="6" IsVisible="{Binding #MoreOptionsToggle.IsChecked}">
+                    <WrapPanel>
+                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Classes="mobilePick" MinWidth="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
+                                  SelectedItem="{Binding ChecksumMode}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendTerminator}}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                        <ComboBox Classes="mobilePick" MinWidth="104" ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
+                                  SelectedItem="{Binding TerminatorMode}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </WrapPanel>
+                    <!-- 自定义尾串单独一行、与上一行左对齐 -->
+                    <TextBox Classes="mobilePick" Text="{Binding CustomSuffix}"
                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_CustomSuffixPlaceholder}}">
                         <TextBox.InnerRightContent>
                             <Button Classes="clearSearchButton" Command="{Binding ClearCustomSuffixCommand}" IsVisible="{Binding HasCustomSuffix}">
@@ -136,7 +114,34 @@
                             </Button>
                         </TextBox.InnerRightContent>
                     </TextBox>
-                </WrapPanel>
+                </StackPanel>
+
+                <!-- 快捷指令：下拉选择后发送，紧邻输入框；"⋯"菜单提供新建 / 编辑 / 删除（编辑复用全屏表单页） -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <Panel Grid.Column="0">
+                        <ComboBox Classes="mobilePick" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding QuickCommands}" SelectedItem="{Binding SelectedQuickCommand, Mode=TwoWay}"
+                                  PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandPick}}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SocketScriptItemViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Classes="mobileCardMeta" Text="{Binding Content}" TextTrimming="CharacterEllipsis" MaxWidth="160" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <!-- 没有快捷指令时在下拉框位置提示新建入口 -->
+                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_QuickCommandEmptyHint}}" Margin="12,0" VerticalAlignment="Center"
+                                    IsVisible="{Binding QuickCommands.Count, Converter={x:Static conv:SocketScriptCountToIsEmptyConverter.Instance}}" IsHitTestVisible="False" />
+                    </Panel>
+                    <Button Grid.Column="1" Classes="softAction" Padding="12,0" MinHeight="36" VerticalAlignment="Center"
+                            Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}"
+                            Command="{Binding SendScriptCommand}" CommandParameter="{Binding SelectedQuickCommand}"
+                            IsEnabled="{Binding SelectedQuickCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Grid.Column="2" Classes="ghostAction mobileCardMore" Content="⋯" Click="OnQuickMenuClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
+                </Grid>
+
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBox Grid.Column="0" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />
                     <Button Grid.Column="1" Classes="primaryAction" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />

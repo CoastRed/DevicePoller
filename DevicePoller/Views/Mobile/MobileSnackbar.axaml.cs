@@ -3,7 +3,7 @@ using Avalonia.Threading;
 
 namespace DevicePoller.Views.Mobile;
 
-/// <summary>移动端底部 Snackbar：显示 2.6 秒后自动隐藏，新消息到达时重新计时</summary>
+/// <summary>移动端居中 Toast：显示 2.6 秒后自动隐藏，新消息到达时重新计时</summary>
 public partial class MobileSnackbar : UserControl
 {
     #region 字段与构造

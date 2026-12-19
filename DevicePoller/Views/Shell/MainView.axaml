@@ -279,8 +279,8 @@
             </ListBox>
         </Border>
 
-        <!-- 移动端底部 Snackbar：单视图平台的 Toast 宿主，贴在内容区底部（底部 Tab 之上） -->
-        <mobile:MobileSnackbar x:Name="SnackbarHost" Grid.Row="1" ZIndex="900" Margin="16,0,16,12" VerticalAlignment="Bottom" />
+        <!-- 移动端居中 Toast：单视图平台的提示宿主，显示在内容区正中（底部 Tab 之上） -->
+        <mobile:MobileSnackbar x:Name="SnackbarHost" Grid.Row="1" ZIndex="900" Margin="24" VerticalAlignment="Center" />
 
         <!-- 模态覆盖层：移动端对话框 / 确认框的宿主，跨三行盖在外壳之上（见 DialogOverlayLayer） -->
         <dialogs:DialogOverlayLayer x:Name="OverlayLayer" Grid.RowSpan="3" ZIndex="1000" />
