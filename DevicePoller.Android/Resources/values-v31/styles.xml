@@ -9,8 +9,8 @@
     <item name="android:windowBackground">@null</item>
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/avalonia_anim</item>
-    <item name="android:windowSplashScreenAnimationDuration">1000</item>
+    <!-- 闪屏图标与启动器图标共用同一份自适应图标，不再使用模板自带的 Avalonia 动画标志 -->
+    <item name="android:windowSplashScreenAnimatedIcon">@mipmap/icon</item>
     <item name="postSplashScreenTheme">@style/MyTheme.Main</item>
 
   </style>

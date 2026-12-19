@@ -82,7 +82,7 @@ base64 -i devicepoller-release.jks | tr -d '\n'
 - 只能在 macOS Runner 上编译。CI 作业以 `-p:EnableCodeSigning=false` 跑完整的设备端发布（Mono AOT + 裁剪），验证可打包
 - Release 作业把 `.p12` 导入临时钥匙串、把描述文件安装到 `~/Library/MobileDevice/Provisioning Profiles/`，再从文件中解析签名身份与描述文件名称后签名产出 IPA；作业结束时删除临时钥匙串
 - Bundle ID 为 `com.coastred.devicepoller`（`ApplicationId`），须先在 Apple Developer 后台登记 App ID 并创建描述文件
-- 不包含上传 TestFlight / App Store Connect；iOS 应用图标与启动图尚未配置（`Info.plist` 无 `CFBundleIcons`），正式发布前需补齐
+- 不包含上传 TestFlight / App Store Connect；启动图 `LaunchScreen.xib` 仍为模板空白页，正式发布前可按需美化
 
 准备材料（在 macOS「钥匙串访问」中操作）：
 
@@ -95,6 +95,13 @@ Base64 转换命令同 Android。
 
 - Avalonia 浏览器端需要 `wasm-tools` 工作负载对 SkiaSharp / HarfBuzz 做原生重链接，CI 与 Release 作业都通过 `actions/setup-dotnet` 的 `workloads` 输入安装
 - 产物为静态站点目录，Release 作业压缩为 zip；部署时服务器需能正确返回 `.wasm` 的 MIME 类型（`application/wasm`）并启用 gzip / brotli 压缩
+
+### 4.4 应用图标
+
+- 移动端图标与桌面端 `DevicePoller/Assets/Icon.png`（源文件 `app-icon.svg`）是同一套设计：蓝色渐变底 + 白色脉冲线 + 橙色节点
+- Android：Android 8+ 使用自适应图标 `Resources/mipmap-anydpi-v26/icon.xml`（渐变背景 `drawable/icon_background.xml` + 矢量前景 `drawable/icon_foreground.xml`，由启动器按系统形状裁切）；更低版本回退到 `Resources/mipmap-*/icon.png`；Android 12 以下的闪屏显示根目录 `Icon.png`（`splash_screen.xml`），Android 12+ 的闪屏直接复用自适应图标
+- iOS：`Assets.xcassets/AppIcon.appiconset/icon-1024.png` 为 1024 单尺寸图标（不带圆角、无 Alpha 通道，由系统裁圆角），actool 生成全部规格并写入 `CFBundleIcons`
+- 改动桌面端图标后运行 `scripts/generate-app-icons.ps1` 重新生成 Android 各密度位图与 iOS 图标（Windows 自带 GDI+，无需额外工具）；自适应图标的矢量前景与渐变背景需按 `app-icon.svg` 的几何参数手动同步
 
 ## 5. Secret 清单
 

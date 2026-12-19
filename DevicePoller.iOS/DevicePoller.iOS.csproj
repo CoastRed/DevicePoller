@@ -11,6 +11,8 @@
     <!-- App Store 只接受纯数字版本号，预发布后缀仅保留在程序集版本中；同一版本多次上传 TestFlight 时用 -p:ApplicationVersion= 传入更大的构建号 -->
     <ApplicationDisplayVersion>$(NumericVersion)</ApplicationDisplayVersion>
     <ApplicationVersion>$(NumericVersion)</ApplicationVersion>
+    <!-- 应用图标：Assets.xcassets 中的 AppIcon.appiconset（1024 单尺寸，由 actool 生成全部规格并写入 CFBundleIcons；资源目录由 iOS SDK 默认纳入编译，无需显式声明） -->
+    <AppIcon>AppIcon</AppIcon>
   </PropertyGroup>
 
   <ItemGroup>
