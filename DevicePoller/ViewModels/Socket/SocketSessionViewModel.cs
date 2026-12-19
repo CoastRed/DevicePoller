@@ -1048,7 +1048,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>运行中的目标地址摘要（状态栏显示）</summary>
     private string BuildTargetText() => Kind switch
     {
-        SocketSessionKind.Udp => $"{LocalHost}:{LocalPort}",
+        // UDP 的目标是对端地址，而不是本机绑定地址
+        SocketSessionKind.Udp => $"{RemoteHost}:{RemotePort}",
         _ => $"{Host}:{Port}",
     };
 

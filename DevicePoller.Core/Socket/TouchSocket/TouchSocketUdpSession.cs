@@ -47,14 +47,15 @@ internal sealed class TouchSocketUdpSession : ISocketSession
         }
 
         _udp.Received = OnReceived;
+        var bindHost = _settings.UdpBindHost;
         await _udp.SetupAsync(new TouchSocketConfig()
-            .SetBindIPHost($"{_settings.LocalHost}:{_settings.LocalPort}")).ConfigureAwait(false);
+            .SetBindIPHost($"{bindHost}:{_settings.LocalPort}")).ConfigureAwait(false);
         await _udp.StartAsync(cancellationToken).ConfigureAwait(false);
         _running = true;
         StateChanged?.Invoke(this, new SocketStateChangedEventArgs
         {
             IsConnected = true,
-            Message = $"{_settings.LocalHost}:{_settings.LocalPort}",
+            Message = $"{bindHost}:{_settings.LocalPort}",
         });
     }
 

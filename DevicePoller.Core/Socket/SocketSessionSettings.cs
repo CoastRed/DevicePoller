@@ -1,3 +1,4 @@
+using System.Net;
 using DevicePoller.Core.Messaging;
 
 namespace DevicePoller.Core.Socket;
@@ -25,6 +26,25 @@ public sealed record SocketSessionSettings
 
     /// <summary>UDP：发送目标端口</summary>
     public int RemotePort { get; init; } = 8080;
+
+    /// <summary>UDP 实际绑定地址：本机地址为回环而目标在其它主机时改为 0.0.0.0</summary>
+    public string UdpBindHost => ResolveUdpBindHost(LocalHost, RemoteHost);
+
+    /// <summary>
+    /// 计算 UDP 绑定地址。Linux（Android）不允许绑定回环地址的 socket 向非回环地址发送，
+    /// 否则 sendto 直接返回 EINVAL（Invalid argument）；Windows 虽不报错但同样到不了目标，因此统一改绑任意地址
+    /// </summary>
+    public static string ResolveUdpBindHost(string? localHost, string? remoteHost)
+    {
+        var localIsLoopback = IPAddress.TryParse(localHost, out var local) && IPAddress.IsLoopback(local);
+        var remoteIsLoopback = IPAddress.TryParse(remoteHost, out var remote) && IPAddress.IsLoopback(remote);
+        if (string.IsNullOrWhiteSpace(localHost))
+        {
+            return IPAddress.Any.ToString();
+        }
+
+        return localIsLoopback && !remoteIsLoopback ? IPAddress.Any.ToString() : localHost;
+    }
 
     /// <summary>收发内容按十六进制解析与显示</summary>
     public bool UseHex { get; init; }
