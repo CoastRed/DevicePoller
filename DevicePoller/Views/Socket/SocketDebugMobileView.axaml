@@ -27,7 +27,8 @@
                                     <TextBlock Text="{Binding KindDisplay}" />
                                 </Border>
                             </StackPanel>
-                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <!-- 启停按钮与右侧"⋯"同样跨三行居中，两者保持同一水平线 -->
+                            <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <Button Classes="primaryAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Start}}" Command="{Binding StartSessionCommand}" IsVisible="{Binding !IsRunning}" />
                                 <Button Classes="softAction" Padding="10,4" MinHeight="32" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Stop}}" Command="{Binding StopSessionCommand}" IsVisible="{Binding IsRunning}" />
                             </StackPanel>

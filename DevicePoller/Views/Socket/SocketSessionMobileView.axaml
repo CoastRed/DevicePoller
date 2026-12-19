@@ -78,7 +78,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <!-- 发送栏：模式 / 清除输入 / 文本编码 → 校验 / 结束符 / 自定义尾串 → 输入框与发送（与桌面端发送区对齐，窄屏自动折行） -->
+        <!-- 发送栏：模式 / 清除输入 / 文本编码 → 更多选项（校验 / 结束符 / 自定义尾串，默认折叠）→ 输入框与发送，与桌面端发送区对齐 -->
         <Border Grid.Row="3" Classes="mobileField" Margin="0,0,0,8">
             <StackPanel Spacing="6">
                 <WrapPanel>
@@ -96,7 +96,19 @@
                         </ComboBox>
                     </StackPanel>
                 </WrapPanel>
-                <WrapPanel>
+                <!-- 更多选项：展开后才显示校验 / 结束符 / 自定义尾串；有非默认设置时右侧显示摘要，避免折叠后遗忘 -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <ToggleButton x:Name="MoreOptionsToggle" Classes="ghostAction mobileExpander" Padding="10,0" MinHeight="32" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mobile_MoreOptions}}" VerticalAlignment="Center" />
+                            <TextBlock Text="▸" VerticalAlignment="Center" IsVisible="{Binding !IsChecked, ElementName=MoreOptionsToggle}" />
+                            <TextBlock Text="▾" VerticalAlignment="Center" IsVisible="{Binding IsChecked, ElementName=MoreOptionsToggle}" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <TextBlock Grid.Column="1" Classes="mobileCardMeta" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"
+                               Text="{Binding SendOptionsSummary}" IsVisible="{Binding HasCustomSendOptions}" />
+                </Grid>
+                <WrapPanel IsVisible="{Binding #MoreOptionsToggle.IsChecked}">
                     <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <ComboBox Classes="mobilePick" MinWidth="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
                               SelectedItem="{Binding ChecksumMode}">

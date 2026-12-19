@@ -212,6 +212,14 @@
     <Style Selector="Border.mobileSnackbar.error TextBlock">
         <Setter Property="Foreground" Value="White" />
     </Style>
+    <!-- ===== 会话页"更多选项"折叠开关：展开时以主色浅底高亮 ===== -->
+    <Style Selector="ToggleButton.mobileExpander">
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="ToggleButton.mobileExpander:checked">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
     <!-- ===== 会话页下拉框与输入框：与同行按钮等高对齐 ===== -->
     <Style Selector="ComboBox.mobilePick">
         <Setter Property="MinHeight" Value="36" />

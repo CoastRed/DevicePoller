@@ -655,5 +655,7 @@
   <data name="Mobile_EditQuickCommand" xml:space="preserve"><value>Edit quick command</value></data>
   <data name="Mobile_QuickCommandEmptyHint" xml:space="preserve"><value>No quick commands yet. Tap "⋯" to add</value></data>
   <data name="Mobile_QuickCommandPick" xml:space="preserve"><value>Select quick command</value></data>
+  <data name="Mobile_MoreOptions" xml:space="preserve"><value>More options</value></data>
+  <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>Suffix {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>No sessions yet. Tap "New session" below to start debugging</value></data>
 </root>

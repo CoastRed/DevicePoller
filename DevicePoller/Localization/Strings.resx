@@ -655,5 +655,7 @@
   <data name="Mobile_EditQuickCommand" xml:space="preserve"><value>编辑快捷指令</value></data>
   <data name="Mobile_QuickCommandEmptyHint" xml:space="preserve"><value>暂无快捷指令，点「⋯」新建</value></data>
   <data name="Mobile_QuickCommandPick" xml:space="preserve"><value>选择快捷指令</value></data>
+  <data name="Mobile_MoreOptions" xml:space="preserve"><value>更多选项</value></data>
+  <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>尾串 {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>暂无会话，点击下方「新建会话」开始调试</value></data>
 </root>
