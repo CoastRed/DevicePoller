@@ -8,10 +8,9 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"             x:Class="DevicePoller.Views.Plc.PlcSimulatorMobileView"
              x:DataType="vm:PlcSimulatorViewModel">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
-        <TextBlock Grid.Row="0" Classes="mobilePageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabSimulator}}" Margin="0,0,0,8" />
-
-        <ListBox Grid.Row="1" Classes="mobileList" ItemsSource="{Binding Plcs}" Tapped="OnPlcTapped">
+    <!-- 页标题由外壳顶栏显示，不再重复 -->
+    <Grid RowDefinitions="*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <ListBox Grid.Row="0" Classes="mobileList" ItemsSource="{Binding Plcs}" Tapped="OnPlcTapped">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:VirtualPlcViewModel">
                     <Border Classes="mobileCard">
@@ -42,8 +41,8 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="1" Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SimEmptyHint}}" IsVisible="{Binding HasNoPlcs}" HorizontalAlignment="Center" />
-        <Button Grid.Row="2" Classes="softAction" HorizontalAlignment="Stretch" MinHeight="48" Margin="0,4,0,8"
+        <TextBlock Grid.Row="0" Classes="mobileHint" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SimEmptyHint}}" IsVisible="{Binding HasNoPlcs}" HorizontalAlignment="Center" />
+        <Button Grid.Row="1" Classes="softAction" HorizontalAlignment="Stretch" MinHeight="48" Margin="0,4,0,8"
                 Content="{l:Localize {x:Static loc:StringsKeys.Mobile_NewPlc}}" Click="OnNewPlcClicked" />
     </Grid>
 </UserControl>

@@ -9,12 +9,10 @@
              x:DataType="vm:SocketDebugViewModel">
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <TextBlock Grid.Column="0" Classes="mobilePageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabSocket}}" />
-            <Border Grid.Column="1" Classes="mobileChip" VerticalAlignment="Center" Margin="8,0,0,0">
-                <TextBlock Text="{Binding SessionCountText}" />
-            </Border>
-        </Grid>
+        <!-- 页标题由外壳顶栏显示，这里只保留计数胶囊 -->
+        <Border Grid.Row="0" Classes="mobileChip" HorizontalAlignment="Right" Margin="0,0,0,8">
+            <TextBlock Text="{Binding SessionCountText}" />
+        </Border>
 
         <ListBox Grid.Row="1" Classes="mobileList" ItemsSource="{Binding Sessions}" Tapped="OnSessionTapped">
             <ListBox.ItemTemplate>
@@ -34,9 +32,13 @@
                             </StackPanel>
                             <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="mobileCardMeta" Text="{Binding TargetDisplay}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" />
-                            <!-- 卡片操作入口：删除（运行中禁用，菜单在代码后置构建） -->
-                            <Button Grid.Row="0" Grid.RowSpan="3" Grid.Column="2" Classes="ghostAction mobileCardMore" Margin="6,0,0,0"
-                                    Content="⋯" Click="OnMoreClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
+                            <!-- 卡片操作入口：删除（运行中禁用）；菜单里只有这一项，故直接放删除按钮 -->
+                            <Button Grid.Row="0" Grid.RowSpan="3" Grid.Column="2" Classes="ghostAction mobileCardMore mobileCardDelete" Margin="6,0,0,0"
+                                    IsEnabled="{Binding !IsRunning}" Click="OnDeleteClicked"
+                                    ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Socket_RemoveSession}}">
+                                <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource StatusRedBrush}"
+                                      Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" />
+                            </Button>
                         </Grid>
                     </Border>
                 </DataTemplate>

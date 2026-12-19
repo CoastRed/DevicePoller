@@ -9,12 +9,10 @@
              x:DataType="vm:PlcMonitorViewModel">
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <TextBlock Grid.Column="0" Classes="mobilePageTitle" Text="{l:Localize {x:Static loc:StringsKeys.Main_TabMonitor}}" TextTrimming="CharacterEllipsis" />
-            <Border Grid.Column="1" Classes="mobileChip" VerticalAlignment="Center" Margin="8,0,0,0">
-                <TextBlock Text="{Binding MonStatusText}" />
-            </Border>
-        </Grid>
+        <!-- 页标题由外壳顶栏显示，这里只保留监控状态胶囊 -->
+        <Border Grid.Row="0" Classes="mobileChip" HorizontalAlignment="Right" Margin="0,0,0,8">
+            <TextBlock Text="{Binding MonStatusText}" />
+        </Border>
 
         <!-- 操作行：标签筛选 / 新增点位；监控运行中禁用并在下方显示原因 -->
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,0,0,6" IsEnabled="{Binding !IsAnyRunning}">
