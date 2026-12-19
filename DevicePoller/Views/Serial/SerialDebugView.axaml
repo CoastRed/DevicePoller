@@ -449,11 +449,11 @@
                                 <StackPanel>
                                     <TextBlock Classes="emptyHint" Margin="0,24,0,0" TextAlignment="Center" TextWrapping="Wrap"
                                                Text="{l:Localize {x:Static loc:StringsKeys.Script_QuickEmpty}}"
-                                               IsVisible="{Binding Scripts.Count, Converter={x:Static conv:SocketScriptCountToIsEmptyConverter.Instance}}" />
-                                    <ItemsControl ItemsSource="{Binding Scripts}">
+                                               IsVisible="{Binding QuickCommands.Count, Converter={x:Static conv:SocketScriptCountToIsEmptyConverter.Instance}}" />
+                                    <ItemsControl ItemsSource="{Binding QuickCommands}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="svm:SocketScriptItemViewModel">
-                                                <Border Classes="logEntry" Margin="0,0,0,6" IsVisible="{Binding !IsAutomated}">
+                                                <Border Classes="logEntry" Margin="0,0,0,6">
                                                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                                                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -532,7 +532,7 @@
                                                     <Border Classes="logEntry" Margin="0,0,0,6">
                                                         <StackPanel Spacing="4">
                                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                                                                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" IsVisible="{Binding IsAutomated}" VerticalAlignment="Center" />
+                                                                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" VerticalAlignment="Center" />
                                                                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                                 <Button Grid.Column="2" Classes="softAction" FontSize="14"
                                                                         Content="{l:Localize {x:Static loc:StringsKeys.Socket_SendScript}}"

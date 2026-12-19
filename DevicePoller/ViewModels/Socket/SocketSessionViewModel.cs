@@ -371,8 +371,11 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 
-    /// <summary>脚本条目列表</summary>
+    /// <summary>脚本条目列表（定时 / 自动回复脚本；快捷指令另见 <see cref="QuickCommands"/>）</summary>
     public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
+
+    /// <summary>快捷指令列表（手动发送的 <see cref="DebugScriptType.Manual"/> 条目，与脚本分开展示）</summary>
+    public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
 
     /// <summary>抽屉当前页签（快捷指令/脚本管理）</summary>
     [ObservableProperty]
@@ -1082,14 +1085,14 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         public required DispatcherTimer Timer { get; init; }
     }
 
-    /// <summary>把脚本条目加入列表并挂接启用开关</summary>
+    /// <summary>把条目加入对应列表并挂接启用开关：手动条目进快捷指令列表，其余进脚本列表</summary>
     private void AddScriptItem(SocketScriptItemViewModel script)
     {
         script.EnabledChanged += OnScriptEnabledChanged;
-        Scripts.Add(script);
+        (script.IsAutomated ? Scripts : QuickCommands).Add(script);
     }
 
-    /// <summary>把脚本条目从列表移除并停用其自动化</summary>
+    /// <summary>把条目从所在列表移除并停用其自动化</summary>
     private void RemoveScriptItem(SocketScriptItemViewModel script)
     {
         var run = _timedRuns.FirstOrDefault(r => r.Script == script);
@@ -1099,7 +1102,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
 
         script.EnabledChanged -= OnScriptEnabledChanged;
-        Scripts.Remove(script);
+        (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
     }
 
     /// <summary>脚本启用开关变化时实时启停其定时发送</summary>
@@ -1318,9 +1321,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
     }
 
-    /// <summary>导出全部脚本配置（保存工程时调用）</summary>
+    /// <summary>导出全部条目配置（快捷指令在前、脚本在后；保存工程时调用，恢复时按类型各归各列表）</summary>
     public List<SocketPresetMessageConfig> ExportScripts()
-        => Scripts.Select(script => script.ToConfig()).ToList();
+        => QuickCommands.Concat(Scripts).Select(script => script.ToConfig()).ToList();
 
     /// <summary>通知外壳保存工程</summary>
     private void RaiseProjectChanged() => ProjectChanged?.Invoke(this, EventArgs.Empty);

@@ -27,7 +27,7 @@ public sealed class SocketSessionQuickCommandTests
 
         viewModel.AddQuickCommandCommand.Execute(null);
 
-        var script = Assert.Single(viewModel.Scripts);
+        var script = Assert.Single(viewModel.QuickCommands);
         Assert.Equal("快捷1", script.Name);
         Assert.Equal(DebugScriptType.Manual, script.ScriptType);
         Assert.Equal(SendChecksumMode.Sum8, script.ChecksumMode);
@@ -43,7 +43,7 @@ public sealed class SocketSessionQuickCommandTests
 
         viewModel.AddQuickCommandCommand.Execute(null);
 
-        Assert.Empty(viewModel.Scripts);
+        Assert.Empty(viewModel.QuickCommands);
         Assert.False(string.IsNullOrEmpty(viewModel.QuickDraft.ErrorMessage));
     }
 
@@ -63,7 +63,7 @@ public sealed class SocketSessionQuickCommandTests
         viewModel.QuickDraft.ChecksumMode = SendChecksumMode.Sum8;
         viewModel.AddQuickCommandCommand.Execute(null);
 
-        var script = Assert.Single(viewModel.Scripts);
+        var script = Assert.Single(viewModel.QuickCommands);
         await viewModel.SendScriptCommand.ExecuteAsync(script);
 
         var sent = Assert.Single(factory.Session.SentFrames);
@@ -192,7 +192,7 @@ public sealed class SocketSessionQuickCommandTests
         await vm.StartFileLoggingAsync(buffer, "socket.log");
 
         AddQuickCommand(vm, "心跳");
-        await vm.SendScriptCommand.ExecuteAsync(vm.Scripts[0]);
+        await vm.SendScriptCommand.ExecuteAsync(vm.QuickCommands[0]);
         await vm.SendFileStreamAsync(new MemoryStream([1, 2, 3]), "a.bin");
         await vm.StopFileLoggingAsync();
 
@@ -226,11 +226,11 @@ public sealed class SocketSessionQuickCommandTests
         var keepDialog = new NullDialogService();
         var keep = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" }, dialogService: keepDialog);
         AddQuickCommand(keep, "快捷1");
-        var script = Assert.Single(keep.Scripts);
+        var script = Assert.Single(keep.QuickCommands);
 
         await keep.DeleteScriptCommand.ExecuteAsync(script);
 
-        Assert.Single(keep.Scripts);
+        Assert.Single(keep.QuickCommands);
         Assert.Equal(LangStrings.Get("Socket_DeleteScript"), keepDialog.LastConfirmTitle);
         Assert.Equal(
             string.Format(CultureInfo.CurrentCulture, LangStrings.Get("Socket_DeleteScriptConfirm"), script.Name),
@@ -245,10 +245,45 @@ public sealed class SocketSessionQuickCommandTests
         var saved = 0;
         remove.ProjectChanged += (_, _) => saved++;
 
-        await remove.DeleteScriptCommand.ExecuteAsync(remove.Scripts[0]);
+        await remove.DeleteScriptCommand.ExecuteAsync(remove.QuickCommands[0]);
 
-        Assert.Equal("快捷2", Assert.Single(remove.Scripts).Name);
+        Assert.Equal("快捷2", Assert.Single(remove.QuickCommands).Name);
         Assert.Equal(1, saved);
+    }
+
+    [Fact]
+    public async Task 快捷指令与脚本分属两个列表_保存配置时合并导出()
+    {
+        await using var viewModel = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig
+            {
+                Name = "S",
+                PresetMessages =
+                [
+                    new SocketPresetMessageConfig { Name = "定时心跳", Content = "PING", ScriptType = DebugScriptType.Timed, Enabled = false, IntervalMilliseconds = 1000 },
+                    new SocketPresetMessageConfig { Name = "已存快捷", Content = "AT", ScriptType = DebugScriptType.Manual },
+                ],
+            });
+
+        // 恢复配置时按类型各归各列表
+        var quick = Assert.Single(viewModel.QuickCommands);
+        Assert.Equal("已存快捷", quick.Name);
+        var script = Assert.Single(viewModel.Scripts);
+        Assert.Equal("定时心跳", script.Name);
+
+        AddQuickCommand(viewModel, "新快捷");
+        Assert.Equal(2, viewModel.QuickCommands.Count);
+        Assert.Single(viewModel.Scripts);
+
+        // 保存工程时两类条目一起写入配置（快捷指令在前、脚本在后）
+        var exported = viewModel.ExportScripts();
+        Assert.Equal(["已存快捷", "新快捷", "定时心跳"], exported.Select(static s => s.Name));
+
+        // 删除快捷指令不影响脚本列表
+        viewModel.DeleteQuickCommandCommand.Execute(quick);
+        Assert.Equal("新快捷", Assert.Single(viewModel.QuickCommands).Name);
+        Assert.Single(viewModel.Scripts);
     }
 
     private static void AddQuickCommand(SocketSessionViewModel viewModel, string name)
@@ -441,7 +476,7 @@ public sealed class SocketSessionQuickCommandTests
         vm.QuickDraft.Content = "温度";
         vm.QuickDraft.TextEncoding = TextEncodingKind.Gbk;
         vm.AddQuickCommandCommand.Execute(null);
-        var quick = Assert.Single(vm.Scripts);
+        var quick = Assert.Single(vm.QuickCommands);
         Assert.Equal(TextEncodingKind.Gbk, quick.TextEncoding);
 
         await vm.SendScriptCommand.ExecuteAsync(quick);

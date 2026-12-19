@@ -49,11 +49,11 @@ public partial class QuickCommandFormView : UserControl
         }
 
         ShowSaveError(null);
-        var before = session.Scripts.Count;
+        var before = session.QuickCommands.Count;
         session.AddQuickCommandCommand.Execute(null);
-        if (session.Scripts.Count > before)
+        if (session.QuickCommands.Count > before)
         {
-            return Task.FromResult<string?>(LangStrings.Format("Mobile_QuickCommandAdded", session.Scripts[^1].Name));
+            return Task.FromResult<string?>(LangStrings.Format("Mobile_QuickCommandAdded", session.QuickCommands[^1].Name));
         }
 
         ShowSaveError(session.QuickDraft.ErrorMessage);

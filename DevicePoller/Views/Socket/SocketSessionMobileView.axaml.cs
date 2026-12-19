@@ -83,7 +83,7 @@ public partial class SocketSessionMobileView : UserControl
             return;
         }
 
-        var hasQuickCommands = viewModel.Scripts.Any(static script => !script.IsAutomated);
+        var hasQuickCommands = viewModel.QuickCommands.Count > 0;
         // 发送中把"发文件"换成"取消发送"，避免重复发起
         var fileSendItem = viewModel.IsSendingFile
             ? new MobileMenuItem(LangStrings.Get("Serial_CancelFileSend"), viewModel.CancelSendFileCommand)
@@ -113,7 +113,7 @@ public partial class SocketSessionMobileView : UserControl
         {
             // 删除走 ViewModel 既有的确认框；删完没有快捷指令时自动退出删除态
             await viewModel.DeleteScriptCommand.ExecuteAsync(script);
-            if (!viewModel.Scripts.Any(static item => !item.IsAutomated))
+            if (viewModel.QuickCommands.Count == 0)
             {
                 SetDeleteMode(false);
             }

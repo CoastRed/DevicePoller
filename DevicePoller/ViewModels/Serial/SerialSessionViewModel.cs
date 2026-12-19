@@ -384,8 +384,11 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>发送历史列表（最近 20 条去重置顶）</summary>
     public ObservableCollection<string> SendHistory { get; } = [];
 
-    /// <summary>预设脚本列表（复用 Socket 脚本项 ViewModel）</summary>
+    /// <summary>预设脚本列表（定时 / 自动回复脚本，复用 Socket 脚本项 ViewModel；快捷指令另见 <see cref="QuickCommands"/>）</summary>
     public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
+
+    /// <summary>快捷指令列表（手动发送的 <see cref="DebugScriptType.Manual"/> 条目，与脚本分开展示）</summary>
+    public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
 
     /// <summary>脚本新建/编辑表单（与网络调试共用）</summary>
     public SocketScriptFormViewModel ScriptForm { get; } = new();
@@ -1046,7 +1049,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
         StopTimedScript(script);
         script.EnabledChanged -= OnScriptEnabledChanged;
-        Scripts.Remove(script);
+        (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
         if (ReferenceEquals(EditingScript, script))
         {
             EditingScript = null;
@@ -1084,7 +1087,9 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [RelayCommand]
     private async Task ExportScriptsAsync()
     {
-        if (Scripts.Count == 0)
+        // 导出文件同时包含快捷指令与脚本，导入时按类型各归各列表
+        var presets = QuickCommands.Concat(Scripts).Select(static s => s.ToConfig()).ToList();
+        if (presets.Count == 0)
         {
             _toastService.ShowError(LangStrings.Get("Serial_ErrNoScriptsToExport"));
             return;
@@ -1103,9 +1108,9 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
         try
         {
-            var json = DebugPresetMessageSerializer.Serialize(Scripts.Select(static s => s.ToConfig()));
+            var json = DebugPresetMessageSerializer.Serialize(presets);
             await File.WriteAllTextAsync(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            _toastService.ShowSuccess(LangStrings.Format("Serial_ToastScriptsExported", Scripts.Count));
+            _toastService.ShowSuccess(LangStrings.Format("Serial_ToastScriptsExported", presets.Count));
         }
         catch (Exception ex)
         {
@@ -1170,7 +1175,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         Name = Name,
         Group = Group,
         Settings = BuildCurrentSettings(),
-        PresetMessages = Scripts.Select(static s => s.ToConfig()).ToList(),
+        PresetMessages = QuickCommands.Concat(Scripts).Select(static s => s.ToConfig()).ToList(),
     };
 
     /// <summary>刷新依赖当前语言的展示文案</summary>
@@ -1519,10 +1524,11 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         }
     }
 
+    // 手动条目进快捷指令列表，其余进脚本列表
     private void AddScriptItem(SocketScriptItemViewModel item)
     {
         item.EnabledChanged += OnScriptEnabledChanged;
-        Scripts.Add(item);
+        (item.IsAutomated ? Scripts : QuickCommands).Add(item);
     }
 
     private void OnScriptEnabledChanged(object? sender, EventArgs e)

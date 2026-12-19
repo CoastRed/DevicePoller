@@ -313,10 +313,12 @@ public sealed class SerialSessionViewModelTests : IDisposable
         ]);
         await File.WriteAllTextAsync(jsonPath, json);
 
+        // 手动类型导入后归入快捷指令列表，不进入脚本列表
         var imported = await vm.ImportScriptsFromPathAsync(jsonPath);
         Assert.Equal(1, imported);
-        Assert.Single(vm.Scripts);
-        Assert.Equal("读版本", vm.Scripts[0].Name);
+        var quick = Assert.Single(vm.QuickCommands);
+        Assert.Equal("读版本", quick.Name);
+        Assert.Empty(vm.Scripts);
     }
 
     [Fact]
@@ -385,7 +387,8 @@ public sealed class SerialSessionViewModelTests : IDisposable
         vm.QuickDraft.Name = "心跳";
         vm.QuickDraft.Content = "PING";
         vm.AddQuickCommandCommand.Execute(null);
-        var script = Assert.Single(vm.Scripts);
+        var script = Assert.Single(vm.QuickCommands);
+        Assert.Empty(vm.Scripts);
 
         await vm.SendScriptCommand.ExecuteAsync(script);
         Assert.Single(factory.CreatedSessions[0].SentPayloads);
@@ -401,9 +404,42 @@ public sealed class SerialSessionViewModelTests : IDisposable
         Assert.Equal("PING", clipboardText);
         Assert.NotEmpty(toast.Successes);
 
-        // 气泡确认删除命令移除脚本
+        // 气泡确认删除命令移除快捷指令
         vm.DeleteQuickCommandCommand.Execute(script);
-        Assert.Empty(vm.Scripts);
+        Assert.Empty(vm.QuickCommands);
+    }
+
+    [Fact]
+    public async Task 快捷指令与脚本分属两个列表_保存配置时合并导出()
+    {
+        var factory = new StubSerialSessionFactory();
+        var config = CreateConfig(c =>
+        {
+            c.PresetMessages.Add(new SocketPresetMessageConfig { Name = "定时轮询", Content = "01 03", ScriptType = DebugScriptType.Timed, Enabled = false, IntervalMilliseconds = 1000 });
+            c.PresetMessages.Add(new SocketPresetMessageConfig { Name = "已存快捷", Content = "AT", ScriptType = DebugScriptType.Manual });
+        });
+        await using var vm = new SerialSessionViewModel(factory, config, dispatchToUi: static a => a(), uiFlushIntervalMs: 0);
+
+        // 恢复配置时按类型各归各列表
+        var quick = Assert.Single(vm.QuickCommands);
+        Assert.Equal("已存快捷", quick.Name);
+        var script = Assert.Single(vm.Scripts);
+        Assert.Equal("定时轮询", script.Name);
+
+        vm.QuickDraft.Name = "新快捷";
+        vm.QuickDraft.Content = "AT+VER";
+        vm.AddQuickCommandCommand.Execute(null);
+        Assert.Equal(2, vm.QuickCommands.Count);
+        Assert.Single(vm.Scripts);
+
+        // 保存工程时两类条目一起写入配置（快捷指令在前、脚本在后）
+        var saved = vm.ToConfig().PresetMessages;
+        Assert.Equal(["已存快捷", "新快捷", "定时轮询"], saved.Select(static s => s.Name));
+
+        // 删除快捷指令不影响脚本列表
+        vm.DeleteQuickCommandCommand.Execute(quick);
+        Assert.Equal("新快捷", Assert.Single(vm.QuickCommands).Name);
+        Assert.Single(vm.Scripts);
     }
 
     private sealed class InlineClipboard(Action<string> onSet) : IClipboardService
@@ -462,7 +498,7 @@ public sealed class SerialSessionViewModelTests : IDisposable
         vm.QuickDraft.Content = "温度";
         vm.QuickDraft.TextEncoding = TextEncodingKind.Gbk;
         vm.AddQuickCommandCommand.Execute(null);
-        var quick = vm.Scripts.Last();
+        var quick = Assert.Single(vm.QuickCommands);
         Assert.Equal(TextEncodingKind.Gbk, quick.TextEncoding);
         Assert.Equal("GBK", quick.EncodingDisplay);
 
