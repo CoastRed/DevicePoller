@@ -5,6 +5,16 @@ namespace DevicePoller.Core.Tests.Messaging;
 
 public sealed class MessageDataEncoderTests
 {
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void 文本模式解析_Null或空文本视为无内容(string? text)
+    {
+        // 输入框清空时绑定可能回写 null，解析不能抛异常
+        Assert.True(MessageDataEncoder.TryParse(text, false, TextEncodingKind.Utf8, out var data));
+        Assert.Empty(data);
+    }
     [Fact]
     public void TryParse_十六进制支持分隔符与0x前缀()
     {

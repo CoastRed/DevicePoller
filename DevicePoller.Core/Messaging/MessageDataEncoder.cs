@@ -26,12 +26,18 @@ public static class MessageDataEncoder
     };
 
     /// <summary>按编码模式把输入文本解析为字节数组（默认 UTF-8）</summary>
-    public static bool TryParse(string text, bool useHex, out byte[] data)
+    public static bool TryParse(string? text, bool useHex, out byte[] data)
         => TryParse(text, useHex, TextEncodingKind.Utf8, out data);
 
-    /// <summary>按编码模式与字符集把输入文本解析为字节数组</summary>
-    public static bool TryParse(string text, bool useHex, TextEncodingKind encodingKind, out byte[] data)
+    /// <summary>按编码模式与字符集把输入文本解析为字节数组；null / 空文本视为无内容（输入框清空时绑定值可能为 null）</summary>
+    public static bool TryParse(string? text, bool useHex, TextEncodingKind encodingKind, out byte[] data)
     {
+        if (string.IsNullOrEmpty(text))
+        {
+            data = [];
+            return true;
+        }
+
         if (useHex)
         {
             return TryParseHex(text, out data);

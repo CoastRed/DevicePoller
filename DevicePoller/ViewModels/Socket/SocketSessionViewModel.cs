@@ -360,9 +360,17 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     }
 
 
-    /// <summary>发送区内容文本</summary>
+    /// <summary>发送区内容文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
     [ObservableProperty]
-    public partial string InputText { get; set; }
+    public partial string InputText { get; set; } = string.Empty;
+
+    partial void OnInputTextChanged(string value)
+    {
+        if (value is null)
+        {
+            InputText = string.Empty;
+        }
+    }
 
     /// <summary>会话是否正在运行</summary>
     [ObservableProperty]

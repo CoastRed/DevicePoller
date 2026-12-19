@@ -327,9 +327,17 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [NotifyPropertyChangedFor(nameof(HasCustomSuffix))]
     public partial string CustomSuffix { get; set; } = string.Empty;
 
-    /// <summary>发送区输入文本</summary>
+    /// <summary>发送区输入文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
     [ObservableProperty]
-    public partial string InputText { get; set; }
+    public partial string InputText { get; set; } = string.Empty;
+
+    partial void OnInputTextChanged(string value)
+    {
+        if (value is null)
+        {
+            InputText = string.Empty;
+        }
+    }
 
     /// <summary>累计发送字节数</summary>
     [ObservableProperty]
