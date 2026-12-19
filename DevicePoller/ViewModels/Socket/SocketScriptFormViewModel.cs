@@ -823,6 +823,18 @@ public sealed partial class QuickCommandDraftViewModel : ViewModelBase
         ErrorMessage = string.Empty;
     }
 
+    /// <summary>从已有快捷指令装载草稿（编辑表单）</summary>
+    public void LoadFrom(SocketScriptItemViewModel source)
+    {
+        Name = source.Name;
+        Content = source.Content;
+        SelectedMode = ModeOptions.First(option => option.UseHex == source.UseHex);
+        TextEncoding = source.TextEncoding;
+        ChecksumMode = source.ChecksumMode;
+        TerminatorMode = source.TerminatorMode;
+        ErrorMessage = string.Empty;
+    }
+
     /// <summary>重置为空白草稿</summary>
     public void Reset()
     {

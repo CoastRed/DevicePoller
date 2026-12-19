@@ -380,6 +380,10 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>快捷指令列表（手动发送的 <see cref="DebugScriptType.Manual"/> 条目，与脚本分开展示）</summary>
     public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
 
+    /// <summary>移动端快捷指令下拉框当前选中的条目（发送 / 编辑 / 删除的对象）</summary>
+    [ObservableProperty]
+    public partial SocketScriptItemViewModel? SelectedQuickCommand { get; set; }
+
     /// <summary>抽屉当前页签（快捷指令/脚本管理）</summary>
     [ObservableProperty]
     public partial SocketScriptDrawerTab ActiveDrawerTab { get; set; } = SocketScriptDrawerTab.Quick;
@@ -880,6 +884,53 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         RaiseProjectChanged();
     }
 
+    /// <summary>把快捷指令草稿回写到已有条目（移动端编辑表单保存；校验失败时把错误留在草稿上）</summary>
+    [RelayCommand]
+    private void UpdateQuickCommand(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        var errorKey = QuickDraft.Validate();
+        if (errorKey is not null)
+        {
+            QuickDraft.ErrorMessage = LangStrings.Get(errorKey);
+            return;
+        }
+
+        script.Name = QuickDraft.Name.Trim();
+        script.Content = QuickDraft.Content;
+        script.UseHex = QuickDraft.UseHex;
+        script.TextEncoding = QuickDraft.TextEncoding;
+        script.ChecksumMode = QuickDraft.ChecksumMode;
+        script.TerminatorMode = QuickDraft.TerminatorMode;
+        RaiseProjectChanged();
+        QuickDraft.Reset();
+    }
+
+    /// <summary>删除快捷指令前弹确认框（移动端菜单入口；无对话框服务时直接删除）</summary>
+    [RelayCommand]
+    private async Task ConfirmDeleteQuickCommandAsync(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        if (_dialogService is not null
+            && !await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mobile_DeleteQuickCommand"),
+                LangStrings.Get("Script_DeleteQuickConfirm")))
+        {
+            return;
+        }
+
+        RemoveScriptItem(script);
+        RaiseProjectChanged();
+    }
+
     /// <summary>手动发送脚本内容（发送区输入框不受影响）</summary>
     [RelayCommand]
     private async Task SendScriptAsync(SocketScriptItemViewModel? script)
@@ -889,7 +940,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             return;
         }
 
-        await SendScriptCoreAsync(script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false, showError: true);
+        await SendScriptCoreAsync(script, GetCurrentTargetId(), CurrentTargetDisplay, isAutoReply: false, showError: true);
     }
     /// <summary>清空搜索关键字</summary>
     [RelayCommand]
@@ -999,7 +1050,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             return;
         }
 
-        AddLog(true, SelectedClient?.Display ?? BuildTargetText(), MessageDataEncoder.ToDisplayText(sendData, UseHex, TextEncoding), UseHex, TextEncoding);
+        AddLog(true, CurrentTargetDisplay, MessageDataEncoder.ToDisplayText(sendData, UseHex, TextEncoding), UseHex, TextEncoding);
         if (ClearInputAfterSend)
         {
             InputText = string.Empty;
@@ -1119,6 +1170,10 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
 
         script.EnabledChanged -= OnScriptEnabledChanged;
         (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
+        if (ReferenceEquals(SelectedQuickCommand, script))
+        {
+            SelectedQuickCommand = null;
+        }
     }
 
     /// <summary>脚本启用开关变化时实时启停其定时发送</summary>
@@ -1193,7 +1248,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>定时到点发送脚本内容</summary>
     private async Task RunTimedScriptAsync(TimedScriptRun run)
     {
-        await SendScriptCoreAsync(run.Script, GetCurrentTargetId(), SelectedClient?.Display ?? BuildTargetText(), isAutoReply: false);
+        await SendScriptCoreAsync(run.Script, GetCurrentTargetId(), CurrentTargetDisplay, isAutoReply: false);
     }
 
     /// <summary>检查启用中的自动回复脚本（首条命中即回复，配置的规则需全部命中）：服务端定向回复来源客户端，客户端 / UDP 会话回复到会话配置的对端</summary>
@@ -1322,6 +1377,9 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>当前定向发送目标（全部客户端映射为 null 广播）</summary>
     private string? GetCurrentTargetId()
         => SelectedClient is { IsAllClients: false } client ? client.Id : null;
+
+    /// <summary>发送日志显示的对端：服务端显示所选客户端，客户端 / UDP 会话显示会话目标地址</summary>
+    private string CurrentTargetDisplay => IsServerKind ? SelectedClient?.Display ?? BuildTargetText() : BuildTargetText();
 
     /// <summary>同步全部定时脚本启停（保存与连接后调用）</summary>
     private void SyncTimedScripts()

@@ -1,0 +1,9 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DevicePoller.Views.Mobile.MobileSnackbar"
+             IsVisible="False">
+    <!-- 移动端 Toast：贴底居中的深色短消息条，替代桌面式右上角通知卡片 -->
+    <Border x:Name="Surface" Classes="mobileSnackbar" MaxWidth="520" MinHeight="44" Padding="16,10" HorizontalAlignment="Center">
+        <TextBlock x:Name="Message" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </Border>
+</UserControl>

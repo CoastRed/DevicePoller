@@ -170,7 +170,7 @@ public partial class App : Application
         {
             if (TopLevel.GetTopLevel(view) is { } host)
             {
-                provider.GetRequiredService<ToastService>().Install(host);
+                provider.GetRequiredService<ToastService>().Install(host, view.Snackbar);
                 provider.GetRequiredService<ClipboardService>().Install(host);
             }
 

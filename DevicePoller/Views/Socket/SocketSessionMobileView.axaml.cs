@@ -9,19 +9,16 @@ using DevicePoller.Views.Mobile;
 
 namespace DevicePoller.Views.Socket;
 
-/// <summary>移动端网络调试收发页：顶部操作行（启停 / 清空 / 菜单：导出日志、实时落盘、删除快捷指令）+ 快捷指令芯片区 + 日志自动滚动 + 文本 / 十六进制输入发送</summary>
+/// <summary>移动端网络调试收发页：顶部操作行（启停 / 清空 / 菜单：导出日志、发文件、实时落盘）+ 快捷指令下拉发送 + 日志自动滚动 + 发送栏（模式 / 编码 / 校验 / 结束符）</summary>
 public partial class SocketSessionMobileView : UserControl
 {
     #region 字段与构造
 
     private INotifyCollectionChanged? _observedLog;
-    private bool _isDeleteMode;
-    private readonly IRelayCommand _enterDeleteModeCommand;
 
     public SocketSessionMobileView()
     {
         InitializeComponent();
-        _enterDeleteModeCommand = new RelayCommand(() => SetDeleteMode(true));
         DataContextChanged += (_, _) => ObserveLog();
     }
 
@@ -42,7 +39,7 @@ public partial class SocketSessionMobileView : UserControl
 
     #endregion
 
-    #region 日志滚动
+    #region 日志滚动与复制
 
     private void ObserveLog()
     {
@@ -71,11 +68,19 @@ public partial class SocketSessionMobileView : UserControl
         }
     }
 
+    // 命令以强类型从视图 DataContext 取，避免反射式跨层绑定
+    private void OnCopyLogClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: SocketLogEntry entry } && DataContext is SocketSessionViewModel viewModel)
+        {
+            viewModel.CopyLogEntryCommand.Execute(entry);
+        }
+    }
+
     #endregion
 
     #region 菜单
 
-    // 命令以强类型从视图 DataContext 取；实时落盘文案随当前状态切换
     private void OnMoreClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is not Control anchor || DataContext is not SocketSessionViewModel viewModel)
@@ -83,7 +88,6 @@ public partial class SocketSessionMobileView : UserControl
             return;
         }
 
-        var hasQuickCommands = viewModel.QuickCommands.Count > 0;
         // 发送中把"发文件"换成"取消发送"，避免重复发起
         var fileSendItem = viewModel.IsSendingFile
             ? new MobileMenuItem(LangStrings.Get("Serial_CancelFileSend"), viewModel.CancelSendFileCommand)
@@ -94,51 +98,31 @@ public partial class SocketSessionMobileView : UserControl
             fileSendItem,
             new MobileMenuItem(
                 LangStrings.Get(viewModel.IsFileLogging ? "Serial_FileLoggingStop" : "Serial_FileLoggingStart"),
-                viewModel.ToggleFileLoggingCommand),
-            new MobileMenuItem(LangStrings.Get("Mobile_DeleteQuickCommand"), _enterDeleteModeCommand, IsEnabled: hasQuickCommands, IsDangerous: true));
+                viewModel.ToggleFileLoggingCommand));
     }
 
-    #endregion
-
-    #region 快捷指令
-
-    private async void OnQuickChipClicked(object? sender, RoutedEventArgs e)
+    // 快捷指令菜单：新建 / 编辑走全屏表单页，删除带确认框；编辑与删除针对下拉框当前选中项
+    private void OnQuickMenuClicked(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: SocketScriptItemViewModel script } || DataContext is not SocketSessionViewModel viewModel)
+        if (sender is not Control anchor || DataContext is not SocketSessionViewModel viewModel)
         {
             return;
         }
 
-        if (_isDeleteMode)
-        {
-            // 删除走 ViewModel 既有的确认框；删完没有快捷指令时自动退出删除态
-            await viewModel.DeleteScriptCommand.ExecuteAsync(script);
-            if (viewModel.QuickCommands.Count == 0)
-            {
-                SetDeleteMode(false);
-            }
-
-            return;
-        }
-
-        await viewModel.SendScriptCommand.ExecuteAsync(script);
-    }
-
-    private async void OnNewQuickClicked(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is SocketSessionViewModel viewModel)
-        {
-            await QuickCommandFormView.PushAsync(this, viewModel);
-        }
-    }
-
-    private void OnDeleteModeDoneClicked(object? sender, RoutedEventArgs e) => SetDeleteMode(false);
-
-    // 删除态只影响芯片区样式（红 ✕、新建换成完成），不引入 ViewModel 状态
-    private void SetDeleteMode(bool enabled)
-    {
-        _isDeleteMode = enabled;
-        QuickChipPanel.Classes.Set("deleteMode", enabled);
+        var selected = viewModel.SelectedQuickCommand;
+        MobilePage.ShowCardMenu(
+            anchor,
+            new MobileMenuItem(LangStrings.Get("Script_AddQuick"), new AsyncRelayCommand(() => QuickCommandFormView.PushAsync(this, viewModel))),
+            new MobileMenuItem(
+                LangStrings.Get("Mobile_EditQuickCommand"),
+                new AsyncRelayCommand(() => QuickCommandFormView.PushAsync(this, viewModel, selected)),
+                IsEnabled: selected is not null),
+            new MobileMenuItem(
+                LangStrings.Get("Mobile_DeleteQuickCommand"),
+                viewModel.ConfirmDeleteQuickCommandCommand,
+                Parameter: selected,
+                IsEnabled: selected is not null,
+                IsDangerous: true));
     }
 
     #endregion

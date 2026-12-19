@@ -286,6 +286,81 @@ public sealed class SocketSessionQuickCommandTests
         Assert.Single(viewModel.Scripts);
     }
 
+    [Fact]
+    public void 编辑快捷指令_草稿回写到已有条目并保存工程()
+    {
+        var viewModel = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" });
+        AddQuickCommand(viewModel, "快捷1");
+        var script = Assert.Single(viewModel.QuickCommands);
+        var saved = 0;
+        viewModel.ProjectChanged += (_, _) => saved++;
+
+        // 编辑表单先把条目装入草稿，再修改名称与模式
+        viewModel.QuickDraft.LoadFrom(script);
+        viewModel.QuickDraft.Name = "改名";
+        viewModel.QuickDraft.Content = "AA BB";
+        viewModel.QuickDraft.SelectedMode = viewModel.QuickDraft.ModeOptions.First(static option => option.UseHex);
+        viewModel.QuickDraft.TerminatorMode = SendTerminatorMode.Crlf;
+        viewModel.UpdateQuickCommandCommand.Execute(script);
+
+        var updated = Assert.Single(viewModel.QuickCommands);
+        Assert.Same(script, updated);
+        Assert.Equal("改名", updated.Name);
+        Assert.Equal("AA BB", updated.Content);
+        Assert.True(updated.UseHex);
+        Assert.Equal(SendTerminatorMode.Crlf, updated.TerminatorMode);
+        Assert.Equal(1, saved);
+        // 保存后草稿清空
+        Assert.Equal(string.Empty, viewModel.QuickDraft.Name);
+    }
+
+    [Fact]
+    public void 编辑快捷指令_名称为空时不修改并提示错误()
+    {
+        var viewModel = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" });
+        AddQuickCommand(viewModel, "快捷1");
+        var script = Assert.Single(viewModel.QuickCommands);
+
+        viewModel.QuickDraft.LoadFrom(script);
+        viewModel.QuickDraft.Name = " ";
+        viewModel.UpdateQuickCommandCommand.Execute(script);
+
+        Assert.Equal("快捷1", script.Name);
+        Assert.Equal(LangStrings.Get("Script_ErrorName"), viewModel.QuickDraft.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task 删除快捷指令_未确认时保留_确认后移除并清空下拉选中项()
+    {
+        var keepDialog = new NullDialogService();
+        var keep = new SocketSessionViewModel(new StubSocketSessionFactory(), new SocketSessionConfig { Name = "S" }, dialogService: keepDialog);
+        AddQuickCommand(keep, "快捷1");
+        AddQuickCommand(keep, "快捷2");
+        var target = keep.QuickCommands[0];
+        keep.SelectedQuickCommand = target;
+
+        await keep.ConfirmDeleteQuickCommandCommand.ExecuteAsync(target);
+
+        Assert.Equal(2, keep.QuickCommands.Count);
+        Assert.Same(target, keep.SelectedQuickCommand);
+        Assert.Equal(LangStrings.Get("Mobile_DeleteQuickCommand"), keepDialog.LastConfirmTitle);
+        Assert.Equal(LangStrings.Get("Script_DeleteQuickConfirm"), keepDialog.LastConfirmMessage);
+
+        var remove = new SocketSessionViewModel(
+            new StubSocketSessionFactory(),
+            new SocketSessionConfig { Name = "S" },
+            dialogService: new NullDialogService(confirm: true));
+        AddQuickCommand(remove, "快捷1");
+        AddQuickCommand(remove, "快捷2");
+        var removed = remove.QuickCommands[0];
+        remove.SelectedQuickCommand = removed;
+
+        await remove.ConfirmDeleteQuickCommandCommand.ExecuteAsync(removed);
+
+        Assert.Equal("快捷2", Assert.Single(remove.QuickCommands).Name);
+        Assert.Null(remove.SelectedQuickCommand);
+    }
+
     private static void AddQuickCommand(SocketSessionViewModel viewModel, string name)
     {
         viewModel.QuickDraft.Name = name;

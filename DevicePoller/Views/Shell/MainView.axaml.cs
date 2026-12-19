@@ -39,6 +39,9 @@ public partial class MainView : UserControl
     /// <summary>模态覆盖层，移动端对话框 / 确认框的宿主，由 App 在挂载后绑定到 DialogHost</summary>
     internal DialogOverlayLayer DialogLayer => OverlayLayer;
 
+    /// <summary>移动端底部 Snackbar 宿主（单视图平台的 Toast 由 ToastService 挂载）</summary>
+    internal MobileSnackbar Snackbar => SnackbarHost;
+
     public MainView()
     {
         InitializeComponent();

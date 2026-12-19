@@ -651,5 +651,9 @@
   <data name="Mobile_SendChecksum" xml:space="preserve"><value>校验</value></data>
   <data name="Mobile_SendTerminator" xml:space="preserve"><value>结束符</value></data>
   <data name="Mobile_QuickCommandAdded" xml:space="preserve"><value>已添加快捷指令「{0}」</value></data>
+  <data name="Mobile_QuickCommandUpdated" xml:space="preserve"><value>已更新快捷指令「{0}」</value></data>
+  <data name="Mobile_EditQuickCommand" xml:space="preserve"><value>编辑快捷指令</value></data>
+  <data name="Mobile_QuickCommandEmptyHint" xml:space="preserve"><value>暂无快捷指令，点「⋯」新建</value></data>
+  <data name="Mobile_QuickCommandPick" xml:space="preserve"><value>选择快捷指令</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>暂无会话，点击下方「新建会话」开始调试</value></data>
 </root>
