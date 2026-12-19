@@ -47,26 +47,33 @@
         <ListBox x:Name="LogList" Grid.Row="2" Classes="mobileList" Margin="0,0,0,6" ItemsSource="{Binding FilteredLogEntries}">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SocketLogEntry">
-                    <Grid ColumnDefinitions="Auto,*" Margin="0,2">
-                        <TextBlock Grid.Column="0" Classes="mobileLogTime" Text="{Binding TimeText}" VerticalAlignment="Top" Margin="0,2,8,0" />
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <Panel>
-                                <Border Classes="mobileLogTxBadge" IsVisible="{Binding !IsIncoming}" HorizontalAlignment="Left"><TextBlock Text="{Binding DirectionLabel}" /></Border>
-                                <Border Classes="mobileLogRxBadge" IsVisible="{Binding IsIncoming}" HorizontalAlignment="Left"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                    <!-- 时间与方向标签同一行，内容另起一行靠左顶格（时间不再独占左列把内容挤到行中部） -->
+                    <StackPanel Margin="0,2" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Classes="mobileLogTime" Text="{Binding TimeText}" VerticalAlignment="Center" />
+                            <Panel VerticalAlignment="Center" IsVisible="{Binding !IsSystem}">
+                                <Border Classes="mobileLogTxBadge" IsVisible="{Binding !IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
+                                <Border Classes="mobileLogRxBadge" IsVisible="{Binding IsIncoming}"><TextBlock Text="{Binding DirectionLabel}" /></Border>
                             </Panel>
-                            <TextBlock Classes="mobileLogContent" Classes.incoming="{Binding IsIncoming}" Classes.system="{Binding IsSystem}" Text="{Binding Content}" />
                         </StackPanel>
-                    </Grid>
+                        <TextBlock Classes="mobileLogContent" Classes.incoming="{Binding IsIncoming}" Classes.system="{Binding IsSystem}" Text="{Binding Content}" />
+                    </StackPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
+        <!-- 发送栏：第一行为十六进制 / 文本模式切换与"发送后清除输入"选项，第二行为输入框与发送按钮 -->
         <Border Grid.Row="3" Classes="mobileField" Margin="0,0,0,8">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <ToggleButton Grid.Column="0" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox Grid.Column="1" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />
-                <Button Grid.Column="2" Classes="primaryAction" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
-            </Grid>
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <ToggleButton Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex, Mode=TwoWay}" VerticalAlignment="Center" />
+                    <CheckBox MinHeight="36" Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearAfterSend}}" IsChecked="{Binding ClearInputAfterSend}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />
+                    <Button Grid.Column="1" Classes="primaryAction" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
+                </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>
