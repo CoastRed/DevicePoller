@@ -47,13 +47,53 @@ Release 附件命名：
 - CI 产出的调试签名 APK 与发布包 ABI 相同，可直接安装到真机；模拟器安装请用 VS 部署
 - 应用 ID 为 `io.github.coastred.devicepoller`（`ApplicationId`）。Android 以应用 ID 识别同一应用，对外发布后不能再改
 
-创建正式密钥库（`keytool` 位于 JDK 的 `bin` 目录；密钥库与密码务必备份，丢失后将无法更新已安装的应用）：
+正式签名配置分三步：生成密钥库 → 核对并备份 → 写入仓库 Secret。`keytool` 位于 JDK 的 `bin` 目录；密钥库与密码务必备份，丢失后将无法更新已安装的应用；密钥库文件、密码及其 Base64 内容都不要提交进仓库或写进任何文档。
+
+#### 步骤 1：生成密钥库
+
+密钥库放在仓库之外（下文以 `C:\keys` 为例）：
 
 ```shell
-keytool -genkeypair -v -keystore devicepoller-release.jks -alias devicepoller -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkeypair -v -keystore C:\keys\devicepoller-release.jks -alias devicepoller -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-转为 Base64 后填入仓库 Secret：
+Windows 上 `keytool` 不在 PATH 时，用 JDK 里的完整路径执行（路径按本机实际 JDK 调整；.NET Android 工作负载自带的 JDK 通常在 `C:\Program Files\Android\openjdk\...\bin`）：
+
+```powershell
+& "C:\Program Files\Android\openjdk\jdk-21.0.13.1\bin\keytool.exe" -genkeypair -v -keystore C:\keys\devicepoller-release.jks -alias devicepoller -keyalg RSA -keysize 2048 -validity 10000
+```
+
+按提示填写（交互输入不回显）：
+
+| 提示 | 填写 |
+|---|---|
+| 密钥库口令（两次） | 自定强密码并妥善保管 |
+| 名与姓（CN）/ 组织（O） | 如 `DevicePoller` / `CoastRed`，组织单位可直接回车 |
+| 城市 / 省份 / 国家代码 | 国家代码填两个字母，中国为 `CN` |
+| 信息是否正确 | `y` |
+| `<devicepoller>` 的密钥口令 | 直接回车（与密钥库口令相同；PKCS12 格式要求两者一致） |
+
+`-validity 10000` 约 27 年，满足 Google Play 对签名有效期（至少到 2033 年）的要求。
+
+#### 步骤 2：核对并备份
+
+```shell
+keytool -list -v -keystore C:\keys\devicepoller-release.jks
+```
+
+输出应包含别名 `devicepoller` 与 SHA-256 指纹。把 `.jks` 文件与密码一起备份到密码管理器或加密盘。
+
+#### 步骤 3：写入仓库 Secret
+
+在仓库目录下用 `gh` 直接写入（需已 `gh auth login`；Base64 由命令即时生成，不经剪贴板）：
+
+```powershell
+gh secret set ANDROID_KEYSTORE_BASE64 --repo CoastRed/DevicePoller --body ([Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\keys\devicepoller-release.jks')))
+gh secret set ANDROID_KEYSTORE_ALIAS --repo CoastRed/DevicePoller --body "devicepoller"
+gh secret list --repo CoastRed/DevicePoller
+```
+
+密码建议在网页「Settings → Secrets and variables → Actions → New repository secret」手工录入 `ANDROID_KEYSTORE_PASSWORD`，避免留在本机命令历史；`ANDROID_KEY_PASSWORD` 无需配置（密钥口令与密钥库口令相同）。也可在网页端录入全部三个 Secret，Base64 用下面任一命令生成后复制：
 
 ```shell
 # Linux
@@ -64,8 +104,9 @@ base64 -i devicepoller-release.jks | tr -d '\n'
 
 ```powershell
 # PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\keys\devicepoller-release.jks'))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\keys\devicepoller-release.jks')) | Set-Clipboard
 ```
+
 
 本地打包：`scripts/publish-android.ps1`
 
@@ -105,7 +146,7 @@ Base64 转换命令同 Android。
 
 ## 5. Secret 清单
 
-发布到本仓库 Release 使用工作流内置的 `GITHUB_TOKEN`，不需要配置访问令牌。以下 Secret 仅在需要移动端正式签名时，于本仓库「Settings → Secrets and variables → Actions」中配置：
+发布到本仓库 Release 使用工作流内置的 `GITHUB_TOKEN`，不需要配置访问令牌。以下 Secret 仅在需要移动端正式签名时，于本仓库「Settings → Secrets and variables → Actions」中配置，或用 `gh secret set` 命令行写入（见 4.1 步骤 3）：
 
 | 名称 | 何时必需 | 说明 |
 |---|---|---|
