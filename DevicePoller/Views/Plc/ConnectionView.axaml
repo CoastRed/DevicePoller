@@ -11,7 +11,7 @@
 
     <TabControl Classes="workMode" Container.Name="connectionRoot" Container.Sizing="Width">
         <TabControl.Styles>
-            <!-- 移动端 / 窄窗口：读写两栏改为上下堆叠 -->
+            <!-- 窄窗口（平板竖屏 / 桌面窄窗）：读写两栏改为上下堆叠；手机档走 ConnectionMobileView，不进此视图 -->
                 <!-- 列位置由样式给出：XAML 本地值会压过容器查询里的 Grid.Column -->
                 <Style Selector="Border.readColumn">
                     <Setter Property="Grid.Column" Value="0" />

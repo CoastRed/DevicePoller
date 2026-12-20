@@ -229,6 +229,7 @@ public sealed class MainViewModelTests
     {
         // 手机档：登记了移动 View 的页面取移动路由，未登记的沿用桌面 View
         Assert.Equal(typeof(PlcClientMobileView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Phone));
+        Assert.Equal(typeof(ConnectionMobileView), ViewLocator.GetViewType(typeof(ConnectionViewModel), DeviceClass.Phone));
         Assert.Equal(typeof(PlcMonitorMobileView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), DeviceClass.Phone));
         Assert.Equal(typeof(PlcSimulatorMobileView), ViewLocator.GetViewType(typeof(PlcSimulatorViewModel), DeviceClass.Phone));
         Assert.Equal(typeof(SocketDebugMobileView), ViewLocator.GetViewType(typeof(SocketDebugViewModel), DeviceClass.Phone));
@@ -241,6 +242,8 @@ public sealed class MainViewModelTests
         // 平板与桌面：始终走桌面路由，平板复用桌面 View 并由容器查询加固
         Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Tablet));
         Assert.Equal(typeof(PlcMonitorView), ViewLocator.GetViewType(typeof(PlcMonitorViewModel), DeviceClass.Tablet));
+        Assert.Equal(typeof(ConnectionView), ViewLocator.GetViewType(typeof(ConnectionViewModel), DeviceClass.Tablet));
+        Assert.Equal(typeof(ConnectionView), ViewLocator.GetViewType(typeof(ConnectionViewModel), DeviceClass.Desktop));
         Assert.Equal(typeof(PlcClientView), ViewLocator.GetViewType(typeof(PlcClientViewModel), DeviceClass.Desktop));
         Assert.Equal(typeof(ConfigView), ViewLocator.GetViewType(typeof(ConfigViewModel), DeviceClass.Desktop));
         Assert.False(ViewLocator.HasMobileView(typeof(ConfigViewModel)));

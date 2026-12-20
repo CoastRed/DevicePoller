@@ -43,6 +43,7 @@ public sealed class ViewLocator : IDataTemplate
 
         // 手机档：列表 → 详情栈式页面，ViewModel 与桌面完全相同，仅 View 不同
         RegisterMobile<PlcClientViewModel, PlcClientMobileView>();
+        RegisterMobile<ConnectionViewModel, ConnectionMobileView>();
         RegisterMobile<PlcMonitorViewModel, PlcMonitorMobileView>();
         RegisterMobile<MonitorGroupViewModel, MonitorGroupMobileView>();
         RegisterMobile<MonitorPointRow, MonitorPointMobileView>();

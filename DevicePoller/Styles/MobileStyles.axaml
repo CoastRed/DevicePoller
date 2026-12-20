@@ -241,6 +241,30 @@
     <Style Selector="Border.mobileSnackbar.error TextBlock">
         <Setter Property="Foreground" Value="White" />
     </Style>
+    <!-- ===== 移动端页面页签（连接详情：读取 / 写入 / 轮询监视）：沿用桌面连接页的胶囊页签视觉，左边距对齐页面内容 ===== -->
+    <Style Selector="TabControl.mobileTabs">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabControl.mobileTabs TabItem">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Margin" Value="0,2,4,4" />
+    </Style>
+    <Style Selector="TabControl.mobileTabs TabItem:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
+    </Style>
+    <Style Selector="TabControl.mobileTabs TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    </Style>
     <!-- ===== 会话页下拉框：与同行按钮等高对齐 ===== -->
     <Style Selector="ComboBox.mobilePick">
         <Setter Property="MinHeight" Value="36" />

@@ -1,0 +1,290 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Plc"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="720"
+             x:Class="DevicePoller.Views.Plc.ConnectionMobileView"
+             x:DataType="vm:ConnectionViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="10,8,10,0" MaxWidth="860" HorizontalAlignment="Stretch">
+        <!-- 连接行：状态 + 连接 / 断开（桌面放在顶栏的连接按钮，手机档移到详情页顶部） -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
+            <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="mobileCardMeta" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="primaryAction" MinHeight="40" VerticalAlignment="Center"
+                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Connect}}" Command="{Binding ConnectCommand}"
+                    IsVisible="{Binding !IsConnected}" />
+            <Button Grid.Column="2" Classes="softAction" MinHeight="40" VerticalAlignment="Center"
+                    Content="{l:Localize {x:Static loc:StringsKeys.Conn_Disconnect}}" Command="{Binding DisconnectCommand}"
+                    IsVisible="{Binding IsConnected}" />
+        </Grid>
+
+        <!-- 页签拆为 读取 / 写入 / 轮询监视：手机上不再把读写两卡上下堆叠在同一页，每页内容独立滚动 -->
+        <TabControl Grid.Row="1" Classes="mobileTabs">
+            <TabItem Header="{l:Localize {x:Static loc:StringsKeys.RW_Read}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10" Margin="0,4,0,8">
+                        <Border Classes="mobileCard">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="mobileCardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Read}}" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Classes="mobileChip" MaxWidth="220">
+                                        <TextBlock Text="{Binding ReadStatusText}" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
+                                        <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.ReadOptions}" SelectedItem="{Binding ReadFunctionCode}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" />
+                                        <TextBox Text="{Binding ReadSlaveId}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
+                                        <TextBox Text="{Binding ReadStartAddress}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_Count}}" />
+                                        <TextBox Text="{Binding ReadCount}" />
+                                    </StackPanel>
+                                </Grid>
+                                <!-- 数据类型独占一行：选项文案长，与其它字段同排会被截断 -->
+                                <StackPanel Classes="field">
+                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+                                    <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.ReadDataTypeOptions}" SelectedItem="{Binding ReadDataType}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <Button Classes="primaryAction" HorizontalAlignment="Stretch" MinHeight="44"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.RW_Read}}" Command="{Binding ReadCommand}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 读取结果 -->
+                        <DataGrid Classes="resultGrid" MaxHeight="600" ItemsSource="{Binding ReadResults}" AutoGenerateColumns="False"
+                                  IsReadOnly="True" HeadersVisibility="Column" CanUserReorderColumns="False" CanUserSortColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="100*" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColValue}}" Binding="{Binding Value}" Width="160*" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColHex}}" Binding="{Binding Hex}" Width="140*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{l:Localize {x:Static loc:StringsKeys.RW_Write}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10" Margin="0,4,0,8">
+                        <Border Classes="mobileCard">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="mobileCardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Classes="mobileChip" MaxWidth="220">
+                                        <TextBlock Text="{Binding WriteStatusText}" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
+                                        <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteOptions}" SelectedItem="{Binding WriteFunctionCode}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" />
+                                        <TextBox Text="{Binding WriteSlaveId}" />
+                                    </StackPanel>
+                                </Grid>
+                                <!-- 起始地址占左列，数据类型独占下一行（选项文案长） -->
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
+                                        <TextBox Text="{Binding WriteStartAddress}" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Classes="field">
+                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+                                    <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteDataTypeOptions}" SelectedItem="{Binding WriteDataType}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Classes="field">
+                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteValues}}" />
+                                    <TextBox Text="{Binding WriteValues}" MinHeight="72" AcceptsReturn="False" TextWrapping="Wrap"
+                                             PlaceholderText="{Binding WriteValuesPlaceholder}" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Border Grid.Column="0" Classes="mobileField">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteCountLabel}}" />
+                                            <TextBlock Classes="mobileCardValue" Text="{Binding WriteCountText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Classes="mobileField">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.RW_TargetAddress}}" />
+                                            <TextBlock Classes="mobileCardValue" Text="{Binding WriteTargetAddress}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <!-- 安全确认提示：左侧强调色边，内容可换行 -->
+                                <Border Classes="mobileField" BorderBrush="{DynamicResource SecondaryBrush}" BorderThickness="3,0,0,0">
+                                    <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.RW_SafetyMessage}}" TextWrapping="Wrap" />
+                                </Border>
+                                <Button Classes="primaryAction" HorizontalAlignment="Stretch" MinHeight="44"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" Command="{Binding WriteCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{l:Localize {x:Static loc:StringsKeys.Poll_Panel}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10" Margin="0,4,0,8">
+                        <!-- 添加轮询点位：字段分行排布，数据类型独占一行 -->
+                        <Border Classes="mobileCard">
+                            <StackPanel Spacing="10">
+                                <TextBlock Classes="mobileCardTitle" Text="{l:Localize {x:Static loc:StringsKeys.Poll_AddPoint}}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
+                                        <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}" SelectedItem="{Binding NewPointFunctionCode}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" />
+                                        <TextBox Text="{Binding NewPointSlaveId}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
+                                        <TextBox Text="{Binding NewPointAddress}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Count}}" />
+                                        <TextBox Text="{Binding NewPointCount}" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Classes="field">
+                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+                                    <ComboBox ItemsSource="{Binding NewPointDataTypeOptions}" SelectedIndex="{Binding NewPointDataTypeIndex}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{l:LocalizeEnum {Binding}}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <Button Classes="primaryAction" HorizontalAlignment="Stretch" MinHeight="44"
+                                        Content="{l:Localize {x:Static loc:StringsKeys.Poll_AddPoint}}" Command="{Binding AddPollPointCommand}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 轮询控制：周期与启停同排，状态文案在下 -->
+                        <Border Classes="mobileCard">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Interval}}" />
+                                        <TextBox Text="{Binding PollingIntervalMs}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="primaryAction" MinHeight="40" VerticalAlignment="Bottom"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Poll_Start}}" Command="{Binding StartPollingCommand}"
+                                            IsEnabled="{Binding !IsPolling}" />
+                                    <Button Grid.Column="2" Classes="softAction" MinHeight="40" VerticalAlignment="Bottom"
+                                            Content="{l:Localize {x:Static loc:StringsKeys.Poll_Stop}}" Command="{Binding StopPollingCommand}"
+                                            IsEnabled="{Binding IsPolling}" />
+                                </Grid>
+                                <TextBlock Classes="mobileCardMeta" Text="{Binding PollStatusText}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 轮询点位表：从站 / 地址 / 值 / 十六进制排在最前，手机上不用横向滚动即可看到关键列；其余列固定宽度，表格内横向滚动 -->
+                        <DataGrid Classes="resultGrid" MaxHeight="600" ItemsSource="{Binding PollPoints}" SelectedItem="{Binding SelectedPollPoint}" AutoGenerateColumns="False"
+                                  IsReadOnly="True" HeadersVisibility="Column" CanUserReorderColumns="False" CanUserSortColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Binding="{Binding SlaveId}" Width="66" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="70" />
+                                <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColValue}}" Width="96">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="vm:PollPointRow">
+                                            <Panel Margin="10 0">
+                                                <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_ReadFailed}}" Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColHex}}" Binding="{Binding Hex}" Width="110" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}" Width="170" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Poll_Area}}" Binding="{Binding AreaDisplay}" Width="130" />
+                                <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Poll_UpdateTime}}" Binding="{Binding LastUpdate}" Width="140" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <!-- 移除：点选表格行后可移除选中；移除全部直接清空（同桌面） -->
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Grid.Column="0" Classes="ghostAction" HorizontalAlignment="Stretch" MinHeight="44"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemovePoint}}" Command="{Binding RemovePollPointCommand}"
+                                    IsEnabled="{Binding SelectedPollPoint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Grid.Column="1" Classes="ghostAction" HorizontalAlignment="Stretch" MinHeight="44"
+                                    Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemoveAll}}" Command="{Binding RemoveAllPollPointsCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://DevicePoller.App/Styles/TableStyles.axaml" />
+        <!-- 表格字号 14：比桌面略大便于触控阅读，同时让前四列在一屏内放下 -->
+        <Style Selector="DataGrid.resultGrid">
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <!-- 表单字段：标签在上、控件在下，输入框与下拉框统一 36 高 -->
+        <Style Selector="StackPanel.field">
+            <Setter Property="Spacing" Value="4" />
+        </Style>
+        <Style Selector="StackPanel.field > TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.field TextBox, StackPanel.field ComboBox">
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>
