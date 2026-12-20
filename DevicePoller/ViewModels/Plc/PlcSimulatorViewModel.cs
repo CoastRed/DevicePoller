@@ -8,6 +8,7 @@ using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
 using System.IO.Ports;
+using System.Net.Sockets;
 using DevicePoller.Core.Modbus.Simulator;
 using DevicePoller.Models;
 using DevicePoller.ViewModels.Base;
@@ -1212,11 +1213,31 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         catch (Exception ex)
         {
             StatusKind = VirtualPlcStatus.Failed;
-            StatusText = LangStrings.Format("Sim_StartFailed", ex.Message);
+            StatusText = ResolveStartFailureText(ex, _config);
         }
 
         _page.RefreshAggregates();
         return Task.CompletedTask;
+    }
+
+    /// <summary>启动失败文案：TCP 绑定 1024 以下端口被系统拒绝时给出改端口提示，其余沿用异常原文</summary>
+    public static string ResolveStartFailureText(Exception ex, SimulatedServerConfig config)
+        => config.Protocol == ModbusTransport.Tcp && config.Port is > 0 and < 1024 && IsAccessDenied(ex)
+            ? LangStrings.Format("Sim_StartPortDenied", config.Port)
+            : LangStrings.Format("Sim_StartFailed", ex.Message);
+
+    // 沿内部异常链查找套接字"拒绝访问"（Linux 上为 EACCES，即 Permission denied）
+    private static bool IsAccessDenied(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is SocketException { SocketErrorCode: SocketError.AccessDenied })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [RelayCommand]
@@ -2340,11 +2361,11 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     [ObservableProperty]
     public partial string NewPlcHost { get; set; } = "127.0.0.1";
 
-    /// <summary>TCP 端口（默认 502）</summary>
+    /// <summary>TCP 端口（桌面默认 Modbus 标准 502；移动系统不允许普通应用绑定 1024 以下端口，默认 1502）</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewPlcPortError))]
     [NotifyPropertyChangedFor(nameof(CanAddPlc))]
-    public partial string NewPlcPort { get; set; } = "502";
+    public partial string NewPlcPort { get; set; } = FormFactor.IsMobileOS ? "1502" : "502";
 
     /// <summary>RTU 串口名</summary>
     [ObservableProperty]
@@ -2460,6 +2481,12 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
             if (!int.TryParse(NewPlcPort.Trim(), out var port) || port is < 1 or > 65535)
             {
                 return LangStrings.Get("Sim_PortInvalid");
+            }
+
+            // 移动系统（Android / iOS）上普通应用绑定 1024 以下的特权端口会被内核拒绝，提交前就拦住
+            if (FormFactor.IsMobileOS && port < 1024)
+            {
+                return LangStrings.Get("Sim_PortPrivilegedMobile");
             }
 
             return Plcs.Where(p => p.IsTcp).Any(p => p.ExportConfig().Port == port)

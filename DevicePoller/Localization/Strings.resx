@@ -122,6 +122,7 @@
   <data name="Sim_TagsOptional" xml:space="preserve"><value>多个以,分隔</value></data>
   <data name="Sim_TagPick" xml:space="preserve"><value>选择已有标签</value></data>
   <data name="Sim_PortInvalid" xml:space="preserve"><value>端口无效</value></data>
+  <data name="Sim_PortPrivilegedMobile" xml:space="preserve"><value>移动系统不允许使用 1024 以下的端口</value></data>
   <data name="Sim_PortExists" xml:space="preserve"><value>端口已被其它虚拟 PLC 使用</value></data>
   <data name="Sim_PlcAdded" xml:space="preserve"><value>虚拟 PLC 已创建</value></data>
   <data name="Sim_DeletePlcTitle" xml:space="preserve"><value>删除虚拟 PLC</value></data>
@@ -160,6 +161,7 @@
   <data name="Sim_RunningRtu" xml:space="preserve"><value>运行中 {0}@{1}</value></data>
   <data name="Sim_Start" xml:space="preserve"><value>启动</value></data>
   <data name="Sim_StartFailed" xml:space="preserve"><value>启动失败：{0}</value></data>
+  <data name="Sim_StartPortDenied" xml:space="preserve"><value>启动失败：端口 {0} 为系统保留端口，请改用 1024 以上的端口</value></data>
   <data name="Sim_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="Status_ConnectFailed" xml:space="preserve"><value>连接失败：{0}</value></data>
   <data name="Status_Connected" xml:space="preserve"><value>已连接（{0}）</value></data>

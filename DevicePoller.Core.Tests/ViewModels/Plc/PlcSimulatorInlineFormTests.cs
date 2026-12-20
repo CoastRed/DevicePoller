@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Serial;
@@ -474,6 +475,43 @@ public sealed class PlcSimulatorInlineFormTests
         vm.AddPlcCommand.Execute(null);
         Assert.Equal(LangStrings.Get("Sim_PortExists"), vm.AddPlcStatusText);
         Assert.Single(vm.Plcs);
+    }
+
+    [Fact]
+    public void 新建PLC_桌面默认端口为502且1024以下不触发移动系统限制()
+    {
+        var vm = CreateVm();
+
+        // 测试宿主为桌面系统：默认端口沿用 Modbus 标准 502，1024 以下端口不触发移动系统的特权端口限制
+        Assert.Equal("502", vm.NewPlcPort);
+        vm.NewPlcName = "PLC-A";
+        vm.NewPlcPort = "501";
+        Assert.Null(vm.NewPlcPortError);
+        Assert.True(vm.CanAddPlc);
+    }
+
+    [Fact]
+    public void 启动失败_绑定1024以下端口被系统拒绝时给出改端口提示()
+    {
+        var denied = new SocketException((int)SocketError.AccessDenied);
+        var tcp502 = new SimulatedServerConfig { Port = 502 };
+
+        Assert.Equal(LangStrings.Format("Sim_StartPortDenied", 502), VirtualPlcViewModel.ResolveStartFailureText(denied, tcp502));
+        // 包装在其它异常内部的套接字拒绝同样识别
+        Assert.Equal(
+            LangStrings.Format("Sim_StartPortDenied", 502),
+            VirtualPlcViewModel.ResolveStartFailureText(new InvalidOperationException("wrapper", denied), tcp502));
+
+        // 1024 以上端口的拒绝访问、非套接字异常、RTU 均沿用异常原文
+        Assert.Equal(
+            LangStrings.Format("Sim_StartFailed", denied.Message),
+            VirtualPlcViewModel.ResolveStartFailureText(denied, new SimulatedServerConfig { Port = 1502 }));
+        Assert.Equal(
+            LangStrings.Format("Sim_StartFailed", "boom"),
+            VirtualPlcViewModel.ResolveStartFailureText(new InvalidOperationException("boom"), tcp502));
+        Assert.Equal(
+            LangStrings.Format("Sim_StartFailed", denied.Message),
+            VirtualPlcViewModel.ResolveStartFailureText(denied, new SimulatedServerConfig { Protocol = ModbusTransport.Rtu, Port = 502 }));
     }
 
     [Fact]
