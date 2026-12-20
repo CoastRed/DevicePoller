@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DevicePoller.ViewModels.Socket"
+             xmlns:conv="using:DevicePoller.Converters"
+             xmlns:loc="using:DevicePoller.Localization"
+             xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:Class="DevicePoller.Views.Socket.SocketSendOptionsView"
+             x:DataType="vm:SocketSessionViewModel"
+             Container.Name="formRoot" Container.Sizing="Width">
+    <!-- 移动端发送选项对话框内容：DataContext 为会话 ViewModel，改动即时生效（无保存 / 取消语义）；开关行标签左、开关右，下拉 / 输入行走 ModalStyles 的 formRow（窄宽标签上置） -->
+    <StackPanel Spacing="12" Margin="22,20,22,20">
+        <!-- 模式：十六进制开关；文本编码仅文本模式下可选 -->
+        <Grid ColumnDefinitions="*,Auto" MinHeight="36">
+            <TextBlock Classes="dialogLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" TextWrapping="Wrap" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseHex}" VerticalAlignment="Center" />
+        </Grid>
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" IsVisible="{Binding !UseHex}">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketSessionViewModel.TextEncodingOptions}"
+                      SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 发送后清除输入（临时选择，不持久化） -->
+        <Grid ColumnDefinitions="*,Auto" MinHeight="36">
+            <TextBlock Classes="dialogLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_ClearAfterSend}}" TextWrapping="Wrap" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ClearInputAfterSend}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- 附加校验 / 结束符（随工程保存） -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
+                      SelectedItem="{Binding ChecksumMode}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendTerminator}}" />
+            <ComboBox Classes="dialogInput formField" HorizontalAlignment="Stretch"
+                      ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
+                      SelectedItem="{Binding TerminatorMode}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+
+        <!-- 自定义尾串：按当前编码模式解析，随工程保存 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel" Text="{l:Localize {x:Static loc:StringsKeys.Socket_CustomSuffixPlaceholder}}" />
+            <TextBox Classes="dialogInput formField" Text="{Binding CustomSuffix}">
+                <TextBox.InnerRightContent>
+                    <Button Classes="clearSearchButton" Command="{Binding ClearCustomSuffixCommand}" IsVisible="{Binding HasCustomSuffix}">
+                        <Path Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
+                              Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                    </Button>
+                </TextBox.InnerRightContent>
+            </TextBox>
+        </Grid>
+    </StackPanel>
+</UserControl>

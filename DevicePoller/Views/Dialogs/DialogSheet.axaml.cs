@@ -24,6 +24,7 @@ public partial class DialogSheet : UserControl
     private bool _hasUnsavedChanges;
     private bool _isFullScreen;
     private bool _isDiscardPromptShown;
+    private bool _isCancelVisible = true;
     private IDisposable? _inputPaneAvoidance;
 
     // 类型选择器按 StyleKey 精确匹配：声明为 UserControl 才能让 MobileStyles 的 UserControl.fullscreen 全屏外壳样式生效
@@ -85,6 +86,17 @@ public partial class DialogSheet : UserControl
 
     /// <summary>是否有取消命令</summary>
     public bool HasCancelCommand => CancelCommand is not null;
+
+    /// <summary>是否显示底栏取消按钮；改动即时生效的选项类对话框只有"确定"，关闭即生效、无取消语义</summary>
+    public bool IsCancelVisible
+    {
+        get => _isCancelVisible;
+        set
+        {
+            _isCancelVisible = value;
+            UpdateFooter();
+        }
+    }
 
     /// <summary>内容区最大高度，由覆盖层按可用高度设置；内容超出时在内容区滚动</summary>
     public double ContentMaxHeight { get => Scroller.MaxHeight; set => Scroller.MaxHeight = value; }
@@ -168,7 +180,7 @@ public partial class DialogSheet : UserControl
         DiscardButton.IsVisible = _isDiscardPromptShown;
         ContinueButton.IsVisible = _isDiscardPromptShown;
         PrimaryButton.IsVisible = !_isDiscardPromptShown;
-        CancelButton.IsVisible = !_isDiscardPromptShown;
+        CancelButton.IsVisible = !_isDiscardPromptShown && _isCancelVisible;
         HintText.Text = _isDiscardPromptShown ? LangStrings.Get("Mobile_DiscardChanges") : string.Empty;
     }
 

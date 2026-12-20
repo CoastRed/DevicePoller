@@ -52,69 +52,22 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <!-- 发送栏：模式 / 清除输入 / 文本编码 → 更多选项（校验 / 结束符 / 自定义尾串，默认折叠）→ 快捷指令下拉发送 → 输入框与发送 -->
+        <!-- 发送栏：TCP 服务端目标客户端（仅服务端显示）→ 快捷指令下拉发送 → 输入框（自动换行、最多 3 行）+ 发送 + "选项"（模态配置发送模式与附加选项）→ 非默认选项摘要 -->
         <Border Grid.Row="2" Classes="mobileField" Margin="0,0,0,8">
             <StackPanel Spacing="6">
-                <WrapPanel>
-                    <CheckBox MinHeight="36" Content="{l:Localize {x:Static loc:StringsKeys.Socket_UseHex}}" IsChecked="{Binding UseHex}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <CheckBox MinHeight="36" Content="{l:Localize {x:Static loc:StringsKeys.Socket_ClearAfterSend}}" IsChecked="{Binding ClearInputAfterSend}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding !UseHex}">
-                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Serial_DialogEncodingLabel}}" VerticalAlignment="Center" />
-                        <ComboBox Classes="mobilePick" MinWidth="100" ItemsSource="{x:Static vm:SocketSessionViewModel.TextEncodingOptions}"
-                                  SelectedItem="{Binding TextEncoding, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={x:Static conv:TextEncodingDisplayConverter.Instance}}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                </WrapPanel>
-
-                <!-- 更多选项：展开后才显示校验 / 结束符 / 自定义尾串；有非默认设置时右侧显示摘要，避免折叠后遗忘 -->
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                    <ToggleButton x:Name="MoreOptionsToggle" Classes="ghostAction mobileExpander" Padding="10,0" MinHeight="32" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mobile_MoreOptions}}" VerticalAlignment="Center" />
-                            <TextBlock Text="▸" VerticalAlignment="Center" IsVisible="{Binding !IsChecked, ElementName=MoreOptionsToggle}" />
-                            <TextBlock Text="▾" VerticalAlignment="Center" IsVisible="{Binding IsChecked, ElementName=MoreOptionsToggle}" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <TextBlock Grid.Column="1" Classes="mobileCardMeta" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"
-                               Text="{Binding SendOptionsSummary}" IsVisible="{Binding HasCustomSendOptions}" />
+                <!-- TCP 服务端定向发送：选择已连接客户端，未选或选"全部客户端"时广播给全部；其他会话类型隐藏（与桌面端一致） -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsServerKind}">
+                    <TextBlock Grid.Column="0" Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Socket_Clients}}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" Classes="mobilePick" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}"
+                              PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_AllClients}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SocketClientItem">
+                                <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </Grid>
-                <StackPanel Spacing="6" IsVisible="{Binding #MoreOptionsToggle.IsChecked}">
-                    <WrapPanel>
-                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendChecksum}}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <ComboBox Classes="mobilePick" MinWidth="150" ItemsSource="{x:Static vm:SocketSessionViewModel.ChecksumOptions}"
-                                  SelectedItem="{Binding ChecksumMode}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={x:Static conv:SendChecksumDisplayConverter.Instance}}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_SendTerminator}}" VerticalAlignment="Center" Margin="12,0,6,0" />
-                        <ComboBox Classes="mobilePick" MinWidth="104" ItemsSource="{x:Static vm:SocketSessionViewModel.TerminatorOptions}"
-                                  SelectedItem="{Binding TerminatorMode}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={x:Static conv:SendTerminatorDisplayConverter.Instance}}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </WrapPanel>
-                    <!-- 自定义尾串单独一行、与上一行左对齐 -->
-                    <TextBox Classes="mobilePick" Text="{Binding CustomSuffix}"
-                             PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_CustomSuffixPlaceholder}}">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="clearSearchButton" Command="{Binding ClearCustomSuffixCommand}" IsVisible="{Binding HasCustomSuffix}">
-                                <Path Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}"
-                                      Data="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                            </Button>
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                </StackPanel>
 
                 <!-- 快捷指令：下拉选择后发送，紧邻输入框；"⋯"菜单提供新建 / 编辑 / 删除（编辑复用全屏表单页） -->
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
@@ -138,10 +91,16 @@
                     <Button Grid.Column="2" Classes="ghostAction mobileCardMore" Content="⋯" Click="OnQuickMenuClicked" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_More}}" />
                 </Grid>
 
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False" />
-                    <Button Grid.Column="1" Classes="primaryAction" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
+                <!-- 输入框：内容超出宽度自动换行并撑开，最多 3 行，超出后在框内滚动；"选项"按钮弹出模态框配置发送模式与附加选项 -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBox Grid.Column="0" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Socket_InputPlaceholder}}" AcceptsReturn="False"
+                             TextWrapping="Wrap" MaxLines="3" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <Button Grid.Column="1" Classes="primaryAction" VerticalAlignment="Bottom" Content="{l:Localize {x:Static loc:StringsKeys.Socket_Send}}" Command="{Binding SendCommand}" />
+                    <Button Grid.Column="2" Classes="softAction" VerticalAlignment="Bottom" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_Options}}" Click="OnOptionsClicked" />
                 </Grid>
+
+                <!-- 非默认的发送选项摘要：选项收进模态框后在此提示，避免遗忘当前处于十六进制 / 附加校验等状态 -->
+                <TextBlock Classes="mobileCardMeta" Text="{Binding SendOptionsSummary}" IsVisible="{Binding HasCustomSendOptions}" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
     </Grid>

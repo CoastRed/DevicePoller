@@ -318,16 +318,26 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>是否有自定义尾串（控制清除按钮显示）</summary>
     public bool HasCustomSuffix => !string.IsNullOrEmpty(CustomSuffix);
 
-    /// <summary>发送附加选项是否有非默认设置（控制折叠区右侧摘要显示）</summary>
+    /// <summary>发送选项是否有非默认设置（控制发送栏摘要显示）</summary>
     public bool HasCustomSendOptions
-        => ChecksumMode != SendChecksumMode.None || TerminatorMode != SendTerminatorMode.None || HasCustomSuffix;
+        => UseHex || ClearInputAfterSend || ChecksumMode != SendChecksumMode.None || TerminatorMode != SendTerminatorMode.None || HasCustomSuffix;
 
-    /// <summary>发送附加选项摘要：非默认的校验 / 结束符 / 自定义尾串，用" / "连接，全部默认时为空</summary>
+    /// <summary>发送选项摘要：非默认的十六进制模式 / 发送后清除输入 / 校验 / 结束符 / 自定义尾串，用" / "连接，全部默认时为空</summary>
     public string SendOptionsSummary
     {
         get
         {
             List<string> parts = [];
+            if (UseHex)
+            {
+                parts.Add(LangStrings.Get("Socket_UseHex"));
+            }
+
+            if (ClearInputAfterSend)
+            {
+                parts.Add(LangStrings.Get("Socket_ClearAfterSend"));
+            }
+
             if (ChecksumMode != SendChecksumMode.None)
             {
                 parts.Add(SendChecksumDisplayConverter.Instance.Convert(ChecksumMode, typeof(string), null, CultureInfo.CurrentCulture) as string ?? string.Empty);
@@ -348,11 +358,15 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     }
 
     // 显示文案复用下拉框的转换器，避免资源键映射两处维护
+    partial void OnUseHexChanged(bool value) => RefreshSendOptionsSummary();
+
+    partial void OnClearInputAfterSendChanged(bool value) => RefreshSendOptionsSummary();
+
     partial void OnChecksumModeChanged(SendChecksumMode value) => RefreshSendOptionsSummary();
 
     partial void OnTerminatorModeChanged(SendTerminatorMode value) => RefreshSendOptionsSummary();
 
-    /// <summary>刷新折叠区摘要及其可见性</summary>
+    /// <summary>刷新发送栏摘要及其可见性</summary>
     private void RefreshSendOptionsSummary()
     {
         OnPropertyChanged(nameof(HasCustomSendOptions));
