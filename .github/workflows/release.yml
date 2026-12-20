@@ -518,8 +518,19 @@ jobs:
           if [[ "$SHOULD_RELEASE" == "true" ]]; then
             FLAGS+=(--publish)
           fi
-          # upload 的 -o 指向待上传的产物目录
-          (cd release-assets/velopack && vpk upload github -o . "${FLAGS[@]}")
+          # 各平台按各自 channel 打包（assets.<channel>.json / RELEASES-<channel>），必须逐 channel 上传；只上传目录里实际存在的 channel
+          shopt -s nullglob
+          ASSETS_FILES=(release-assets/velopack/assets.*.json)
+          if (( ${#ASSETS_FILES[@]} == 0 )); then
+            echo "::error::未找到 Velopack 产物（assets.*.json），请检查桌面打包作业是否上传了 velopack-* 附件"
+            exit 1
+          fi
+          for ASSETS in "${ASSETS_FILES[@]}"; do
+            CHANNEL="${ASSETS##*/assets.}"
+            CHANNEL="${CHANNEL%.json}"
+            echo "上传 Velopack channel: ${CHANNEL}"
+            (cd release-assets/velopack && vpk upload github -o . -c "${CHANNEL}" "${FLAGS[@]}")
+          done
 
           # Android / iOS / 浏览器包不属于 Velopack 清单，作为附件追加到同一个 Release（草稿或正式均可）；--clobber 允许重复发布时覆盖
           shopt -s nullglob
