@@ -474,6 +474,14 @@ jobs:
   release:
     name: Publish Release
     needs: [ verify, package, package-android, package-ios, package-browser ]
+    # 移动端签名是可选配置：对应作业被跳过时仍要发布桌面端与浏览器包（needs 里有跳过的作业时，不带条件的下游作业会被一并跳过）；移动端作业真正失败则不发布
+    if: >-
+      ${{ !cancelled()
+          && needs.verify.result == 'success'
+          && needs.package.result == 'success'
+          && needs.package-browser.result == 'success'
+          && (needs.package-android.result == 'success' || needs.package-android.result == 'skipped')
+          && (needs.package-ios.result == 'success' || needs.package-ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download Velopack Artifacts
