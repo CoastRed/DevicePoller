@@ -190,34 +190,48 @@
 
                     <Border Grid.Row="1" Classes="controlPanel">
                         <StackPanel Spacing="12">
-                            <Grid ColumnDefinitions="Auto,150,Auto,70,Auto,70,Auto,85,*,Auto,Auto" ColumnSpacing="10">
-                                <TextBlock Grid.Column="0" Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
-                                          SelectedItem="{Binding NewPointFunctionCode}" HorizontalAlignment="Stretch">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{l:LocalizeEnum {Binding}}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Grid.Column="2" Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="3" Text="{Binding NewPointAddress}" />
-                                <TextBlock Grid.Column="4" Text="{l:Localize {x:Static loc:StringsKeys.Poll_Count}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="5" Text="{Binding NewPointCount}" />
-                                <TextBlock Grid.Column="6" Text="{l:Localize {x:Static loc:StringsKeys.Poll_Interval}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="7" Text="{Binding PollingIntervalMs}" />
-                                <StackPanel Grid.Column="9" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <!-- 启停按钮停靠右侧，参数组在剩余宽度内自动换行；窄窗口下不再被面板裁切 -->
+                            <DockPanel LastChildFill="True">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Start}}" Command="{Binding StartPollingCommand}"
                                             IsEnabled="{Binding !IsPolling}" />
                                     <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Stop}}" Command="{Binding StopPollingCommand}"
                                             IsEnabled="{Binding IsPolling}" />
                                 </StackPanel>
-                            </Grid>
+                                <WrapPanel ItemSpacing="10" LineSpacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <ComboBox Width="150" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
+                                                  SelectedItem="{Binding NewPointFunctionCode}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Width="70" Text="{Binding NewPointAddress}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Count}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Width="70" Text="{Binding NewPointCount}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Interval}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                        <TextBox Width="85" Text="{Binding PollingIntervalMs}" />
+                                    </StackPanel>
+                                </WrapPanel>
+                            </DockPanel>
 
-                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                            <!-- 点位定义与操作按钮按宽度自动换行，状态文案跟随其后并可折行 -->
+                            <WrapPanel ItemSpacing="8" LineSpacing="10" Margin="0,12,0,0">
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,4,0">
                                     <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <TextBox Width="70" Text="{Binding NewPointSlaveId}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                     <ComboBox Width="230" ItemsSource="{Binding NewPointDataTypeOptions}"
                                               SelectedIndex="{Binding NewPointDataTypeIndex}" HorizontalAlignment="Stretch">
@@ -228,11 +242,11 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                 </StackPanel>
-                                <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_AddPoint}}" Command="{Binding AddPollPointCommand}" VerticalAlignment="Bottom" />
-                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemovePoint}}" Command="{Binding RemovePollPointCommand}" CommandParameter="{Binding SelectedPollPoint}" VerticalAlignment="Bottom" />
-                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemoveAll}}" Command="{Binding RemoveAllPollPointsCommand}" VerticalAlignment="Bottom" />
-                                <TextBlock Text="{Binding PollStatusText}" Classes="mutedText" VerticalAlignment="Bottom" Margin="8,0,0,6" />
-                            </StackPanel>
+                                <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_AddPoint}}" Command="{Binding AddPollPointCommand}" VerticalAlignment="Center" />
+                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemovePoint}}" Command="{Binding RemovePollPointCommand}" CommandParameter="{Binding SelectedPollPoint}" VerticalAlignment="Center" />
+                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_RemoveAll}}" Command="{Binding RemoveAllPollPointsCommand}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PollStatusText}" Classes="mutedText" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
 

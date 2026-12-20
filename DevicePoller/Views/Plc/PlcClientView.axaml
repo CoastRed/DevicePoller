@@ -343,9 +343,10 @@
             <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
 
+        <!-- 头部按内容撑高：参数胶囊折成两行时不再被固定高度裁切（桌面与平板一致） -->
         <Style Selector="Border.pageHeader">
-            <Setter Property="Height" Value="78" />
-            <Setter Property="Padding" Value="24,0" />
+            <Setter Property="MinHeight" Value="78" />
+            <Setter Property="Padding" Value="24,8" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -404,20 +405,13 @@
         <Style Selector="StackPanel.headerTitle">
             <Setter Property="MinWidth" Value="220" />
         </Style>
+        <!-- 参数胶囊视图：禁用横向滚动，让胶囊在视口宽度内自动折行（桌面与平板同一行为） -->
         <Style Selector="ScrollViewer.headerPillsViewer">
-            <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
-        <!-- 平板：参数胶囊改为换行显示（视口不足时自动折行），不再被右侧按钮裁切；桌面保持单行可滑动 -->
-        <Style Selector="Grid.touch Border.pageHeader">
-            <Setter Property="Height" Value="NaN" />
-            <Setter Property="MinHeight" Value="78" />
-            <Setter Property="Padding" Value="24,8" />
-        </Style>
+        <!-- 平板：头部标题不再占固定宽，给胶囊留出空间 -->
         <Style Selector="Grid.touch StackPanel.headerTitle">
             <Setter Property="MinWidth" Value="0" />
-        </Style>
-        <Style Selector="Grid.touch ScrollViewer.headerPillsViewer">
-            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
         <!-- 窄内容宽（平板竖屏）：列表列压到 240、头部标题不再占固定宽，参数胶囊整组隐藏 -->
         <ContainerQuery Name="pageRoot" Query="max-width:900">
