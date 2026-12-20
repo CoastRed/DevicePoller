@@ -428,6 +428,26 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         _onChanged();
     }
 
+    /// <summary>清空分组全部点位（移动端"删除连接下全部点位"入口）：停止轮询与断开同最后一个点位删除，只触发一次保存</summary>
+    public void ClearPoints()
+    {
+        if (Points.Count == 0)
+        {
+            return;
+        }
+
+        lock (_pointsGate)
+        {
+            Points.Clear();
+        }
+
+        StopPollingCore();
+        DisposeClientCore();
+        IsRunning = false;
+        RebuildVisiblePoints();
+        _onChanged();
+    }
+
     /// <summary>线圈行快捷写入 True</summary>
     [RelayCommand]
     private async Task WriteCoilTrueAsync(MonitorPointRow? row)
@@ -1214,6 +1234,32 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     }
 
     private bool CanRequestDeletePoint(MonitorPointRow? row) => row?.Owner is { IsRunning: false };
+
+    /// <summary>带确认删除连接下的全部监控点位（移动端分组卡片入口）：确认后清空该连接的分组；分组监控中不执行</summary>
+    [RelayCommand(CanExecute = nameof(CanRequestClearGroupPoints))]
+    private async Task RequestClearGroupPointsAsync(MonitorGroupViewModel? group)
+    {
+        if (group is null || !CanRequestClearGroupPoints(group))
+        {
+            return;
+        }
+
+        if (!await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mobile_DeleteConnectionPointsTitle"),
+                LangStrings.Format("Mobile_DeleteConnectionPointsMessage", group.ConnectionName, CountPointsFor(group.ConnectionName))))
+        {
+            return;
+        }
+
+        // 确认框等待期间分组可能已开始监控，执行前逐组复核
+        foreach (var target in Groups.Where(g => g.ConnectionName == group.ConnectionName && !g.IsRunning).ToList())
+        {
+            target.ClearPoints();
+        }
+    }
+
+    private bool CanRequestClearGroupPoints(MonitorGroupViewModel? group)
+        => group is { IsRunning: false, Points.Count: > 0 };
 
     /// <summary>全部开始：只针对筛选结果，自动连接并启动监控，单个失败不阻塞其他</summary>
     [RelayCommand]

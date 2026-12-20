@@ -636,6 +636,8 @@
   <data name="Mobile_Done" xml:space="preserve"><value>完成</value></data>
   <data name="Mobile_DeletePointTitle" xml:space="preserve"><value>删除点位</value></data>
   <data name="Mobile_DeletePointMessage" xml:space="preserve"><value>确定删除点位「{0}」？</value></data>
+  <data name="Mobile_DeleteConnectionPointsTitle" xml:space="preserve"><value>删除监控点位</value></data>
+  <data name="Mobile_DeleteConnectionPointsMessage" xml:space="preserve"><value>确定删除连接「{0}」下的 {1} 个监控点位？</value></data>
   <data name="Mobile_StopBeforeEdit" xml:space="preserve"><value>监控运行中，停止后可新增或删除点位</value></data>
   <data name="Mobile_MonEmptyHint" xml:space="preserve"><value>暂无监控点位，点击「新增点位」开始添加</value></data>
   <!-- 移动端模拟器编辑 -->

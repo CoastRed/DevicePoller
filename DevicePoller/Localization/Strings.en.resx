@@ -636,6 +636,8 @@
   <data name="Mobile_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Mobile_DeletePointTitle" xml:space="preserve"><value>Delete point</value></data>
   <data name="Mobile_DeletePointMessage" xml:space="preserve"><value>Delete point "{0}"?</value></data>
+  <data name="Mobile_DeleteConnectionPointsTitle" xml:space="preserve"><value>Delete monitor points</value></data>
+  <data name="Mobile_DeleteConnectionPointsMessage" xml:space="preserve"><value>Delete all {1} monitor points under connection "{0}"?</value></data>
   <data name="Mobile_StopBeforeEdit" xml:space="preserve"><value>Monitoring is running; stop it before adding or deleting points</value></data>
   <data name="Mobile_MonEmptyHint" xml:space="preserve"><value>No monitor points yet. Tap "Add point" to start</value></data>
   <!-- Mobile simulator editing -->

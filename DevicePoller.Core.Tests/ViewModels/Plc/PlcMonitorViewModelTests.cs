@@ -580,6 +580,54 @@ public sealed class PlcMonitorViewModelTests
         Assert.Null(dialog.LastConfirmTitle);
     }
 
+    [Fact]
+    public async Task 删除连接下全部点位_未确认时保留_确认后清空并移除分组()
+    {
+        var keepDialog = new NullDialogService();
+        var keep = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }, new MonitorPointConfig { Name = "Pressure" }), dialogService: keepDialog);
+        var keepGroup = Assert.Single(keep.Groups);
+        Assert.True(keep.RequestClearGroupPointsCommand.CanExecute(keepGroup));
+
+        await keep.RequestClearGroupPointsCommand.ExecuteAsync(keepGroup);
+
+        Assert.Equal(2, keepGroup.Points.Count);
+        Assert.Equal(LangStrings.Get("Mobile_DeleteConnectionPointsTitle"), keepDialog.LastConfirmTitle);
+        Assert.Equal(LangStrings.Format("Mobile_DeleteConnectionPointsMessage", "PLC-A", 2), keepDialog.LastConfirmMessage);
+
+        var saveCount = 0;
+        var remove = CreateViewModel(
+            CreateProject(new MonitorPointConfig { Name = "Temperature" }, new MonitorPointConfig { Name = "Pressure" }),
+            dialogService: new NullDialogService(confirm: true));
+        remove.ProjectChanged += (_, _) => saveCount++;
+        var removeGroup = Assert.Single(remove.Groups);
+
+        remove.RequestClearGroupPointsCommand.Execute(removeGroup);
+
+        // 整体清空只触发一次保存；点位清空的分组不再留在列表
+        Assert.Empty(removeGroup.Points);
+        Assert.Empty(remove.Groups);
+        Assert.Equal(1, saveCount);
+    }
+
+    [Fact]
+    public async Task 删除连接下全部点位_分组监控中或无点位时不可执行且不弹确认()
+    {
+        var dialog = new NullDialogService(confirm: true);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temp" }), dialogService: dialog);
+        var group = Assert.Single(viewModel.Groups);
+
+        group.IsRunning = true;
+
+        Assert.False(viewModel.RequestClearGroupPointsCommand.CanExecute(group));
+        await viewModel.RequestClearGroupPointsCommand.ExecuteAsync(group);
+        Assert.Single(group.Points);
+        Assert.Null(dialog.LastConfirmTitle);
+
+        group.IsRunning = false;
+        group.ClearPoints();
+        Assert.False(viewModel.RequestClearGroupPointsCommand.CanExecute(group));
+    }
+
     private static PollerProject CreateProject(params MonitorPointConfig[] points)
         => new()
         {

@@ -31,15 +31,23 @@
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MonitorGroupViewModel">
                     <Border Classes="mobileCard">
-                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                             <Ellipse Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardTitle" Text="{Binding ConnectionName}" Margin="10,0,0,0" />
-                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,2,0,0">
-                                <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
-                                <TextBlock Classes="mobileCardMeta">
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="mobileCardTitle" Text="{Binding ConnectionName}" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" />
+                            <!-- 第二行：状态文案过长时截断，点位数始终完整显示 -->
+                            <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" Margin="10,2,0,0">
+                                <TextBlock Grid.Column="0" Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
+                                <TextBlock Grid.Column="1" Classes="mobileCardMeta" Margin="8,0,0,0">
                                     <Run Text="{Binding Points.Count}" /><Run Text=" " /><Run Text="{l:Localize {x:Static loc:StringsKeys.Mobile_PointsUnit}}" />
                                 </TextBlock>
-                            </StackPanel>
+                            </Grid>
+                            <!-- 删除该连接下的全部监控点位（带确认）；分组监控中禁用，与点位删除同规则 -->
+                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" Classes="ghostAction mobileCardMore mobileCardDelete" Margin="6,0,0,0"
+                                    IsEnabled="{Binding !IsRunning}" Click="OnDeletePointsClicked"
+                                    ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Mobile_DeleteConnectionPointsTitle}}">
+                                <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource StatusRedBrush}"
+                                      Data="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" />
+                            </Button>
                         </Grid>
                     </Border>
                 </DataTemplate>
