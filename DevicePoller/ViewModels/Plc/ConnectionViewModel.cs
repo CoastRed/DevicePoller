@@ -310,9 +310,13 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             }
 
             ReadStatusText = LangStrings.Format("Status_ReadSuccess", rows.Length);
+            Serilog.Log.ForContext<ConnectionViewModel>().Information("手动读取 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count} 行数={Rows}",
+                Name, ReadFunctionCode, slaveIdValue, start, count, rows.Length);
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动读取失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
+                Name, ReadFunctionCode, slaveIdValue, start, count);
             ReadStatusText = LangStrings.Format("Status_ReadFailed", ex.Message);
         }
     }
@@ -506,9 +510,13 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             }
 
             WriteStatusText = LangStrings.Format("Status_WriteSuccess", valueCount);
+            Serilog.Log.ForContext<ConnectionViewModel>().Information("手动写入 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
+                Name, WriteFunctionCode, slaveIdValue, start, valueCount);
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
+                Name, WriteFunctionCode, slaveIdValue, start);
             WriteStatusText = LangStrings.Format("Status_WriteFailed", ex.Message);
         }
     }
@@ -560,13 +568,14 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         try
         {
             DisconnectCore();
-            _client = _factory.Create(settings);
+            _client = _factory.Create(settings, Name);
             await _client.ConnectAsync();
             IsConnected = true;
             StatusText = LangStrings.Format("Status_Connected", settings.Transport);
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "连接失败 连接={Connection} 传输={Transport}", Name, settings.Transport);
             StatusText = LangStrings.Format("Status_ConnectFailed", ex.Message);
         }
     }
@@ -589,6 +598,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "断开失败 连接={Connection}", Name);
             StatusText = LangStrings.Format("Status_ConnectFailed", ex.Message);
         }
     }
@@ -903,7 +913,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                 }
 
                 PollStatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
-            });
+            },
+            new PollingCycleReporter(Name));
 
     // 单点位读取：按功能码路由读取区，按数据类型类型化读取并格式化
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, PollPointRow point)

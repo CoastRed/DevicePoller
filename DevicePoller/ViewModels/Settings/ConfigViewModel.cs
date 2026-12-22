@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,7 +11,7 @@ using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Settings;
 
-/// <summary>应用配置页：主题、界面语言、日志等级、版本信息与自动更新</summary>
+/// <summary>应用配置页：主题、界面语言、日志等级与通讯 hex 开关、版本信息与自动更新</summary>
 public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
 {
     #region 字段与构造
@@ -21,6 +22,9 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
 
     /// <summary>日志等级变化后触发，由外壳负责持久化工程</summary>
     public event EventHandler? LogLevelChanged;
+
+    /// <summary>通讯日志 hex 开关变化后触发，由外壳负责持久化工程（重启后生效）</summary>
+    public event EventHandler? HexValuesEnabledChanged;
 
     /// <summary>界面语言变化后触发，由外壳负责持久化工程</summary>
     public event EventHandler? LanguageChanged;
@@ -39,6 +43,7 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
         _updateService = updateService;
         LogLevel = project.Log.MinimumLevel;
         _loggingController.Apply(LogLevel);
+        HexValuesEnabled = project.Log.HexValuesEnabled;
         SelectedLanguage = LanguageOptions.FirstOrDefault(option => option.Code == project.Language) ?? LanguageOptions[0];
         Theme = project.Theme.Name;
         ThemeOptions = [.. themeService.AvailableThemes];
@@ -87,6 +92,13 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
         LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>通讯日志是否附带值十六进制（注入 Modbus 客户端工厂，重启后生效）</summary>
+    [ObservableProperty]
+    public partial bool HexValuesEnabled { get; set; }
+
+    partial void OnHexValuesEnabledChanged(bool value)
+        => HexValuesEnabledChanged?.Invoke(this, EventArgs.Empty);
+
     /// <summary>ComboBox 选项：日志等级</summary>
     public static string[] LogLevelOptions { get; } = LoggingController.LevelOptions;
 
@@ -111,6 +123,44 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
     {
         OnPropertyChanged(nameof(VersionUpdateText));
         OnPropertyChanged(nameof(VersionNotesText));
+    }
+
+    #endregion
+
+    #region 日志目录
+
+    /// <summary>当前平台是否支持打开日志目录（移动端与浏览器无文件管理器入口）</summary>
+    public bool CanOpenLogDirectory => !FormFactor.IsMobileOS && !OperatingSystem.IsBrowser();
+
+    /// <summary>打开日志目录；目录不存在先创建，失败只记日志不弹窗</summary>
+    [RelayCommand]
+    private void OpenLogDirectory()
+    {
+        if (!CanOpenLogDirectory)
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(AppPaths.LogsDirectory);
+            if (OperatingSystem.IsWindows())
+            {
+                Process.Start(new ProcessStartInfo(AppPaths.LogsDirectory) { UseShellExecute = true });
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                Process.Start(new ProcessStartInfo("open", AppPaths.LogsDirectory));
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                Process.Start(new ProcessStartInfo("xdg-open", AppPaths.LogsDirectory));
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConfigViewModel>().Warning(ex, "打开日志目录失败");
+        }
     }
 
     #endregion

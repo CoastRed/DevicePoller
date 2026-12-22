@@ -48,6 +48,9 @@
   <data name="Main_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Config_Description" xml:space="preserve"><value>App settings and version information</value></data>
   <data name="Config_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Config_LogHexValues" xml:space="preserve"><value>Hex values in comm log</value></data>
+  <data name="Config_LogHexValuesHint" xml:space="preserve"><value>Takes effect after restart</value></data>
+  <data name="Config_OpenLogFolder" xml:space="preserve"><value>Open log folder</value></data>
   <data name="Config_CurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="Config_VersionUpdate" xml:space="preserve"><value>Version Updates</value></data>
   <data name="Config_VersionNotes" xml:space="preserve"><value>Release Notes</value></data>

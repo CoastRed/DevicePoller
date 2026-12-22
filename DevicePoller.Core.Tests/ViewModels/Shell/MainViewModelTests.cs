@@ -279,7 +279,22 @@ public sealed class MainViewModelTests
             FormFactor.DeviceClassOverride = null;
         }
     }
-    private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null)
+    [Fact]
+    public void 配置页变更日志设置_保存工程时保留等级与hex开关()
+    {
+        var store = new StubProjectStore();
+        var main = CreateMain(projectStore: store);
+
+        main.Config.LogLevel = "Warning";
+        main.Config.HexValuesEnabled = true;
+        main.SaveProjectCommand.Execute(null);
+
+        Assert.NotNull(store.LastSaved);
+        Assert.Equal("Warning", store.LastSaved.Log.MinimumLevel);
+        Assert.True(store.LastSaved.Log.HexValuesEnabled);
+    }
+
+    private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null, StubProjectStore? projectStore = null)
     {
         var project = new PollerProject();
         var factory = new StubProtocolClientFactory();
@@ -288,6 +303,6 @@ public sealed class MainViewModelTests
         var monitor = new PlcMonitorViewModel(factory, client, project, new NullDialogService());
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService(), updateService ?? new StubUpdateService());
 
-        return new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore(), dialogService: dialogService);
+        return new MainViewModel(client, simulator, monitor, config, project, projectStore ?? new StubProjectStore(), dialogService: dialogService);
     }
 }

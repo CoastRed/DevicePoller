@@ -1,5 +1,7 @@
 using DevicePoller.Core.Client;
 using DevicePoller.Core.Tests.TestDoubles;
+using Microsoft.Extensions.Logging;
+using System.Net.Sockets;
 using Xunit;
 
 namespace DevicePoller.Core.Tests.Client;
@@ -107,6 +109,40 @@ public sealed class ResilientProtocolClientTests : IDisposable
 
         client.Disconnect();
         Assert.False(client.IsConnected);
+    }
+
+    [Fact]
+    public void 重连失败_记录Error与中断Warning并抛出重连异常()
+    {
+        var logger = new CapturingLogger();
+        var resilient = new ResilientProtocolClient(stub, logger, "PLC-B");
+        resilient.Connect();
+        stub.FailReadHoldingTimes = 1;
+        stub.ReadHoldingException = new IOException("连接已断开");
+        stub.FailConnectTimes = 1;
+        stub.ConnectException = new SocketException(10061);
+
+        Assert.Throws<SocketException>(() => resilient.ReadHoldingRegisters(1, 0, 1));
+
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("连接中断") && entry.Message.Contains("连接=PLC-B"));
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("自动重连失败") && entry.Exception is SocketException);
+    }
+
+    [Fact]
+    public void 操作前检测到断线且透明重连失败_记录Warning并抛出()
+    {
+        var logger = new CapturingLogger();
+        var resilient = new ResilientProtocolClient(stub, logger, "PLC-C");
+        resilient.Connect();
+        stub.IsConnectedValue = false;
+        stub.FailConnectTimes = 1;
+
+        Assert.Throws<IOException>(() => resilient.ReadHoldingRegisters(1, 0, 1));
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("透明重连失败", entry.Message);
+        Assert.Contains("连接=PLC-C", entry.Message);
     }
 
     public void Dispose()

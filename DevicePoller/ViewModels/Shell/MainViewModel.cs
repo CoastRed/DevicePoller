@@ -74,6 +74,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         _dialogService = dialogService;
         _projectStore = projectStore;
         Config.LogLevelChanged += (_, _) => SaveProject();
+        Config.HexValuesEnabledChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
         Config.ThemeChanged += (_, _) => SaveProject();
         Config.AutoCheckChanged += (_, _) => SaveProject();
@@ -247,7 +248,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         }
     }
 
-    /// <summary>保存工程到工程存储（连接、轮询、监控点位、网络与串口会话、日志等级）</summary>
+    /// <summary>保存工程到工程存储（连接、轮询、监控点位、网络与串口会话、日志等级与 hex 开关）</summary>
     [RelayCommand]
     private void SaveProject()
     {
@@ -256,7 +257,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             Language = Localizer.Current.CurrentCulture.Equals(CultureInfo.InvariantCulture)
                 ? string.Empty
                 : Localizer.Current.CurrentCulture.Name,
-            Log = { MinimumLevel = Config.LogLevel },
+            Log = { MinimumLevel = Config.LogLevel, HexValuesEnabled = Config.HexValuesEnabled },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
             MonitorWriteScripts = Monitor.ExportMonitorWriteScripts(),

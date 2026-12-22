@@ -208,7 +208,7 @@ public partial class MainView : UserControl
         }
 
         e.Handled = true;
-        Serilog.Log.Information("组头点击: {Group} 展开态={Expanded} 侧栏展开={PaneOpen}", group.Header, group.IsExpanded, viewModel.IsPaneOpen);
+        Serilog.Log.ForContext<MainView>().Debug("组头点击: {Group} 展开态={Expanded} 侧栏展开={PaneOpen}", group.Header, group.IsExpanded, viewModel.IsPaneOpen);
         foreach (var other in viewModel.NavigationGroups.Where(item => !ReferenceEquals(item, group)))
         {
             other.IsFlyoutOpen = false;
@@ -247,7 +247,7 @@ public partial class MainView : UserControl
         }
 
         e.Handled = true;
-        Serilog.Log.Debug("悬浮菜单导航: {Item}", item.Header);
+        Serilog.Log.ForContext<MainView>().Debug("悬浮菜单导航: {Item}", item.Header);
         viewModel.SelectedNavItem = item;
         CloseFlyouts(viewModel);
     }

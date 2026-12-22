@@ -373,15 +373,16 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             return;
         }
 
-        var temporaryClient = _factory.Create(settings);
+        var temporaryClient = _factory.Create(settings, ConnectionName);
         try
         {
             await temporaryClient.ConnectAsync();
             var result = await ReadPollPointAsync(temporaryClient, row.SlaveId, row);
             row.Update(result.Value);
         }
-        catch
+        catch (Exception ex)
         {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "单点读取失败 连接={Connection} 从站={SlaveId} 地址={Address}", ConnectionName, row.SlaveId, row.Address);
             row.MarkReadFailed();
         }
         finally
@@ -513,7 +514,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             return false;
         }
 
-        var temporaryClient = _factory.Create(settings);
+        var temporaryClient = _factory.Create(settings, ConnectionName);
         try
         {
             await temporaryClient.ConnectAsync();
@@ -521,6 +522,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "临时连接失败 连接={Connection}", ConnectionName);
             SetWriteStatus(row, LangStrings.Format("Status_ConnectFailed", ex.Message));
             return false;
         }
@@ -579,6 +581,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "写值失败 连接={Connection} 从站={SlaveId} 地址={Address} 值={Value}", ConnectionName, row.SlaveId, row.Address, writeValueText);
             SetWriteStatus(row, LangStrings.Format("Status_WriteValueFailed", writeValueText, ex.Message));
             return false;
         }
@@ -615,11 +618,12 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         try
         {
             DisposeClientCore();
-            _client = _factory.Create(settings);
+            _client = _factory.Create(settings, ConnectionName);
             await _client.ConnectAsync();
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Error(ex, "监控组连接失败 连接={Connection}", ConnectionName);
             DisposeClientCore();
             SetStatus(MonitorGroupStatus.Failed, LangStrings.Format("Status_ConnectFailed", ex.Message));
             return false;
@@ -804,7 +808,8 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                 }
 
                 StatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
-            });
+            },
+            new PollingCycleReporter(ConnectionName));
 
     // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, MonitorPointRow point)
@@ -1341,7 +1346,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             }
             catch (Exception ex)
             {
-                Serilog.Log.Warning(ex, "停止已删除连接的监控分组失败：{ConnectionName}", connectionName);
+                Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "停止已删除连接的监控分组失败：{ConnectionName}", connectionName);
             }
         }
     }

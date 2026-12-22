@@ -8,6 +8,6 @@ internal sealed class SingleStubProtocolClientFactory : IProtocolClientFactory
 {
     public StubProtocolClient Client { get; } = new();
 
-    public IProtocolClient Create(ModbusConnectionSettings settings)
+    public IProtocolClient Create(ModbusConnectionSettings settings, string? connectionName = null)
         => Client;
 }

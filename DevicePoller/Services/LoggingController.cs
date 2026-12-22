@@ -35,7 +35,7 @@ public sealed class LoggingController
             _ => LogEventLevel.Information,
         };
 
-    /// <summary>可选等级名（UI 下拉）</summary>
+    /// <summary>可选等级名（UI 下拉）；Verbose 暂无原始帧 hex 实现，当前与 Debug 内容相同</summary>
     public static string[] LevelOptions { get; } = ["Verbose", "Debug", "Information", "Warning", "Error", "Fatal"];
 
     #endregion

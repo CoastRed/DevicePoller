@@ -22,12 +22,14 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
 
     #region 客户端创建
 
-    public IProtocolClient Create(ModbusConnectionSettings settings)
-        => new ResilientProtocolClient(
-            new LoggingProtocolClient(
-                new ModbusProtocolClient(settings),
-                _loggerFactory.CreateLogger("DevicePoller.Modbus"),
-                _hexEnabled));
+    public IProtocolClient Create(ModbusConnectionSettings settings, string? connectionName = null)
+    {
+        var logger = _loggerFactory.CreateLogger("DevicePoller.Modbus");
+        return new ResilientProtocolClient(
+            new LoggingProtocolClient(new ModbusProtocolClient(settings), logger, _hexEnabled, connectionName),
+            logger,
+            connectionName);
+    }
 
     #endregion
 }

@@ -1,13 +1,14 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Logging;
 using Microsoft.Extensions.Logging;
 
 namespace DevicePoller.Core.Client;
 
 /// <summary>
 /// 日志装饰器：为任意 IProtocolClient 追加应用层通讯日志
-/// 记录语义：功能码、从站、地址、数量、耗时、值（hex 可选）
+/// 记录语义：功能码、从站、地址、数量、耗时、值（hex 可选）；成功操作为 Debug，失败为 Warning 并按键限流
 /// </summary>
 public sealed class LoggingProtocolClient : IProtocolClient
 {
@@ -16,12 +17,15 @@ public sealed class LoggingProtocolClient : IProtocolClient
     private readonly IProtocolClient _inner;
     private readonly ILogger _logger;
     private readonly bool _hexEnabled;
+    private readonly string _connectionName;
+    private readonly LogRateLimiter _failureLimiter = new();
 
-    public LoggingProtocolClient(IProtocolClient inner, ILogger logger, bool hexEnabled = false)
+    public LoggingProtocolClient(IProtocolClient inner, ILogger logger, bool hexEnabled = false, string? connectionName = null)
     {
         _inner = inner;
         _logger = logger;
         _hexEnabled = hexEnabled;
+        _connectionName = connectionName ?? string.Empty;
     }
 
     #endregion
@@ -33,15 +37,29 @@ public sealed class LoggingProtocolClient : IProtocolClient
     public void Connect()
     {
         var stopwatch = Stopwatch.StartNew();
-        _inner.Connect();
+        try
+        {
+            _inner.Connect();
+        }
+        catch (Exception ex)
+        {
+            stopwatch.Stop();
+            if (_failureLimiter.ShouldLog(FailureKey("连接", ex)))
+            {
+                _logger.LogWarning(ex, "连接失败 连接={Connection} 耗时={ElapsedMs}ms", _connectionName, stopwatch.ElapsedMilliseconds);
+            }
+
+            throw;
+        }
+
         stopwatch.Stop();
-        _logger.LogInformation("连接成功（耗时 {ElapsedMs}ms）", stopwatch.ElapsedMilliseconds);
+        _logger.LogInformation("建立连接 连接={Connection} 耗时={ElapsedMs}ms", _connectionName, stopwatch.ElapsedMilliseconds);
     }
 
     public void Disconnect()
     {
         _inner.Disconnect();
-        _logger.LogInformation("连接已断开");
+        _logger.LogInformation("断开连接 连接={Connection}", _connectionName);
     }
 
     #endregion
@@ -49,52 +67,28 @@ public sealed class LoggingProtocolClient : IProtocolClient
     #region 数据读写
 
     public bool[] ReadCoils(byte slaveId, ushort start, ushort count)
-        => LogRead("线圈", () => _inner.ReadCoils(slaveId, start, count), slaveId, start, count);
+        => LogRead("线圈", () => _inner.ReadCoils(slaveId, start, count), BuildHex, slaveId, start, count);
 
     public bool[] ReadDiscreteInputs(byte slaveId, ushort start, ushort count)
-        => LogRead("离散输入", () => _inner.ReadDiscreteInputs(slaveId, start, count), slaveId, start, count);
+        => LogRead("离散输入", () => _inner.ReadDiscreteInputs(slaveId, start, count), BuildHex, slaveId, start, count);
 
     public ushort[] ReadHoldingRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
-        => LogRead("保持寄存器", () => _inner.ReadHoldingRegisters(slaveId, start, count, blockRegisters), slaveId, start, count);
+        => LogRead("保持寄存器", () => _inner.ReadHoldingRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
 
     public ushort[] ReadInputRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
-        => LogRead("输入寄存器", () => _inner.ReadInputRegisters(slaveId, start, count, blockRegisters), slaveId, start, count);
+        => LogRead("输入寄存器", () => _inner.ReadInputRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
 
     public void WriteSingleCoil(byte slaveId, ushort start, bool value)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        _inner.WriteSingleCoil(slaveId, start, value);
-        stopwatch.Stop();
-        _logger.LogInformation("写单个线圈 从站={SlaveId} 地址={Start} 值={Value} 耗时={ElapsedMs}ms",
-            slaveId, start, value, stopwatch.ElapsedMilliseconds);
-    }
+        => LogWrite("单个线圈", () => _inner.WriteSingleCoil(slaveId, start, value), slaveId, start, 1, value);
 
     public void WriteMultipleCoils(byte slaveId, ushort start, bool[] values)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        _inner.WriteMultipleCoils(slaveId, start, values);
-        stopwatch.Stop();
-        _logger.LogInformation("写多个线圈 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
-            slaveId, start, values.Length, stopwatch.ElapsedMilliseconds);
-    }
+        => LogWrite("多个线圈", () => _inner.WriteMultipleCoils(slaveId, start, values), slaveId, start, values.Length, null);
 
     public void WriteSingleRegister(byte slaveId, ushort start, ushort value)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        _inner.WriteSingleRegister(slaveId, start, value);
-        stopwatch.Stop();
-        _logger.LogInformation("写单个寄存器 从站={SlaveId} 地址={Start} 值={Value} 耗时={ElapsedMs}ms",
-            slaveId, start, value, stopwatch.ElapsedMilliseconds);
-    }
+        => LogWrite("单个寄存器", () => _inner.WriteSingleRegister(slaveId, start, value), slaveId, start, 1, value);
 
     public void WriteMultipleRegisters(byte slaveId, ushort start, ushort[] values, int blockRegisters = 0)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters);
-        stopwatch.Stop();
-        _logger.LogInformation("写多个寄存器 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
-            slaveId, start, values.Length, stopwatch.ElapsedMilliseconds);
-    }
+        => LogWrite("多个寄存器", () => _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters), slaveId, start, values.Length, null);
 
     #endregion
 
@@ -102,25 +96,65 @@ public sealed class LoggingProtocolClient : IProtocolClient
 
     public void Dispose() => _inner.Dispose();
 
-    private bool[] LogRead(string area, Func<bool[]> read, byte slaveId, ushort start, ushort count)
+    private T LogRead<T>(string area, Func<T> read, Func<T, string> hexBuilder, byte slaveId, ushort start, ushort count)
     {
         var stopwatch = Stopwatch.StartNew();
-        var result = read();
+        T result;
+        try
+        {
+            result = read();
+        }
+        catch (Exception ex)
+        {
+            LogFailure($"读{area}", ex, stopwatch, slaveId, start, count);
+            throw;
+        }
+
         stopwatch.Stop();
-        _logger.LogInformation("读{Area} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms{Hex}",
-            area, slaveId, start, count, stopwatch.ElapsedMilliseconds, BuildHex(result));
+        _logger.LogDebug("读{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms{Hex}",
+            area, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds, hexBuilder(result));
         return result;
     }
 
-    private ushort[] LogRead(string area, Func<ushort[]> read, byte slaveId, ushort start, ushort count)
+    private void LogWrite(string area, Action write, byte slaveId, ushort start, int count, object? value)
     {
         var stopwatch = Stopwatch.StartNew();
-        var result = read();
+        try
+        {
+            write();
+        }
+        catch (Exception ex)
+        {
+            LogFailure($"写{area}", ex, stopwatch, slaveId, start, count);
+            throw;
+        }
+
         stopwatch.Stop();
-        _logger.LogInformation("读{Area} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms{Hex}",
-            area, slaveId, start, count, stopwatch.ElapsedMilliseconds, BuildHex(result));
-        return result;
+        if (value is null)
+        {
+            _logger.LogDebug("写{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
+                area, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds);
+        }
+        else
+        {
+            _logger.LogDebug("写{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 值={Value} 耗时={ElapsedMs}ms",
+                area, _connectionName, slaveId, start, value, stopwatch.ElapsedMilliseconds);
+        }
     }
+
+    // 失败按（操作 + 异常类型 + 消息）限流，避免高频轮询下同一故障每周期刷屏；异常原样上抛由调用方处理
+    private void LogFailure(string operation, Exception ex, Stopwatch stopwatch, byte slaveId, ushort start, int count)
+    {
+        stopwatch.Stop();
+        if (_failureLimiter.ShouldLog(FailureKey(operation, ex)))
+        {
+            _logger.LogWarning(ex, "{Operation}失败 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
+                operation, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    private static string FailureKey(string operation, Exception ex)
+        => $"{operation}|{ex.GetType().Name}|{ex.Message}";
 
     // 值数组按机器字节序转 hex；原始报文级 hex 需传输层钩子（FluentModbus 未暴露，见 PRD FR-104）
     private string BuildHex(bool[] values)

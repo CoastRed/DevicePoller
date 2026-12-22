@@ -498,6 +498,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
             session.DataReceived -= OnSessionDataReceived;
             session.StateChanged -= OnSessionStateChanged;
             await session.DisposeAsync();
+            Serilog.Log.ForContext<SocketSessionViewModel>().Error(ex, "Socket 会话启动失败 会话={Session} 类型={Kind}", Name, Kind);
             IsRunning = false;
             RefreshStatus();
             AddSystemLog(string.Format(
@@ -701,6 +702,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<SocketSessionViewModel>().Warning(ex, "实时落盘启动失败 会话={Session}", Name);
             FileLogPath = string.Empty;
             IsFileLogging = false;
             _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
@@ -720,6 +722,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<SocketSessionViewModel>().Warning(ex, "实时落盘启动失败 会话={Session}", Name);
             FileLogPath = string.Empty;
             IsFileLogging = false;
             _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
@@ -742,6 +745,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>落盘写入异常时自动安全关闭并提示（不影响正常收发）</summary>
     private void OnLiveLoggerWriteError(string error)
     {
+        Serilog.Log.ForContext<SocketSessionViewModel>().Warning("实时落盘写入失败，已停止落盘 会话={Session} 原因={Error}", Name, error);
         _dispatchToUi(() =>
         {
             _ = StopFileLoggingAsync();
@@ -1117,6 +1121,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<SocketSessionViewModel>().Warning(ex, "发送失败 会话={Session} 字节数={Bytes}", Name, sendData.Length);
             _toastService.ShowError(ex.Message);
             return;
         }

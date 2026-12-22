@@ -13,6 +13,10 @@ internal sealed class StubProtocolClient : IProtocolClient
     public int DisposeCount;
     public bool IsConnectedValue = true;
 
+    // 失败注入：连接前 N 次抛出指定异常
+    public int FailConnectTimes;
+    public Exception? ConnectException;
+
     // 失败注入：保持寄存器读取前 N 次抛出指定异常
     public int FailReadHoldingTimes;
     public Exception? ReadHoldingException;
@@ -37,6 +41,12 @@ internal sealed class StubProtocolClient : IProtocolClient
     public void Connect()
     {
         ConnectCount++;
+        if (FailConnectTimes > 0)
+        {
+            FailConnectTimes--;
+            throw ConnectException ?? new IOException("连接失败");
+        }
+
         IsConnectedValue = true;
     }
 

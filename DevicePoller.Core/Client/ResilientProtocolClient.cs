@@ -1,4 +1,6 @@
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Logging;
+using Microsoft.Extensions.Logging;
 using System.Net.Sockets;
 
 namespace DevicePoller.Core.Client;
@@ -6,19 +8,25 @@ namespace DevicePoller.Core.Client;
 /// <summary>
 /// 弹性客户端装饰器：信号量串行化所有操作，多线程调用同一实例安全，上层无感知
 /// 显式 Connect 成功后，后续操作遇断线自动重连并重试一次（对应 HslCommunication 长连接模式）
+/// 重连过程留痕：中断重连 Warning、透明重连失败 Warning、重连失败 Error（均按键限流）
 /// </summary>
 public sealed class ResilientProtocolClient : IProtocolClient
 {
     #region 字段与生命周期
 
     private readonly IProtocolClient _inner;
+    private readonly ILogger? _logger;
+    private readonly string _connectionName;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly LogRateLimiter _reconnectLimiter = new();
     private bool _connectRequested;
     private bool _disposed;
 
-    public ResilientProtocolClient(IProtocolClient inner)
+    public ResilientProtocolClient(IProtocolClient inner, ILogger? logger = null, string? connectionName = null)
     {
         _inner = inner;
+        _logger = logger;
+        _connectionName = connectionName ?? string.Empty;
     }
 
     public void Dispose()
@@ -128,6 +136,7 @@ public sealed class ResilientProtocolClient : IProtocolClient
             catch (Exception ex) when (IsConnectionFailure(ex))
             {
                 // 断线重连一次后重试；仍失败抛出重试产生的异常
+                LogReconnectAttempt(ex);
                 ReconnectCore();
                 return operation();
             }
@@ -152,6 +161,7 @@ public sealed class ResilientProtocolClient : IProtocolClient
             }
             catch (Exception ex) when (IsConnectionFailure(ex))
             {
+                LogReconnectAttempt(ex);
                 ReconnectCore();
                 operation();
             }
@@ -172,7 +182,15 @@ public sealed class ResilientProtocolClient : IProtocolClient
 
         if (!_inner.IsConnected)
         {
-            _inner.Connect();
+            try
+            {
+                _inner.Connect();
+            }
+            catch (Exception ex)
+            {
+                LogTransparentReconnectFailure(ex);
+                throw;
+            }
         }
     }
 
@@ -187,8 +205,44 @@ public sealed class ResilientProtocolClient : IProtocolClient
             // 断开失败不阻断重连
         }
 
-        _inner.Connect();
+        try
+        {
+            _inner.Connect();
+        }
+        catch (Exception ex)
+        {
+            LogReconnectFailure(ex);
+            throw;
+        }
     }
+
+    // 重连类日志按（阶段 + 异常）限流，避免高频轮询下每周期重复记录
+    private void LogReconnectAttempt(Exception ex)
+    {
+        if (_logger is not null && _reconnectLimiter.ShouldLog(ReconnectKey("中断", ex)))
+        {
+            _logger.LogWarning(ex, "连接中断，自动重连后重试 连接={Connection}", _connectionName);
+        }
+    }
+
+    private void LogTransparentReconnectFailure(Exception ex)
+    {
+        if (_logger is not null && _reconnectLimiter.ShouldLog(ReconnectKey("透明重连", ex)))
+        {
+            _logger.LogWarning(ex, "检测到断线，透明重连失败 连接={Connection}", _connectionName);
+        }
+    }
+
+    private void LogReconnectFailure(Exception ex)
+    {
+        if (_logger is not null && _reconnectLimiter.ShouldLog(ReconnectKey("重连失败", ex)))
+        {
+            _logger.LogError(ex, "自动重连失败 连接={Connection}", _connectionName);
+        }
+    }
+
+    private static string ReconnectKey(string stage, Exception ex)
+        => $"{stage}|{ex.GetType().Name}|{ex.Message}";
 
     // 连接类异常触发重连重试；ModbusException 等协议类异常原样抛出
     private static bool IsConnectionFailure(Exception ex)

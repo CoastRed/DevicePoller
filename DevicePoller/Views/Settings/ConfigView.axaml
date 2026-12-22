@@ -81,6 +81,12 @@
                     <ComboBox ItemsSource="{x:Static vm:ConfigViewModel.LogLevelOptions}"
                               SelectedItem="{Binding LogLevel}"
                               MinWidth="220" HorizontalAlignment="Left" />
+                    <CheckBox IsChecked="{Binding HexValuesEnabled}"
+                              Content="{l:Localize {x:Static loc:StringsKeys.Config_LogHexValues}}" />
+                    <TextBlock Classes="configBody" Text="{l:Localize {x:Static loc:StringsKeys.Config_LogHexValuesHint}}" />
+                    <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_OpenLogFolder}}"
+                            Command="{Binding OpenLogDirectoryCommand}" IsVisible="{Binding CanOpenLogDirectory}"
+                            HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
             <Border Classes="configCard">

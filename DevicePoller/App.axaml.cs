@@ -67,9 +67,10 @@ public partial class App : Application
             ? CultureInfo.InvariantCulture
             : CultureInfo.GetCultureInfo(project.Language);
         ConfigureLogging(project.Log);
+        RegisterGlobalExceptionHandlers();
         if (AppPaths.LastMigrationError is { } migrationError)
         {
-            Log.Warning("旧版用户数据迁移失败，将在用户数据目录重新创建：{Error}", migrationError);
+            Log.ForContext<App>().Warning("旧版用户数据迁移失败，将在用户数据目录重新创建：{Error}", migrationError);
         }
 
         var serviceCollection = new ServiceCollection();
@@ -126,8 +127,12 @@ public partial class App : Application
             };
             services.GetRequiredService<ToastService>().Install(desktop.MainWindow);
             services.GetRequiredService<ClipboardService>().Install(desktop.MainWindow);
-            // 退出前释放数据库连接（ShutdownRequested 已先完成工程保存）
-            desktop.Exit += (_, _) => projectStore.Dispose();
+            // 退出前刷新日志并释放数据库连接（ShutdownRequested 已先完成工程保存）
+            desktop.Exit += (_, _) =>
+            {
+                Log.CloseAndFlush();
+                projectStore.Dispose();
+            };
             // 主窗口就绪后延迟检查一次更新，不阻塞启动
             _ = mainViewModel.RunStartupUpdateCheckAsync();
             desktop.ShutdownRequested += (s, e) =>
@@ -190,6 +195,20 @@ public partial class App : Application
         Dispatcher.UIThread.Post(() => desktop.Shutdown());
     }
 
+    /// <summary>全局异常兜底：未处理异常记 Fatal，未观察的任务异常记 Error 并标记已观察，便于事后从日志文件回溯</summary>
+    private static void RegisterGlobalExceptionHandlers()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Log.ForContext<App>().Fatal(e.ExceptionObject as Exception, "未处理异常，进程即将终止");
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.ForContext<App>().Error(e.Exception, "未观察的任务异常");
+            e.SetObserved();
+        };
+        // 单视图平台（移动端 / 浏览器）没有桌面 Exit 事件，用进程退出兜底刷新日志
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log.CloseAndFlush();
+    }
+
     private static void ConfigureLogging(LogSettings logSettings)
     {
         LevelSwitch = new LoggingLevelSwitch(LoggingController.Parse(logSettings.MinimumLevel));
@@ -198,7 +217,13 @@ public partial class App : Application
             .WriteTo.File(
                 Path.Combine(AppPaths.LogsDirectory, "DevicePoller-.log"),
                 rollingInterval: RollingInterval.Day,
-                retainedFileCountLimit: 14)
+                retainedFileCountLimit: 14,
+                // 单文件上限 50 MB 后分片；允许多实例共写同一文件，避免第二个实例落到 _001 分片
+                fileSizeLimitBytes: 50 * 1024 * 1024,
+                rollOnFileSizeLimit: true,
+                shared: true,
+                // 每行带来源类名（静态调用经 ForContext、ILogger 为分类名），便于按来源过滤
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
     }
 }

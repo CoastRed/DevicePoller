@@ -182,6 +182,22 @@ public sealed class ConfigViewModelTests
         Assert.Equal(DevicePoller.Localization.LangStrings.Get("Config_VersionUpdatePending"), config.VersionUpdateText);
     }
 
+    [Fact]
+    public void 配置页hex开关_从工程恢复并在切换时通知保存()
+    {
+        var project = new PollerProject();
+        project.Log.HexValuesEnabled = true;
+        var config = CreateConfig(new StubUpdateService(), project);
+        Assert.True(config.HexValuesEnabled);
+
+        var changed = false;
+        config.HexValuesEnabledChanged += (_, _) => changed = true;
+        config.HexValuesEnabled = false;
+
+        Assert.True(changed);
+        Assert.False(config.HexValuesEnabled);
+    }
+
     private static ConfigViewModel CreateConfig(IUpdateService updateService, PollerProject? project = null)
         => new(new LoggingController(new LoggingLevelSwitch()), project ?? new PollerProject(), new StubThemeService(), updateService);
 }

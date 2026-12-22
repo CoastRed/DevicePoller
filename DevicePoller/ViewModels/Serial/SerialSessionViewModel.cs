@@ -421,6 +421,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             }
             catch (Exception ex)
             {
+                Serilog.Log.ForContext<SerialSessionViewModel>().Warning(ex, "设置 DTR 失败 端口={PortName}", PortName);
                 _toastService.ShowError(ex.Message);
             }
         }
@@ -443,6 +444,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             }
             catch (Exception ex)
             {
+                Serilog.Log.ForContext<SerialSessionViewModel>().Warning(ex, "设置 RTS 失败 端口={PortName}", PortName);
                 _toastService.ShowError(ex.Message);
             }
         }
@@ -558,6 +560,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
             await session.DisposeAsync();
             State = SerialSessionState.Faulted;
             RefreshStatusText();
+            Serilog.Log.ForContext<SerialSessionViewModel>().Error(ex, "串口打开失败 端口={PortName} 波特率={BaudRate}", PortName, BaudRate);
             var friendly = FormatOpenError(ex);
             EnqueueSystemLog(friendly);
             _toastService.ShowError(friendly);
@@ -927,6 +930,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<SerialSessionViewModel>().Warning(ex, "实时落盘启动失败 端口={PortName}", PortName);
             FileLogPath = string.Empty;
             IsFileLogging = false;
             _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
@@ -1834,6 +1838,7 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
                 _ = logger.DisposeAsync();
             }
 
+            Serilog.Log.ForContext<SerialSessionViewModel>().Warning("实时落盘写入失败，已停止落盘 端口={PortName} 原因={Error}", PortName, error);
             var message = LangStrings.Format("Serial_ErrFileLoggingFailed", error);
             EnqueueSystemLog(message);
             _toastService.ShowError(message);

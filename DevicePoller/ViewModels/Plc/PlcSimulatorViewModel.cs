@@ -1212,6 +1212,7 @@ public sealed partial class VirtualPlcViewModel : LocalizationAwareViewModelBase
         }
         catch (Exception ex)
         {
+            Serilog.Log.ForContext<VirtualPlcViewModel>().Error(ex, "模拟器启动失败 PLC={Plc} TCP端口={Port} 串口={SerialPort}", Name, _config.Port, _config.PortName);
             StatusKind = VirtualPlcStatus.Failed;
             StatusText = ResolveStartFailureText(ex, _config);
         }
