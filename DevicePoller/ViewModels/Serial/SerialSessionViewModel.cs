@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
-using System.Text;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,27 +12,9 @@ using DevicePoller.Services;
 using DevicePoller.ViewModels.Base;
 using DevicePoller.ViewModels.Dialogs;
 using DevicePoller.ViewModels.Socket;
+using System.Text;
 
 namespace DevicePoller.ViewModels.Serial;
-
-/// <summary>串口会话生命周期状态</summary>
-public enum SerialSessionState
-{
-    /// <summary>未打开</summary>
-    Closed,
-
-    /// <summary>正在打开</summary>
-    Opening,
-
-    /// <summary>已打开运行中</summary>
-    Open,
-
-    /// <summary>异常断开后自动重连中</summary>
-    Reconnecting,
-
-    /// <summary>打开失败或异常断开</summary>
-    Faulted,
-}
 
 /// <summary>串口调试单会话工作区（连接参数锁定，运行期支持引脚、分帧、GBK、节流、重连、落盘与脚本）</summary>
 public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IAsyncDisposable

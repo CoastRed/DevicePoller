@@ -1,0 +1,639 @@
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Client;
+using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Modbus;
+using DevicePoller.Localization;
+using DevicePoller.Services;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using DevicePoller.Models;
+using DevicePoller.ViewModels.Base;
+
+namespace DevicePoller.ViewModels.Plc;
+
+/// <summary>监控分组：绑定一个已保存连接的点位集合与独立轮询循环</summary>
+public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBase
+{
+    #region 字段与构造
+
+    private readonly IProtocolClientFactory _factory;
+    private readonly Action _onChanged;
+    private readonly Func<ModbusConnectionSettings?>? _temporaryConnectionSettingsProvider;
+    private readonly object _pointsGate = new();
+
+    private IProtocolClient? _client;
+    private CancellationTokenSource? _pollingCancellation;
+    private Task? _pollingLoop;
+
+    public MonitorGroupViewModel(
+        IProtocolClientFactory factory,
+        string connectionName,
+        Action onChanged,
+        Func<ModbusConnectionSettings?>? temporaryConnectionSettingsProvider = null)
+    {
+        _factory = factory;
+        ConnectionName = connectionName;
+        _onChanged = onChanged;
+        _temporaryConnectionSettingsProvider = temporaryConnectionSettingsProvider;
+    }
+
+    #endregion
+
+    #region 可观察属性
+
+    /// <summary>绑定的连接名；连接改名后经 Rename 同步，监控与写入脚本均按此名定位点位</summary>
+    public string ConnectionName { get; private set; }
+
+    /// <summary>按连接名解析临时读写参数的解析器；连接改名后以分组当前名查找，优先于构造时注入的提供器</summary>
+    internal Func<string, ModbusConnectionSettings?>? ConnectionSettingsResolver { get; set; }
+
+    /// <summary>所属页面（创建分组时注入；移动端分组页经它取连接列表与进入新增点位表单）</summary>
+    public PlcMonitorViewModel? Page { get; internal set; }
+
+    /// <summary>带确认的点位删除命令（由页面注入到各行，移动端详情页使用）</summary>
+    internal IAsyncRelayCommand<MonitorPointRow?>? RequestDeletePointCommand { get; set; }
+
+    /// <summary>监控点位列表（全部点位，监控与轮询始终作用于它）</summary>
+    public ObservableCollection<MonitorPointRow> Points { get; } = [];
+
+    /// <summary>点位名称过滤后的展示列表（表格仅绑定它，监控与轮询不受影响）</summary>
+    public ObservableCollection<MonitorPointRow> VisiblePoints { get; } = [];
+
+    private string _pointNameFilter = string.Empty;
+
+    /// <summary>设置点位名称过滤关键字（空表示全部显示）</summary>
+    public void SetPointNameFilter(string keyword)
+    {
+        _pointNameFilter = keyword?.Trim() ?? string.Empty;
+        RebuildVisiblePoints();
+    }
+
+    private void RebuildVisiblePoints()
+    {
+        lock (_pointsGate)
+        {
+            VisiblePoints.Clear();
+            foreach (var row in Points.Where(p => _pointNameFilter.Length == 0
+                || p.Name.Contains(_pointNameFilter, StringComparison.OrdinalIgnoreCase)))
+            {
+                VisiblePoints.Add(row);
+            }
+        }
+    }
+
+    /// <summary>是否监控中</summary>
+    [ObservableProperty]
+    public partial bool IsRunning { get; set; }
+
+    /// <summary>分组状态（驱动状态颜色）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusBrush))]
+    public partial MonitorGroupStatus Status { get; set; } = MonitorGroupStatus.Stopped;
+
+    /// <summary>最近一次写入结果（显示在分组头最右侧）</summary>
+    [ObservableProperty]
+    public partial string LastWriteStatusText { get; set; } = " ";
+
+    /// <summary>分组状态文案</summary>
+    [ObservableProperty]
+    public partial string StatusText { get; set; } = LangStrings.Get("Mon_GroupStopped");
+
+    /// <summary>所属连接改名后同步分组名与点位归属名（监控与写入脚本按连接名定位点位）</summary>
+    internal void Rename(string connectionName)
+    {
+        if (ConnectionName == connectionName)
+        {
+            return;
+        }
+
+        ConnectionName = connectionName;
+        OnPropertyChanged(nameof(ConnectionName));
+        foreach (var point in Points)
+        {
+            point.RenameOwner(connectionName);
+        }
+    }
+
+    /// <summary>语言热切换后刷新点位行与已知状态文案</summary>
+    internal void RefreshLocalization()
+    {
+        foreach (var point in Points)
+        {
+            point.RefreshLocalization();
+        }
+
+        StatusText = Status switch
+        {
+            MonitorGroupStatus.Connecting => LangStrings.Get("Status_Connecting"),
+            MonitorGroupStatus.Running => LangStrings.Get("Mon_GroupRunning"),
+            MonitorGroupStatus.Stopped => LangStrings.Get("Mon_GroupStopped"),
+            _ => StatusText,
+        };
+    }
+
+    protected override void OnCultureChangedCore() => RefreshLocalization();
+
+    /// <summary>状态颜色（绿=监控中，红=失败，灰=其他）</summary>
+    public IBrush StatusBrush => Status switch
+    {
+        MonitorGroupStatus.Running => Brushes.Green,
+        MonitorGroupStatus.Failed => Brushes.Red,
+        _ => Brushes.Gray,
+    };
+
+    #endregion
+
+    #region 命令
+
+    /// <summary>未启动监控时临时连接读取单点一次；监控中由界面禁用并阻止执行</summary>
+    [RelayCommand(CanExecute = nameof(CanReadPointOnce))]
+    private async Task ReadPointOnceAsync(MonitorPointRow? row)
+    {
+        if (row is null || IsRunning)
+        {
+            return;
+        }
+
+        var settings = ConnectionSettingsResolver?.Invoke(ConnectionName) ?? _temporaryConnectionSettingsProvider?.Invoke();
+        if (settings is null)
+        {
+            row.MarkReadFailed();
+            return;
+        }
+
+        var temporaryClient = _factory.Create(settings, ConnectionName);
+        try
+        {
+            await temporaryClient.ConnectAsync();
+            var result = await ReadPollPointAsync(temporaryClient, row.SlaveId, row);
+            row.Update(result.Value);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "单点读取失败 连接={Connection} 从站={SlaveId} 地址={Address}", ConnectionName, row.SlaveId, row.Address);
+            row.MarkReadFailed();
+        }
+        finally
+        {
+            try
+            {
+                await temporaryClient.DisconnectAsync();
+            }
+            catch
+            {
+                // 临时连接关闭失败时仍确保释放客户端
+            }
+
+            temporaryClient.Dispose();
+        }
+    }
+
+    private bool CanReadPointOnce(MonitorPointRow? row)
+        => row is not null && !IsRunning;
+
+    /// <summary>删除行内点位（监控中由轮询快照互斥保护）</summary>
+    [RelayCommand]
+    private void DeletePoint(MonitorPointRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        lock (_pointsGate)
+        {
+            Points.Remove(row);
+        }
+
+        if (Points.Count == 0)
+        {
+            // 最后一个点位被删除：停止轮询并断开连接，空分组由页面移出筛选区
+            StopPollingCore();
+            DisposeClientCore();
+            IsRunning = false;
+        }
+
+        RebuildVisiblePoints();
+        _onChanged();
+    }
+
+    /// <summary>清空分组全部点位（移动端"删除连接下全部点位"入口）：停止轮询与断开同最后一个点位删除，只触发一次保存</summary>
+    public void ClearPoints()
+    {
+        if (Points.Count == 0)
+        {
+            return;
+        }
+
+        lock (_pointsGate)
+        {
+            Points.Clear();
+        }
+
+        StopPollingCore();
+        DisposeClientCore();
+        IsRunning = false;
+        RebuildVisiblePoints();
+        _onChanged();
+    }
+
+    /// <summary>线圈行快捷写入 True</summary>
+    [RelayCommand]
+    private async Task WriteCoilTrueAsync(MonitorPointRow? row)
+    {
+        if (row is not null)
+        {
+            await WritePointCoreAsync(row, true);
+        }
+    }
+
+    /// <summary>线圈行快捷写入 False</summary>
+    [RelayCommand]
+    private async Task WriteCoilFalseAsync(MonitorPointRow? row)
+    {
+        if (row is not null)
+        {
+            await WritePointCoreAsync(row, false);
+        }
+    }
+
+    /// <summary>寄存器行按写入值输入单值下发</summary>
+    [RelayCommand]
+    private async Task WritePointAsync(MonitorPointRow? row)
+    {
+        if (row is not null)
+        {
+            await WritePointCoreAsync(row, null);
+        }
+    }
+
+    /// <summary>寄存器行快捷写 1</summary>
+    [RelayCommand]
+    private async Task WriteRegisterOneAsync(MonitorPointRow? row)
+    {
+        if (row is not null)
+        {
+            await WritePointCoreAsync(row, null, 1);
+        }
+    }
+
+    /// <summary>寄存器行快捷写 0</summary>
+    [RelayCommand]
+    private async Task WriteRegisterZeroAsync(MonitorPointRow? row)
+    {
+        if (row is not null)
+        {
+            await WritePointCoreAsync(row, null, 0);
+        }
+    }
+
+    // 写入核心：监控中复用已有连接；未监控时用当前连接参数临时连接并在操作后关闭；返回是否写入成功
+    internal async Task<bool> WritePointCoreAsync(MonitorPointRow row, bool? coilState, ushort? fixedRegisterValue = null, string? valueTextOverride = null)
+    {
+        if (_client is not null && IsRunning)
+        {
+            return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, _client, valueTextOverride);
+        }
+
+        var settings = ConnectionSettingsResolver?.Invoke(ConnectionName) ?? _temporaryConnectionSettingsProvider?.Invoke();
+        if (settings is null)
+        {
+            SetWriteStatus(row, LangStrings.Get("Mon_WriteNotConnected"));
+            return false;
+        }
+
+        var temporaryClient = _factory.Create(settings, ConnectionName);
+        try
+        {
+            await temporaryClient.ConnectAsync();
+            return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, temporaryClient, valueTextOverride);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "临时连接失败 连接={Connection}", ConnectionName);
+            SetWriteStatus(row, LangStrings.Format("Status_ConnectFailed", ex.Message));
+            return false;
+        }
+        finally
+        {
+            try
+            {
+                await temporaryClient.DisconnectAsync();
+            }
+            catch
+            {
+                // 临时连接关闭失败时仍确保释放客户端
+            }
+
+            temporaryClient.Dispose();
+        }
+    }
+
+    // 执行单点下发：coilState 非空走线圈写，固定寄存器值优先，其次脚本覆盖值，否则按行内输入走寄存器写
+    private async Task<bool> WritePointCoreWithClientAsync(
+        MonitorPointRow row,
+        bool? coilState,
+        ushort? fixedRegisterValue,
+        IProtocolClient client,
+        string? valueTextOverride = null)
+    {
+        var writeValueText = coilState switch
+        {
+            true => "True",
+            false => "False",
+            _ => fixedRegisterValue?.ToString(CultureInfo.InvariantCulture)
+                ?? valueTextOverride
+                ?? row.WriteValue.Trim(),
+        };
+
+        try
+        {
+            if (coilState is bool state)
+            {
+                await client.WriteSingleCoilAsync(row.SlaveId, row.Address, state);
+            }
+            else
+            {
+                if (!RegisterPanelParse.TryParseValues(writeValueText, row.DataType, out var values) || values.Length != 1)
+                {
+                    SetWriteStatus(row, LangStrings.Format("Status_WriteValueInvalid", writeValueText));
+                    return false;
+                }
+
+                writeValueText = Convert.ToString(values.GetValue(0), CultureInfo.InvariantCulture) ?? writeValueText;
+                await client.WriteRegistersAsync(row.SlaveId, row.Address, values, row.DataType);
+            }
+
+            SetWriteStatus(row, LangStrings.Format("Status_WriteValueSuccess", writeValueText));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "写值失败 连接={Connection} 从站={SlaveId} 地址={Address} 值={Value}", ConnectionName, row.SlaveId, row.Address, writeValueText);
+            SetWriteStatus(row, LangStrings.Format("Status_WriteValueFailed", writeValueText, ex.Message));
+            return false;
+        }
+    }
+
+    #endregion
+
+    #region 启停与轮询循环
+
+    // 将单点写入结果上移到分组头；名称为空时用地址定位点位
+    private void SetWriteStatus(MonitorPointRow row, string status)
+        => LastWriteStatusText = LangStrings.Format("Status_WritePointResult", GetPointDisplayName(row), status);
+
+    private static string GetPointDisplayName(MonitorPointRow row)
+        => string.IsNullOrWhiteSpace(row.Name)
+            ? row.Address.ToString(CultureInfo.InvariantCulture)
+            : row.Name;
+
+    /// <summary>启动监控：连接成功后启动独立轮询循环；返回是否成功</summary>
+    public async Task<bool> StartAsync(ModbusConnectionSettings settings, int intervalMs)
+    {
+        if (IsRunning)
+        {
+            return true;
+        }
+
+        if (Points.Count == 0)
+        {
+            SetStatus(MonitorGroupStatus.Failed, LangStrings.Get("Poll_NoPoints"));
+            return false;
+        }
+
+        SetStatus(MonitorGroupStatus.Connecting, LangStrings.Get("Status_Connecting"));
+        try
+        {
+            DisposeClientCore();
+            _client = _factory.Create(settings, ConnectionName);
+            await _client.ConnectAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Error(ex, "监控组连接失败 连接={Connection}", ConnectionName);
+            DisposeClientCore();
+            SetStatus(MonitorGroupStatus.Failed, LangStrings.Format("Status_ConnectFailed", ex.Message));
+            return false;
+        }
+
+        _pollingCancellation = new CancellationTokenSource();
+        var interval = Math.Max(50, intervalMs);
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
+        IsRunning = true;
+        SetStatus(MonitorGroupStatus.Running, LangStrings.Get("Mon_GroupRunning"));
+        return true;
+    }
+
+    /// <summary>停止监控（等待当前轮进行完或超时）并断开连接</summary>
+    public async Task StopAsync()
+    {
+        StopPollingCore();
+        try
+        {
+            await Task.Run(DisposeClientCore);
+        }
+        catch (ObjectDisposedException)
+        {
+            // 已释放时无需断开
+        }
+
+        IsRunning = false;
+        SetStatus(MonitorGroupStatus.Stopped, LangStrings.Get("Mon_GroupStopped"));
+    }
+
+    /// <summary>标记分组不可用（连接不存在或周期无效），不影响已运行状态</summary>
+    public void MarkUnreachable(string text)
+    {
+        if (!IsRunning)
+        {
+            SetStatus(MonitorGroupStatus.Failed, text);
+        }
+    }
+
+    /// <summary>尝试加入点位；四个区地址空间相互独立，仅同从站同功能码同地址同类型视为重复</summary>
+    public bool TryAddPoint(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags = null)
+    {
+        // 线圈/离散输入为位区，无数据类型概念，统一规范为 Bool
+        if (functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs)
+        {
+            dataType = RegisterDataType.Bool;
+        }
+
+        lock (_pointsGate)
+        {
+            var duplicate = Points.Any(p =>
+                p.SlaveId == slaveId
+                && p.Address == address
+                && p.FunctionCode == functionCode
+                && p.DataType == dataType);
+            if (duplicate)
+            {
+                return false;
+            }
+
+            Points.Add(CreateRow(slaveId, name, functionCode, address, dataType, userTags));
+            SortPointsCore();
+            RebuildVisiblePoints();
+        }
+
+        return true;
+    }
+
+    /// <summary>从工程配置恢复点位（含从站号与用户标签；加载用，不触发保存）</summary>
+    public void LoadPoint(MonitorPointConfig point)
+    {
+        // 老格式工程位区点位可能带寄存器类型，加载时规范为 Bool
+        var dataType = point.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+            ? RegisterDataType.Bool
+            : point.DataType;
+        lock (_pointsGate)
+        {
+            Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags));
+            SortPointsCore();
+            RebuildVisiblePoints();
+        }
+    }
+
+    // 构造点位行并注入分组命令与保存回调
+    private MonitorPointRow CreateRow(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags)
+        => new(ConnectionName, slaveId, name, functionCode, address, dataType, userTags)
+        {
+            Owner = this,
+            RequestDeleteCommand = RequestDeletePointCommand,
+            WriteCommand = WritePointCommand,
+            WriteCoilTrueCommand = WriteCoilTrueCommand,
+            WriteCoilFalseCommand = WriteCoilFalseCommand,
+            WriteRegisterOneCommand = WriteRegisterOneCommand,
+            WriteRegisterZeroCommand = WriteRegisterZeroCommand,
+            ReadOnceCommand = ReadPointOnceCommand,
+            DeleteCommand = DeletePointCommand,
+            SaveRequested = _onChanged,
+        };
+
+    private void StopPollingCore()
+    {
+        if (_pollingCancellation is null)
+        {
+            return;
+        }
+
+        _pollingCancellation.Cancel();
+        try
+        {
+            _pollingLoop?.Wait(TimeSpan.FromSeconds(5));
+        }
+        catch (AggregateException)
+        {
+            // 循环内已捕获业务异常，此处仅吞掉取消传播
+        }
+
+        _pollingCancellation.Dispose();
+        _pollingCancellation = null;
+        _pollingLoop = null;
+    }
+
+    private void DisposeClientCore()
+    {
+        try
+        {
+            _client?.Disconnect();
+            _client?.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 已释放时无需断开
+        }
+
+        _client = null;
+    }
+
+    /// <summary>统一设置分组状态与文案</summary>
+    private void SetStatus(MonitorGroupStatus status, string text)
+    {
+        Status = status;
+        StatusText = text;
+    }
+
+    // 按功能码、地址排序点位表（重排保留行对象引用，实时值不丢失）
+    private void SortPointsCore()
+    {
+        var sorted = Points.OrderBy(p => p.FunctionCode).ThenBy(p => p.Address).ThenBy(p => p.SlaveId).ToList();
+        Points.Clear();
+        foreach (var row in sorted)
+        {
+            Points.Add(row);
+        }
+    }
+
+    // 每周期逐点位读取：单点位失败不影响其他点位，结果统一调度回 UI 线程更新
+    private Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
+        => PollingLoopRunner.RunAsync(
+            intervalMs,
+            cancellationToken,
+            () => _client,
+            () =>
+            {
+                // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
+                lock (_pointsGate)
+                {
+                    return VisiblePoints.ToArray();
+                }
+            },
+            (client, point) => ReadPollPointAsync(client, point.SlaveId, point),
+            (updates, timestamp, elapsed) =>
+            {
+                foreach (var update in updates)
+                {
+                    if (update.IsFailed)
+                    {
+                        update.Point.MarkReadFailed();
+                    }
+                    else
+                    {
+                        update.Point.Update(update.Result!.Value);
+                    }
+                }
+
+                StatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
+            },
+            new PollingCycleReporter(ConnectionName));
+
+    // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
+    private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, MonitorPointRow point)
+    {
+        switch (point.FunctionCode)
+        {
+            case ModbusFunctionCode.ReadCoils:
+                {
+                    var coils = await client.ReadCoilsAsync(slaveId, point.Address, 1);
+                    return new RegisterRow(point.Address, coils[0] ? "True" : "False", string.Empty);
+                }
+
+            case ModbusFunctionCode.ReadDiscreteInputs:
+                {
+                    var inputs = await client.ReadDiscreteInputsAsync(slaveId, point.Address, 1);
+                    return new RegisterRow(point.Address, inputs[0] ? "True" : "False", string.Empty);
+                }
+        }
+
+        var area = point.FunctionCode == ModbusFunctionCode.ReadInputRegisters ? RegisterArea.Input : RegisterArea.Holding;
+        RegisterRow[] rows = point.DataType switch
+        {
+            RegisterDataType.Int16 => RegisterRowFormat.FromInt16s(point.Address, await client.ReadInt16sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.UInt16 => RegisterRowFormat.FromUInt16s(point.Address, await client.ReadUInt16sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.Int32 => RegisterRowFormat.FromInt32s(point.Address, await client.ReadInt32sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.UInt32 => RegisterRowFormat.FromUInt32s(point.Address, await client.ReadUInt32sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.Int64 => RegisterRowFormat.FromInt64s(point.Address, await client.ReadInt64sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.UInt64 => RegisterRowFormat.FromUInt64s(point.Address, await client.ReadUInt64sAsync(slaveId, point.Address, 1, area)),
+            RegisterDataType.Float32 => RegisterRowFormat.FromFloat32s(point.Address, await client.ReadFloatsAsync(slaveId, point.Address, 1, area)),
+            _ => RegisterRowFormat.FromFloat64s(point.Address, await client.ReadDoublesAsync(slaveId, point.Address, 1, area)),
+        };
+        return rows[0];
+    }
+
+    #endregion
+}

@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
@@ -12,51 +11,6 @@ namespace DevicePoller.ViewModels.Socket;
 
 /// <summary>脚本模式选项（文本/十六进制）</summary>
 public sealed record SocketScriptModeOption(bool UseHex, string Label);
-
-/// <summary>字节匹配条件行（第 N 组 = 两位十六进制）</summary>
-public sealed partial class MatchByteRuleViewModel : ViewModelBase
-{
-    /// <summary>组序号输入（1 基）</summary>
-    [ObservableProperty]
-    public partial string GroupIndexText { get; set; } = string.Empty;
-
-    /// <summary>期望值输入（两位十六进制）</summary>
-    [ObservableProperty]
-    public partial string ValueText { get; set; } = string.Empty;
-}
-
-/// <summary>回复片段行（引用收到的组或固定内容）</summary>
-public sealed partial class ReplySegmentViewModel : ViewModelBase
-{
-    /// <summary>片段类型</summary>
-    [ObservableProperty]
-    public partial MessageReplySegmentKind Kind { get; set; }
-
-    /// <summary>引用的组序号输入（仅引用类型）</summary>
-    [ObservableProperty]
-    public partial string GroupIndexText { get; set; } = string.Empty;
-
-    /// <summary>固定内容输入（仅固定类型）</summary>
-    [ObservableProperty]
-    public partial string LiteralText { get; set; } = string.Empty;
-
-    /// <summary>按示例数据生成的引用示例（如“示例：01”）</summary>
-    [ObservableProperty]
-    public partial string ExampleText { get; set; } = string.Empty;
-
-    /// <summary>是否为引用类型</summary>
-    public bool IsReference => Kind == MessageReplySegmentKind.Reference;
-
-    /// <summary>是否为固定内容类型</summary>
-    public bool IsLiteral => Kind == MessageReplySegmentKind.Literal;
-
-    /// <summary>类型变化后刷新输入显隐</summary>
-    partial void OnKindChanged(MessageReplySegmentKind value)
-    {
-        OnPropertyChanged(nameof(IsReference));
-        OnPropertyChanged(nameof(IsLiteral));
-    }
-}
 
 /// <summary>脚本抽屉表单（新建与编辑共用；校验通过后由宿主保存）</summary>
 public sealed partial class SocketScriptFormViewModel : ViewModelBase
@@ -762,99 +716,4 @@ public sealed partial class SocketScriptFormViewModel : ViewModelBase
         segment.LiteralText);
 
     #endregion
-}
-/// <summary>快捷指令新增草稿（快捷指令页内联表单）</summary>
-public sealed partial class QuickCommandDraftViewModel : ViewModelBase
-{
-    /// <summary>模式选项（文本/十六进制，按当前语言生成）</summary>
-    public IReadOnlyList<SocketScriptModeOption> ModeOptions { get; }
-
-    /// <summary>选中的模式</summary>
-    [ObservableProperty]
-    public partial SocketScriptModeOption? SelectedMode { get; set; }
-
-    /// <summary>文本模式下的字符编码</summary>
-    [ObservableProperty]
-    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
-
-    /// <summary>指令名称</summary>
-    [ObservableProperty]
-    public partial string Name { get; set; }
-
-    /// <summary>指令内容（按模式解析）</summary>
-    [ObservableProperty]
-    public partial string Content { get; set; }
-
-    /// <summary>发送附加校验模式</summary>
-    [ObservableProperty]
-    public partial SendChecksumMode ChecksumMode { get; set; }
-
-    /// <summary>发送附加结束符模式</summary>
-    [ObservableProperty]
-    public partial SendTerminatorMode TerminatorMode { get; set; }
-
-    /// <summary>校验错误信息</summary>
-    [ObservableProperty]
-    public partial string ErrorMessage { get; set; }
-
-    /// <summary>当前编码模式（文本/十六进制）</summary>
-    public bool UseHex => SelectedMode?.UseHex ?? false;
-
-    /// <summary>是否为文本模式（仅文本模式显示文本编码下拉）</summary>
-    public bool IsTextMode => !UseHex;
-
-    partial void OnSelectedModeChanged(SocketScriptModeOption? value)
-    {
-        OnPropertyChanged(nameof(UseHex));
-        OnPropertyChanged(nameof(IsTextMode));
-    }
-
-    /// <summary>创建空白草稿（默认文本模式）</summary>
-    public QuickCommandDraftViewModel()
-    {
-        ModeOptions =
-        [
-            new SocketScriptModeOption(false, LangStrings.Get("Socket_TagText")),
-            new SocketScriptModeOption(true, LangStrings.Get("Socket_TagHex")),
-        ];
-        SelectedMode = ModeOptions[0];
-        Name = string.Empty;
-        Content = string.Empty;
-        ErrorMessage = string.Empty;
-    }
-
-    /// <summary>从已有快捷指令装载草稿（编辑表单）</summary>
-    public void LoadFrom(SocketScriptItemViewModel source)
-    {
-        Name = source.Name;
-        Content = source.Content;
-        SelectedMode = ModeOptions.First(option => option.UseHex == source.UseHex);
-        TextEncoding = source.TextEncoding;
-        ChecksumMode = source.ChecksumMode;
-        TerminatorMode = source.TerminatorMode;
-        ErrorMessage = string.Empty;
-    }
-
-    /// <summary>重置为空白草稿</summary>
-    public void Reset()
-    {
-        Name = string.Empty;
-        Content = string.Empty;
-        SelectedMode = ModeOptions[0];
-        TextEncoding = TextEncodingKind.Utf8;
-        ChecksumMode = SendChecksumMode.None;
-        TerminatorMode = SendTerminatorMode.None;
-        ErrorMessage = string.Empty;
-    }
-
-    /// <summary>校验草稿；通过返回 null，失败返回错误资源键</summary>
-    public string? Validate()
-    {
-        if (string.IsNullOrWhiteSpace(Name))
-        {
-            return "Script_ErrorName";
-        }
-
-        return string.IsNullOrWhiteSpace(Content) ? "Script_ErrorContent" : null;
-    }
 }
