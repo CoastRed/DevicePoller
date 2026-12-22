@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -13,6 +14,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // macOS 使用系统原生红绿灯（左上角）：改回完整窗口装饰并扩展客户区，自绘按钮与左侧标题由 macos 样式类隐藏
+        if (OperatingSystem.IsMacOS())
+        {
+            WindowDecorations = WindowDecorations.Full;
+            Classes.Set("macos", true);
+        }
+
         PropertyChanged += (_, e) =>
         {
             if (e.Property == WindowStateProperty)
@@ -79,6 +87,30 @@ public partial class MainWindow : Window
         MaximizeGlyph.IsVisible = !isMaximized;
         RestoreGlyph.IsVisible = isMaximized;
     }
+
+    /// <summary>窗口打开后向 DWM 声明圆角偏好：BorderOnly 自绘标题栏的窗口不会被系统自动圆角，Windows 11 由 DWM 裁切四角（最大化时自动恢复直角）</summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        ApplyRoundedCorners();
+    }
+
+    // 仅 Windows 11 及以上支持 DWM 圆角；其它平台保持系统默认（macOS 自带圆角，Linux 由窗口管理器决定）
+    private void ApplyRoundedCorners()
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) || TryGetPlatformHandle()?.Handle is not { } handle)
+        {
+            return;
+        }
+
+        const int dwmwaWindowCornerPreference = 33;
+        var preference = 2; // DWMWCP_ROUND：Windows 11 标准圆角（约 8 px）
+        _ = DwmSetWindowAttribute(handle, dwmwaWindowCornerPreference, ref preference, sizeof(int));
+    }
+
+    // 返回 HRESULT；旧版 Windows 不支持该属性时返回错误码，忽略即可
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private sealed class OverlayScope(MainWindow owner) : IDisposable
     {

@@ -20,14 +20,21 @@
             <!-- 自定义标题栏：与弹窗同源的色带，整条可拖动、双击最大化 -->
             <Border Grid.Row="0" Classes="titleBar" PointerPressed="OnTitleBarPointerPressed"
                     chrome:WindowDecorationProperties.ElementRole="TitleBar">
-                <Grid ColumnDefinitions="Auto,*">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                <!-- Windows / Linux：图标 + 标题靠左、按钮靠右；macOS：系统红绿灯在左上角，标题居中、自绘按钮隐藏（由 Window.macos 样式切换） -->
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Classes="titleLeft" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                         <Border Classes="titleBadge">
                             <Image Source="/Assets/Icon.png" Width="18" Height="18" />
                         </Border>
                         <TextBlock Classes="titleText" Text="DevicePoller" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                    <StackPanel Grid.Column="1" Classes="titleCenter" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                        <Border Classes="titleBadge">
+                            <Image Source="/Assets/Icon.png" Width="18" Height="18" />
+                        </Border>
+                        <TextBlock Classes="titleText" Text="DevicePoller" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Classes="windowButtons" Orientation="Horizontal" Spacing="6"
                                 HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button x:Name="MinimizeButton" Classes="windowButton" Click="OnMinimizeButtonClick"
                                 chrome:WindowDecorationProperties.ElementRole="MinimizeButton">

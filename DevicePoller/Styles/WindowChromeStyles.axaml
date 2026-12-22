@@ -22,6 +22,21 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- 标题栏排布：Windows / Linux 左侧标题 + 右侧按钮；macOS 由 Window.macos 切换为标题居中、自绘按钮隐藏（红绿灯由系统绘制在左上角） -->
+    <Style Selector="StackPanel.titleCenter">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Window.macos StackPanel.titleLeft">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.macos StackPanel.windowButtons">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.macos StackPanel.titleCenter">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+
     <!-- 窗口控制按钮：贴色带右端的圆角独立按钮，关闭键悬停转危险红 -->
     <Style Selector="Button.windowButton">
         <Setter Property="Width" Value="30" />
