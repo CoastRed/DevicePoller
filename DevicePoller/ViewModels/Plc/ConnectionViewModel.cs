@@ -279,7 +279,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     {
         if (!RegisterPanelParse.TryParseCommon(ReadSlaveId, ReadStartAddress, ReadCount, out var slaveIdValue, out var start, out var count))
         {
-            ReadStatusText = LangStrings.Get("Status_ParseInvalid");
+            SetReadStatus("Status_ParseInvalid");
             return;
         }
 
@@ -287,11 +287,11 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var readIsBitArea = ReadFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (readIsBitArea != (ReadDataType == RegisterDataType.Bool))
         {
-            ReadStatusText = LangStrings.Get("Mon_TypeMismatch");
+            SetReadStatus("Mon_TypeMismatch");
             return;
         }
 
-        ReadStatusText = LangStrings.Get("Status_ReadRunning");
+        SetReadStatus("Status_ReadRunning");
         try
         {
             var client = _client ?? throw new InvalidOperationException(LangStrings.Get("Error_NotConnected"));
@@ -309,7 +309,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                 ReadResults.Add(row);
             }
 
-            ReadStatusText = LangStrings.Format("Status_ReadSuccess", rows.Length);
+            SetReadStatus("Status_ReadSuccess", rows.Length);
             Serilog.Log.ForContext<ConnectionViewModel>().Information("手动读取 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count} 行数={Rows}",
                 Name, ReadFunctionCode, slaveIdValue, start, count, rows.Length);
         }
@@ -317,7 +317,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动读取失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
                 Name, ReadFunctionCode, slaveIdValue, start, count);
-            ReadStatusText = LangStrings.Format("Status_ReadFailed", ex.Message);
+            SetReadStatus("Status_ReadFailed", ex.Message);
         }
     }
 
@@ -427,7 +427,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     {
         if (!RegisterPanelParse.TryParseCommon(WriteSlaveId, WriteStartAddress, "1", out var slaveIdValue, out var start, out _))
         {
-            WriteStatusText = LangStrings.Get("Status_ParseInvalid");
+            SetWriteStatus("Status_ParseInvalid");
             return;
         }
 
@@ -435,7 +435,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var writeIsCoil = WriteFunctionCode == ModbusFunctionCode.WriteCoils;
         if (writeIsCoil != (WriteDataType == RegisterDataType.Bool))
         {
-            WriteStatusText = LangStrings.Get("Mon_TypeMismatch");
+            SetWriteStatus("Mon_TypeMismatch");
             return;
         }
 
@@ -448,7 +448,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         {
             if (!TryParseCoilValues(WriteValues, out bits))
             {
-                WriteStatusText = LangStrings.Get("Status_WriteCoilValuesInvalid");
+                SetWriteStatus("Status_WriteCoilValuesInvalid");
                 return;
             }
 
@@ -456,13 +456,13 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             operationCount = valueCount;
             if (operationCount is < 1 or > 1968)
             {
-                WriteStatusText = LangStrings.Get("Status_WriteCountInvalid");
+                SetWriteStatus("Status_WriteCountInvalid");
                 return;
             }
 
             if ((long)start + operationCount - 1 > ushort.MaxValue)
             {
-                WriteStatusText = LangStrings.Get("Status_WriteAddressOutOfRange");
+                SetWriteStatus("Status_WriteAddressOutOfRange");
                 return;
             }
         }
@@ -470,7 +470,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         {
             if (!RegisterPanelParse.TryParseValues(WriteValues, WriteDataType, out values))
             {
-                WriteStatusText = LangStrings.Get("Status_WriteValuesInvalid");
+                SetWriteStatus("Status_WriteValuesInvalid");
                 return;
             }
 
@@ -478,18 +478,18 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             operationCount = valueCount * RegisterDataTypeInfo.RegisterCount(WriteDataType);
             if (operationCount is < 1 or > 123)
             {
-                WriteStatusText = LangStrings.Get("Status_WriteCountInvalid");
+                SetWriteStatus("Status_WriteCountInvalid");
                 return;
             }
 
             if ((long)start + operationCount - 1 > ushort.MaxValue)
             {
-                WriteStatusText = LangStrings.Get("Status_WriteAddressOutOfRange");
+                SetWriteStatus("Status_WriteAddressOutOfRange");
                 return;
             }
         }
 
-        WriteStatusText = LangStrings.Get("Status_WriteRunning");
+        SetWriteStatus("Status_WriteRunning");
         try
         {
             var client = _client ?? throw new InvalidOperationException(LangStrings.Get("Error_NotConnected"));
@@ -509,7 +509,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                 await client.WriteRegistersAsync(slaveIdValue, start, values, WriteDataType);
             }
 
-            WriteStatusText = LangStrings.Format("Status_WriteSuccess", valueCount);
+            SetWriteStatus("Status_WriteSuccess", valueCount);
             Serilog.Log.ForContext<ConnectionViewModel>().Information("手动写入 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
                 Name, WriteFunctionCode, slaveIdValue, start, valueCount);
         }
@@ -517,7 +517,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
                 Name, WriteFunctionCode, slaveIdValue, start);
-            WriteStatusText = LangStrings.Format("Status_WriteFailed", ex.Message);
+            SetWriteStatus("Status_WriteFailed", ex.Message);
         }
     }
 
@@ -560,23 +560,23 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     {
         if (IsConnected || !TryBuildSettings(out var settings))
         {
-            StatusText = LangStrings.Get("Status_InvalidParams");
+            SetStatus("Status_InvalidParams");
             return;
         }
 
-        StatusText = LangStrings.Get("Status_Connecting");
+        SetStatus("Status_Connecting");
         try
         {
             DisconnectCore();
             _client = _factory.Create(settings, Name);
             await _client.ConnectAsync();
             IsConnected = true;
-            StatusText = LangStrings.Format("Status_Connected", settings.Transport);
+            SetStatus("Status_Connected", settings.Transport);
         }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "连接失败 连接={Connection} 传输={Transport}", Name, settings.Transport);
-            StatusText = LangStrings.Format("Status_ConnectFailed", ex.Message);
+            SetStatus("Status_ConnectFailed", ex.Message);
         }
     }
 
@@ -589,17 +589,17 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         }
 
         StopPollingCore();
-        PollStatusText = LangStrings.Get("Poll_NotStarted");
+        SetPollStatus("Poll_NotStarted");
         try
         {
             await Task.Run(DisconnectCore);
             IsConnected = false;
-            StatusText = LangStrings.Get("Status_NotConnected");
+            SetStatus("Status_NotConnected");
         }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "断开失败 连接={Connection}", Name);
-            StatusText = LangStrings.Format("Status_ConnectFailed", ex.Message);
+            SetStatus("Status_ConnectFailed", ex.Message);
         }
     }
 
@@ -713,7 +713,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     {
         if (!byte.TryParse(NewPointSlaveId, out var slaveId) || !ushort.TryParse(NewPointAddress, out var startAddress) || !ushort.TryParse(NewPointCount, out var count) || count == 0)
         {
-            PollStatusText = LangStrings.Get("Status_ParseInvalid");
+            SetPollStatus("Status_ParseInvalid");
             return;
         }
 
@@ -721,7 +721,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var isBitArea = NewPointFunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs;
         if (isBitArea != (NewPointDataType == RegisterDataType.Bool))
         {
-            PollStatusText = LangStrings.Get("Mon_TypeMismatch");
+            SetPollStatus("Mon_TypeMismatch");
             return;
         }
 
@@ -767,7 +767,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             SelectedPollPoint = newRows[0];
         }
 
-        PollStatusText = LangStrings.Format("Poll_PointsAdded", added, skipped);
+        SetPollStatus("Poll_PointsAdded", added, skipped);
     }
 
     // 按功能码、地址排序点位表（重排保留行对象引用，选中态不丢失）
@@ -811,7 +811,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         }
 
         SelectedPollPoint = null;
-        PollStatusText = LangStrings.Get("Poll_Stopped");
+        SetPollStatus("Poll_Stopped");
     }
 
     /// <summary>启动轮询：校验连接与点位，启动 UI 层轮询循环</summary>
@@ -825,26 +825,26 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
         if (_client is null || !_client.IsConnected)
         {
-            PollStatusText = LangStrings.Get("Poll_NeedConnection");
+            SetPollStatus("Poll_NeedConnection");
             return;
         }
 
         if (PollPoints.Count == 0)
         {
-            PollStatusText = LangStrings.Get("Poll_NoPoints");
+            SetPollStatus("Poll_NoPoints");
             return;
         }
 
         if (!int.TryParse(PollingIntervalMs, out var interval))
         {
-            PollStatusText = LangStrings.Get("Poll_InvalidParams");
+            SetPollStatus("Poll_InvalidParams");
             return;
         }
 
         _pollingCancellation = new CancellationTokenSource();
         _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
         IsPolling = true;
-        PollStatusText = LangStrings.Get("Poll_Started");
+        SetPollStatus("Poll_Started");
     }
 
     /// <summary>停止轮询（等待当前轮进行完或超时）</summary>
@@ -852,7 +852,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     private void StopPolling()
     {
         StopPollingCore();
-        PollStatusText = LangStrings.Get("Poll_Stopped");
+        SetPollStatus("Poll_Stopped");
     }
 
     private void StopPollingCore()
@@ -912,7 +912,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                     }
                 }
 
-                PollStatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
+                SetPollStatus("Poll_LastRun", timestamp, elapsed);
             },
             new PollingCycleReporter(Name));
 
@@ -956,7 +956,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         if (!int.TryParse(Port, out var portValue) || !int.TryParse(BaudRate, out var baudValue)
             || !int.TryParse(TimeoutMilliseconds, out var timeoutValue))
         {
-            StatusText = LangStrings.Get("Status_InvalidParams");
+            SetStatus("Status_InvalidParams");
             settings = null!;
             return false;
         }
@@ -1006,7 +1006,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings)
     {
         StopPollingCore();
-        PollStatusText = LangStrings.Get("Poll_NotStarted");
+        SetPollStatus("Poll_NotStarted");
         try
         {
             await Task.Run(DisconnectCore);
@@ -1028,7 +1028,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         TimeoutMilliseconds = settings.TimeoutMilliseconds.ToString();
         RegisterWordOrder = settings.RegisterWordOrder;
         IsConnected = false;
-        StatusText = LangStrings.Get("Status_NotConnected");
+        SetStatus("Status_NotConnected");
     }
 
     /// <summary>从工程配置恢复轮询点位与周期（不自动启动）</summary>
@@ -1047,10 +1047,54 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     #endregion
 
+    #region 状态文案（随语言切换重算）
+
+    // 记录资源键与参数，语言切换时按新文化重新格式化；异常消息等参数原样保留
+    private (string Key, object[] Args) _statusSource = ("Status_NotConnected", []);
+    private (string Key, object[] Args) _readStatusSource = ("Status_Ready", []);
+    private (string Key, object[] Args) _writeStatusSource = ("Status_Ready", []);
+    private (string Key, object[] Args) _pollStatusSource = ("Poll_NotStarted", []);
+
+    private void SetStatus(string key, params object[] args)
+    {
+        _statusSource = (key, args);
+        StatusText = LangStrings.Format(key, args);
+    }
+
+    private void SetReadStatus(string key, params object[] args)
+    {
+        _readStatusSource = (key, args);
+        ReadStatusText = LangStrings.Format(key, args);
+    }
+
+    private void SetWriteStatus(string key, params object[] args)
+    {
+        _writeStatusSource = (key, args);
+        WriteStatusText = LangStrings.Format(key, args);
+    }
+
+    private void SetPollStatus(string key, params object[] args)
+    {
+        _pollStatusSource = (key, args);
+        PollStatusText = LangStrings.Format(key, args);
+    }
+
+    /// <summary>语言切换后按新文化重算连接 / 读写 / 轮询四个状态文案</summary>
+    private void RefreshStatusLocalization()
+    {
+        StatusText = LangStrings.Format(_statusSource.Key, _statusSource.Args);
+        ReadStatusText = LangStrings.Format(_readStatusSource.Key, _readStatusSource.Args);
+        WriteStatusText = LangStrings.Format(_writeStatusSource.Key, _writeStatusSource.Args);
+        PollStatusText = LangStrings.Format(_pollStatusSource.Key, _pollStatusSource.Args);
+    }
+
+    #endregion
+
     #region 生命周期
 
     protected override void OnCultureChangedCore()
     {
+        RefreshStatusLocalization();
         OnPropertyChanged(nameof(GroupDisplay));
         OnPropertyChanged(nameof(WriteCountText));
         foreach (var point in PollPoints)

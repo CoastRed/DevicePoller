@@ -525,6 +525,37 @@ public sealed class ConnectionViewModelTests
             Localizer.Current.CurrentCulture = originalCulture;
         }
     }
+    [Fact]
+    public async Task 切换语言后_连接与读写轮询状态文案按新文化重算()
+    {
+        var connection = CreateConnection();
+        var originalCulture = Localizer.Current.CurrentCulture;
+        try
+        {
+            Localizer.Current.CurrentCulture = CultureInfo.InvariantCulture;
+            Assert.Equal("未连接", connection.StatusText);
+            Assert.Equal("就绪", connection.ReadStatusText);
+
+            // 连接成功文案带参数（传输类型）：切换语言后模板换语言、参数保留；读取参数无效为无参数模板
+            await connection.ConnectCommand.ExecuteAsync(null);
+            Assert.Equal(LangStrings.Format("Status_Connected", ModbusTransport.Tcp), connection.StatusText);
+            connection.ReadSlaveId = "x";
+            await connection.ReadCommand.ExecuteAsync(null);
+            Assert.Equal(LangStrings.Get("Status_ParseInvalid"), connection.ReadStatusText);
+
+            Localizer.Current.CurrentCulture = CultureInfo.GetCultureInfo("en");
+
+            Assert.Equal(LangStrings.Format("Status_Connected", ModbusTransport.Tcp), connection.StatusText);
+            Assert.Equal(LangStrings.Get("Status_ParseInvalid"), connection.ReadStatusText);
+            Assert.Equal(LangStrings.Get("Status_Ready"), connection.WriteStatusText);
+            Assert.Equal(LangStrings.Get("Poll_NotStarted"), connection.PollStatusText);
+        }
+        finally
+        {
+            Localizer.Current.CurrentCulture = originalCulture;
+        }
+    }
+
     private static ConnectionViewModel CreateConnection()
         => new(new SingleStubProtocolClientFactory(), "PLC-A", new ModbusConnectionSettings(), string.Empty);
 }
