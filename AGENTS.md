@@ -47,3 +47,10 @@ public partial string Name { get; set; }
 - 移动 View 在 `ViewLocator.MobileFactories` 登记，形态判定统一走 `FormFactor.DeviceClass`（桌面 / 平板 / 手机，启动时按设备确定、旋转不切换）：仅手机档取移动路由，桌面与平板沿用桌面 View 并用容器查询加固；未登记移动 View 的页面自动沿用桌面 View
 - 移动端“列表 → 详情”导航复用目的地已有的 `NavigationPage` 返回栈，经 `MobilePage.PushAsync` 压入 `ContentPage`，页面内容由 ViewLocator 按形态解析；不在 ViewModel 中新增导航状态
 - 移动端定位为查看 + 轻操作 + 编辑（范围见 `docs/移动端适配PRD.md`）：表单与脚本页沿用既有 ViewModel，以全屏表单 / 覆盖层 / 压栈页呈现，不新增 ViewModel；桌面已有缺口移动端不先补
+
+## 七、文件组织与工程约定
+
+- **一类型一文件**：`ViewModels`、`Models`、`Services` 下的类型各自独立成文件，文件名与类型名一致；仅供单个类使用的极小辅助类型（几行的事件参数 / 选项 record）可留在该类文件中；嵌套私有类型随所属类，不单独成文件
+- **功能子目录不改变命名空间**：`ViewModels/Plc/{Connection,Client,Monitor,Simulator}/` 这类子目录只用于组织文件，命名空间仍为 `DevicePoller.ViewModels.Plc`，避免 XAML `xmlns` 与测试引用随目录变动
+- **样式作用域**：跨 3 个以上页面的样式类放 `App.axaml` 引入的全局样式文件；仅单页使用的放该视图的 `UserControl.Styles` 或本地 `StyleInclude`；视图本地对全局样式类只允许写差异 Setter，不得复制完整定义
+- **日志通道**：App 层（ViewModel / View / Services）统一用静态 `Serilog.Log.ForContext<T>()`，不做构造注入；Core 层统一注入 `ILogger`（经 `ILoggerFactory.CreateLogger`）；两者共用同一 `LoggingLevelSwitch`，等级语义见 `docs/plans/2026-12-22-日志优化实施计划.md`
