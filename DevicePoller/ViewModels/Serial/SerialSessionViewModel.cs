@@ -106,8 +106,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         InputText = string.Empty;
         StatusText = string.Empty;
 
-        ScriptForm.SaveRequested += OnScriptFormSave;
-        ScriptForm.CancelRequested += OnScriptFormCancel;
         foreach (var preset in config.PresetMessages)
         {
             AddScriptItem(SocketScriptItemViewModel.FromConfig(preset));
@@ -176,9 +174,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>是否显示帧超时数值输入（仅超时分帧模式有效）</summary>
     public bool IsTimeoutFrameMode => FrameMode == SerialFrameMode.Timeout;
 
-
-    /// <summary>是否有搜索关键字</summary>
-    public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 
     /// <summary>是否存在硬件引脚支持</summary>
     public bool HasPinState => PinState.IsSupported && IsOpen;
@@ -255,18 +250,9 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [ObservableProperty]
     public partial int FrameTimeoutMilliseconds { get; set; }
 
-    /// <summary>是否暂停日志自动滚动</summary>
-    [ObservableProperty]
-    public partial bool PauseAutoScroll { get; set; }
-
     /// <summary>方向过滤条件</summary>
     [ObservableProperty]
     public partial SerialLogDirectionFilter DirectionFilter { get; set; } = SerialLogDirectionFilter.All;
-
-    /// <summary>关键字搜索过滤</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSearchText))]
-    public partial string SearchText { get; set; } = string.Empty;
 
     /// <summary>是否开启断线自动重连</summary>
     [ObservableProperty]
@@ -280,18 +266,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
 
-
-    /// <summary>发送区输入文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
-    [ObservableProperty]
-    public partial string InputText { get; set; } = string.Empty;
-
-    partial void OnInputTextChanged(string value)
-    {
-        if (value is null)
-        {
-            InputText = string.Empty;
-        }
-    }
 
     /// <summary>累计发送字节数</summary>
     [ObservableProperty]
@@ -333,10 +307,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [ObservableProperty]
     public partial bool IsScriptDrawerOpen { get; set; } = true;
 
-    /// <summary>脚本抽屉当前页签</summary>
-    [ObservableProperty]
-    public partial SocketScriptDrawerTab ActiveDrawerTab { get; set; } = SocketScriptDrawerTab.Quick;
-
     /// <summary>全量内存日志条目（上限默认 5000 条）</summary>
     public ObservableCollection<SerialLogEntry> LogEntries { get; } = [];
 
@@ -345,21 +315,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
 
     /// <summary>发送历史列表（最近 20 条去重置顶）</summary>
     public ObservableCollection<string> SendHistory { get; } = [];
-
-    /// <summary>预设脚本列表（定时 / 自动回复脚本，复用 Socket 脚本项 ViewModel；快捷指令另见 <see cref="QuickCommands"/>）</summary>
-    public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
-
-    /// <summary>快捷指令列表（手动发送的 <see cref="DebugScriptType.Manual"/> 条目，与脚本分开展示）</summary>
-    public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
-
-    /// <summary>脚本新建/编辑表单（与网络调试共用）</summary>
-    public SocketScriptFormViewModel ScriptForm { get; } = new();
-
-    /// <summary>当前编辑中的脚本（null 表示新建）</summary>
-    public SocketScriptItemViewModel? EditingScript { get; set; }
-
-    /// <summary>快捷指令内联新增草稿</summary>
-    public QuickCommandDraftViewModel QuickDraft { get; } = new();
 
     #endregion
 
@@ -446,8 +401,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
 
 
     partial void OnDirectionFilterChanged(SerialLogDirectionFilter value) => RebuildFilteredLogs();
-
-    partial void OnSearchTextChanged(string value) => RebuildFilteredLogs();
 
     #endregion
 
@@ -753,14 +706,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         RxFrames = 0;
     }
 
-    /// <summary>清空搜索条件</summary>
-    [RelayCommand]
-    private void ClearSearch() => SearchText = string.Empty;
-
-    /// <summary>清空自定义尾串</summary>
-    [RelayCommand]
-    private void ClearCustomSuffix() => CustomSuffix = string.Empty;
-
     /// <summary>复制单条报文内容</summary>
     [RelayCommand]
     private void CopyEntryContent(SerialLogEntry? entry)
@@ -902,16 +847,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [RelayCommand]
     private void ToggleScriptDrawer() => IsScriptDrawerOpen = !IsScriptDrawerOpen;
 
-    /// <summary>按页签名切换脚本抽屉页签（对齐网络调试页交互）</summary>
-    [RelayCommand]
-    private void SetDrawerTab(string? tabName)
-    {
-        if (Enum.TryParse<SocketScriptDrawerTab>(tabName, ignoreCase: true, out var tab))
-        {
-            ActiveDrawerTab = tab;
-        }
-    }
-
     /// <summary>复制单条日志正文并弹出“已复制”轻提示（对齐网络调试复制按钮）</summary>
     [RelayCommand]
     private void CopyLogEntry(SerialLogEntry? entry)
@@ -933,68 +868,11 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [RelayCommand]
     private void DeleteQuickCommand(SocketScriptItemViewModel? script) => RemoveScript(script);
 
-    /// <summary>打开新增脚本表单（对齐网络调试脚本抽屉命令名）</summary>
-    [RelayCommand]
-    private void OpenAddScriptForm() => BeginAddScript();
-
-    /// <summary>编辑脚本条目（对齐网络调试脚本抽屉命令名）</summary>
-    [RelayCommand]
-    private void OpenEditScriptForm(SocketScriptItemViewModel? script) => BeginEditScript(script);
-
     /// <summary>删除脚本条目（对齐网络调试脚本抽屉命令名）</summary>
     [RelayCommand]
     private void DeleteScript(SocketScriptItemViewModel? script) => RemoveScript(script);
 
-    /// <summary>新增快捷指令（内联草稿）</summary>
-    [RelayCommand]
-    private void AddQuickCommand()
-    {
-        var errorKey = QuickDraft.Validate();
-        if (errorKey is not null)
-        {
-            QuickDraft.ErrorMessage = LangStrings.Get(errorKey);
-            return;
-        }
-
-        var item = new SocketScriptItemViewModel
-        {
-            Name = QuickDraft.Name.Trim(),
-            Content = QuickDraft.Content,
-            UseHex = QuickDraft.UseHex,
-            TextEncoding = QuickDraft.TextEncoding,
-            ScriptType = DebugScriptType.Manual,
-            ChecksumMode = QuickDraft.ChecksumMode,
-            TerminatorMode = QuickDraft.TerminatorMode,
-        };
-        AddScriptItem(item);
-        QuickDraft.Reset();
-        RaiseProjectChanged();
-    }
-
-    /// <summary>打开新建脚本表单</summary>
-    [RelayCommand]
-    private void BeginAddScript()
-    {
-        EditingScript = null;
-        ScriptForm.ResetToNew();
-        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
-    }
-
-    /// <summary>打开编辑脚本表单</summary>
-    [RelayCommand]
-    private void BeginEditScript(SocketScriptItemViewModel? script)
-    {
-        if (script is null)
-        {
-            return;
-        }
-
-        EditingScript = script;
-        ScriptForm.LoadFrom(script);
-        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
-    }
-
-    /// <summary>删除脚本条目</summary>
+    /// <summary>删除脚本条目（停用定时并移出列表，编辑态清理见 OnScriptRemoved）</summary>
     [RelayCommand]
     private void RemoveScript(SocketScriptItemViewModel? script)
     {
@@ -1003,15 +881,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
             return;
         }
 
-        StopTimedScript(script);
-        script.EnabledChanged -= OnScriptEnabledChanged;
-        (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
-        if (ReferenceEquals(EditingScript, script))
-        {
-            EditingScript = null;
-            ScriptForm.ResetToNew();
-        }
-
+        RemoveScriptItem(script);
         RaiseProjectChanged();
     }
 
@@ -1481,19 +1351,19 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     }
 
     // 手动条目进快捷指令列表，其余进脚本列表
-    private void AddScriptItem(SocketScriptItemViewModel item)
+    private void StartEnabledTimedScripts()
     {
-        item.EnabledChanged += OnScriptEnabledChanged;
-        (item.IsAutomated ? Scripts : QuickCommands).Add(item);
+        foreach (var script in Scripts)
+        {
+            if (script.Enabled && script.ScriptType == DebugScriptType.Timed)
+            {
+                StartTimedScript(script);
+            }
+        }
     }
 
-    private void OnScriptEnabledChanged(object? sender, EventArgs e)
+    protected override void SyncTimedScript(SocketScriptItemViewModel script)
     {
-        if (sender is not SocketScriptItemViewModel script)
-        {
-            return;
-        }
-
         if (script.ScriptType == DebugScriptType.Timed)
         {
             if (script.Enabled && IsOpen)
@@ -1505,54 +1375,33 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
                 StopTimedScript(script);
             }
         }
-
-        RaiseProjectChanged();
     }
 
-    private void OnScriptFormSave(object? sender, EventArgs e)
+    /// <summary>条目被移除时若正在编辑它，则丢弃表单回到新建状态</summary>
+    protected override void OnScriptRemoved(SocketScriptItemViewModel script)
     {
-        if (EditingScript is null)
+        if (ReferenceEquals(EditingScript, script))
         {
-            var created = new SocketScriptItemViewModel();
-            ScriptForm.ApplyTo(created);
-            AddScriptItem(created);
-            if (created.Enabled && created.ScriptType == DebugScriptType.Timed && IsOpen)
-            {
-                StartTimedScript(created);
-            }
-        }
-        else
-        {
-            StopTimedScript(EditingScript);
-            ScriptForm.ApplyTo(EditingScript);
-            if (EditingScript.Enabled && EditingScript.ScriptType == DebugScriptType.Timed && IsOpen)
-            {
-                StartTimedScript(EditingScript);
-            }
-
             EditingScript = null;
+            ScriptForm.ResetToNew();
         }
-
-        ScriptForm.ResetToNew();
-        RaiseProjectChanged();
     }
 
-    private void OnScriptFormCancel(object? sender, EventArgs e)
+    // 回写已有条目时先停掉旧定时，再按新配置决定是否重启
+    protected override void OnScriptSaved(SocketScriptItemViewModel script, bool created)
     {
-        EditingScript = null;
-        ScriptForm.ResetToNew();
-    }
-
-    private void StartEnabledTimedScripts()
-    {
-        foreach (var script in Scripts)
+        if (!created)
         {
-            if (script.Enabled && script.ScriptType == DebugScriptType.Timed)
-            {
-                StartTimedScript(script);
-            }
+            StopTimedScript(script);
+        }
+
+        if (script.Enabled && script.ScriptType == DebugScriptType.Timed && IsOpen)
+        {
+            StartTimedScript(script);
         }
     }
+
+    protected override void OnSearchFilterChanged() => RebuildFilteredLogs();
 
     private void StartTimedScript(SocketScriptItemViewModel script)
     {
@@ -1586,7 +1435,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         }, CancellationToken.None);
     }
 
-    private void StopTimedScript(SocketScriptItemViewModel script)
+    protected override void StopTimedScript(SocketScriptItemViewModel script)
     {
         if (_timedScriptCts.Remove(script, out var cts))
         {

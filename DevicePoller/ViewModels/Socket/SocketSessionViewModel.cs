@@ -63,8 +63,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
         _dialogService = dialogService;
         _dispatchToUi = dispatchToUi ?? DefaultDispatchToUi;
         LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
-        ScriptForm.SaveRequested += OnScriptFormSave;
-        ScriptForm.CancelRequested += OnScriptFormCancel;
         QuickCommands.CollectionChanged += (_, _) => OnPropertyChanged(nameof(QuickCommandPlaceholder));
         foreach (var preset in config.PresetMessages)
         {
@@ -214,18 +212,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     }
 
 
-    /// <summary>发送区内容文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
-    [ObservableProperty]
-    public partial string InputText { get; set; } = string.Empty;
-
-    partial void OnInputTextChanged(string value)
-    {
-        if (value is null)
-        {
-            InputText = string.Empty;
-        }
-    }
-
     /// <summary>会话是否正在运行</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusBrush))]
@@ -248,17 +234,9 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>过滤后的日志视图（内容搜索与客户端过滤共用）</summary>
     public ObservableCollection<SocketLogEntry> FilteredLogEntries { get; } = [];
 
-    /// <summary>内容搜索关键字（空表示不过滤）</summary>
-    [ObservableProperty]
-    public partial string SearchText { get; set; } = string.Empty;
-
     /// <summary>客户端过滤选项（null 表示全部）</summary>
     [ObservableProperty]
     public partial SocketClientItem? FilterClient { get; set; }
-
-    /// <summary>是否暂停接收区自动滚动（暂停期间后台照常接收不丢数据）</summary>
-    [ObservableProperty]
-    public partial bool PauseAutoScroll { get; set; }
 
     /// <summary>是否开启实时日志落盘</summary>
     [ObservableProperty]
@@ -276,15 +254,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     [ObservableProperty]
     public partial double FileSendProgress { get; set; }
 
-    /// <summary>是否有搜索关键字（控制清除按钮显示）</summary>
-    public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
-
-    /// <summary>脚本条目列表（定时 / 自动回复脚本；快捷指令另见 <see cref="QuickCommands"/>）</summary>
-    public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
-
-    /// <summary>快捷指令列表（手动发送的 <see cref="DebugScriptType.Manual"/> 条目，与脚本分开展示）</summary>
-    public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
-
     /// <summary>移动端快捷指令下拉框当前选中的条目（发送 / 编辑 / 删除的对象）</summary>
     [ObservableProperty]
     public partial SocketScriptItemViewModel? SelectedQuickCommand { get; set; }
@@ -293,19 +262,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     public string QuickCommandPlaceholder => QuickCommands.Count == 0
         ? LangStrings.Get("Mobile_QuickCommandEmptyHint")
         : LangStrings.Get("Mobile_QuickCommandPick");
-
-    /// <summary>抽屉当前页签（快捷指令/脚本管理）</summary>
-    [ObservableProperty]
-    public partial SocketScriptDrawerTab ActiveDrawerTab { get; set; } = SocketScriptDrawerTab.Quick;
-
-    /// <summary>侧栏表单（新建与编辑共用）</summary>
-    public SocketScriptFormViewModel ScriptForm { get; } = new();
-
-    /// <summary>当前编辑的脚本（null 表示新建）</summary>
-    public SocketScriptItemViewModel? EditingScript { get; set; }
-
-    /// <summary>快捷指令新增草稿（快捷指令页内联表单）</summary>
-    public QuickCommandDraftViewModel QuickDraft { get; } = new();
 
 
     /// <summary>状态指示颜色（运行绿色，停止灰色）</summary>
@@ -666,102 +622,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
         _toastService.ShowSuccess(LangStrings.Get("Socket_LogExported"));
     }
 
-    /// <summary>切换抽屉页签（页签按钮命令）</summary>
-    [RelayCommand]
-    private void SetDrawerTab(string tab)
-    {
-        if (Enum.TryParse(tab, ignoreCase: true, out SocketScriptDrawerTab result))
-        {
-            ActiveDrawerTab = result;
-        }
-    }
-
-    /// <summary>从快捷指令页添加手动脚本（校验通过后落库并清空草稿）</summary>
-    [RelayCommand]
-    private void AddQuickCommand()
-    {
-        var errorKey = QuickDraft.Validate();
-        if (errorKey is not null)
-        {
-            QuickDraft.ErrorMessage = LangStrings.Get(errorKey);
-            return;
-        }
-
-        var script = new SocketScriptItemViewModel
-        {
-            Name = QuickDraft.Name.Trim(),
-            Content = QuickDraft.Content,
-            UseHex = QuickDraft.UseHex,
-            TextEncoding = QuickDraft.TextEncoding,
-            ScriptType = DebugScriptType.Manual,
-            Enabled = true,
-            ChecksumMode = QuickDraft.ChecksumMode,
-            TerminatorMode = QuickDraft.TerminatorMode,
-        };
-        AddScriptItem(script);
-        RaiseProjectChanged();
-        QuickDraft.Reset();
-    }
-
-    /// <summary>打开侧栏表单新建脚本</summary>
-    [RelayCommand]
-    private void OpenAddScriptForm()
-    {
-        ScriptForm.ResetToNew();
-        EditingScript = null;
-        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
-    }
-
-    /// <summary>打开侧栏表单编辑脚本</summary>
-    [RelayCommand]
-    private void OpenEditScriptForm(SocketScriptItemViewModel? script)
-    {
-        if (script is null)
-        {
-            return;
-        }
-
-        ScriptForm.LoadFrom(script);
-        EditingScript = script;
-        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
-    }
-
-    /// <summary>表单保存请求：校验通过后新建或回写并关闭抽屉</summary>
-    private void OnScriptFormSave(object? sender, EventArgs e)
-    {
-        var errorKey = ScriptForm.Validate();
-        if (errorKey is not null)
-        {
-            ScriptForm.ErrorMessage = LangStrings.Get(errorKey);
-            return;
-        }
-
-        if (EditingScript is null)
-        {
-            var script = new SocketScriptItemViewModel();
-            ScriptForm.ApplyTo(script);
-            AddScriptItem(script);
-            SyncTimedScript(script);
-        }
-        else
-        {
-            ScriptForm.ApplyTo(EditingScript);
-            SyncTimedScripts();
-        }
-
-        RaiseProjectChanged();
-        ScriptForm.ResetToNew();
-        EditingScript = null;
-    }
-
-    /// <summary>表单取消请求：切回列表页</summary>
-    /// <summary>表单取消请求：丢弃编辑内容并回到新建状态</summary>
-    private void OnScriptFormCancel(object? sender, EventArgs e)
-    {
-        ScriptForm.ResetToNew();
-        EditingScript = null;
-    }
-
     /// <summary>删除脚本（确认后移除并停用其自动化）</summary>
     [RelayCommand]
     private async Task DeleteScriptAsync(SocketScriptItemViewModel? script)
@@ -854,20 +714,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
 
         await SendScriptCoreAsync(script, GetCurrentTargetId(), CurrentTargetDisplay, isAutoReply: false, showError: true);
     }
-    /// <summary>清空搜索关键字</summary>
-    [RelayCommand]
-    private void ClearSearch()
-    {
-        SearchText = string.Empty;
-    }
-
-    /// <summary>清空自定义尾串</summary>
-    [RelayCommand]
-    private void ClearCustomSuffix()
-    {
-        CustomSuffix = string.Empty;
-    }
-
     /// <summary>复制指定日志条目的消息内容到剪贴板</summary>
     [RelayCommand]
     private void CopyLogEntry(SocketLogEntry? entry)
@@ -1066,41 +912,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
         public required DispatcherTimer Timer { get; init; }
     }
 
-    /// <summary>把条目加入对应列表并挂接启用开关：手动条目进快捷指令列表，其余进脚本列表</summary>
-    private void AddScriptItem(SocketScriptItemViewModel script)
-    {
-        script.EnabledChanged += OnScriptEnabledChanged;
-        (script.IsAutomated ? Scripts : QuickCommands).Add(script);
-    }
-
-    /// <summary>把条目从所在列表移除并停用其自动化</summary>
-    private void RemoveScriptItem(SocketScriptItemViewModel script)
-    {
-        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
-        if (run is not null)
-        {
-            StopTimedScript(run);
-        }
-
-        script.EnabledChanged -= OnScriptEnabledChanged;
-        (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
-        if (ReferenceEquals(SelectedQuickCommand, script))
-        {
-            SelectedQuickCommand = null;
-        }
-    }
-
-    /// <summary>脚本启用开关变化时实时启停其定时发送</summary>
-    private void OnScriptEnabledChanged(object? sender, EventArgs e)
-    {
-        if (sender is not SocketScriptItemViewModel script)
-        {
-            return;
-        }
-
-        SyncTimedScript(script);
-    }
-
     /// <summary>连接成功后启动全部已启用的定时脚本</summary>
     private void StartEnabledScripts() => SyncTimedScripts();
 
@@ -1139,7 +950,7 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     }
 
     /// <summary>按脚本当前状态同步定时发送启停（已启用且会话运行中才启动）</summary>
-    private void SyncTimedScript(SocketScriptItemViewModel script)
+    protected override void SyncTimedScript(SocketScriptItemViewModel script)
     {
         var run = _timedRuns.FirstOrDefault(r => r.Script == script);
         var shouldRun = script.Enabled && script.ScriptType == DebugScriptType.Timed && IsRunning;
@@ -1296,6 +1107,39 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     private string CurrentTargetDisplay => IsServerKind ? SelectedClient?.Display ?? BuildTargetText() : BuildTargetText();
 
     /// <summary>同步全部定时脚本启停（保存与连接后调用）</summary>
+    protected override void StopTimedScript(SocketScriptItemViewModel script)
+    {
+        var run = _timedRuns.FirstOrDefault(r => r.Script == script);
+        if (run is not null)
+        {
+            StopTimedScript(run);
+        }
+    }
+
+    /// <summary>条目被移除后清掉快捷指令下拉的选中项</summary>
+    protected override void OnScriptRemoved(SocketScriptItemViewModel script)
+    {
+        if (ReferenceEquals(SelectedQuickCommand, script))
+        {
+            SelectedQuickCommand = null;
+        }
+    }
+
+    // 新建条目只同步自身定时；回写已有条目时整体同步（类型可能从定时改为非定时）
+    protected override void OnScriptSaved(SocketScriptItemViewModel script, bool created)
+    {
+        if (created)
+        {
+            SyncTimedScript(script);
+        }
+        else
+        {
+            SyncTimedScripts();
+        }
+    }
+
+    protected override void OnSearchFilterChanged() => RefreshFilteredLogEntries();
+
     private void SyncTimedScripts()
     {
         foreach (var script in Scripts)
@@ -1368,13 +1212,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
                 RefreshFilteredLogEntries();
                 break;
         }
-    }
-
-    /// <summary>内容搜索关键字变化后刷新过滤视图并同步清除按钮状态</summary>
-    partial void OnSearchTextChanged(string value)
-    {
-        RefreshFilteredLogEntries();
-        OnPropertyChanged(nameof(HasSearchText));
     }
 
     /// <summary>客户端过滤变化后刷新过滤视图</summary>

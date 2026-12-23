@@ -1,14 +1,24 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Messaging;
+using DevicePoller.Localization;
+using DevicePoller.ViewModels.Socket;
 
 namespace DevicePoller.ViewModels.Base;
 
 /// <summary>
-/// 通讯调试会话（Socket / 串口）共享基类：工程变更通知与随工程保存的发送选项
-/// 选项变化一律通知外壳保存工程，派生类的差异行为经 OnSendOptionsChanged 等虚钩子补充
+/// 通讯调试会话（Socket / 串口）共享基类：工程变更通知、随工程保存的发送选项、输入与搜索、脚本与快捷指令管理
+/// 两边行为不同的部分（定时脚本启停、日志过滤、删除 / 保存后的派生清理）经抽象或虚钩子交给派生类
 /// </summary>
 public abstract partial class DebugSessionViewModelBase : LocalizationAwareViewModelBase
 {
+    protected DebugSessionViewModelBase()
+    {
+        ScriptForm.SaveRequested += OnScriptFormSave;
+        ScriptForm.CancelRequested += OnScriptFormCancel;
+    }
+
     #region 工程变更通知
 
     /// <summary>配置发生需要持久化变更时触发（由外壳订阅并自动保存工程）</summary>
@@ -87,6 +97,205 @@ public abstract partial class DebugSessionViewModelBase : LocalizationAwareViewM
 
     /// <summary>校验 / 结束符 / 自定义尾串变化后的派生扩展点（如刷新发送栏摘要）；默认无操作</summary>
     protected virtual void OnSendOptionsChanged()
+    {
+    }
+
+    /// <summary>清空自定义尾串</summary>
+    [RelayCommand]
+    private void ClearCustomSuffix() => CustomSuffix = string.Empty;
+
+    #endregion
+
+    #region 输入与搜索
+
+    /// <summary>发送区内容文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
+    [ObservableProperty]
+    public partial string InputText { get; set; } = string.Empty;
+
+    partial void OnInputTextChanged(string value)
+    {
+        if (value is null)
+        {
+            InputText = string.Empty;
+        }
+    }
+
+    /// <summary>是否暂停日志自动滚动（暂停期间后台照常接收不丢数据）</summary>
+    [ObservableProperty]
+    public partial bool PauseAutoScroll { get; set; }
+
+    /// <summary>内容搜索关键字（空表示不过滤）</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearchText))]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>是否有搜索关键字</summary>
+    public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
+
+    partial void OnSearchTextChanged(string value) => OnSearchFilterChanged();
+
+    /// <summary>清空搜索关键字</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    /// <summary>搜索条件变化后刷新过滤后的日志视图</summary>
+    protected abstract void OnSearchFilterChanged();
+
+    #endregion
+
+    #region 脚本与快捷指令
+
+    /// <summary>自动化脚本列表（定时 / 自动应答）</summary>
+    public ObservableCollection<SocketScriptItemViewModel> Scripts { get; } = [];
+
+    /// <summary>快捷指令列表（手动脚本）</summary>
+    public ObservableCollection<SocketScriptItemViewModel> QuickCommands { get; } = [];
+
+    /// <summary>脚本抽屉表单（新建与编辑共用）</summary>
+    public SocketScriptFormViewModel ScriptForm { get; } = new();
+
+    /// <summary>正在编辑的脚本；null 表示新建</summary>
+    public SocketScriptItemViewModel? EditingScript { get; set; }
+
+    /// <summary>快捷指令页内联草稿</summary>
+    public QuickCommandDraftViewModel QuickDraft { get; } = new();
+
+    /// <summary>脚本抽屉当前页签</summary>
+    [ObservableProperty]
+    public partial SocketScriptDrawerTab ActiveDrawerTab { get; set; } = SocketScriptDrawerTab.Quick;
+
+    /// <summary>打开侧栏表单新建脚本</summary>
+    [RelayCommand]
+    private void OpenAddScriptForm()
+    {
+        EditingScript = null;
+        ScriptForm.ResetToNew();
+        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
+    }
+
+    /// <summary>打开侧栏表单编辑脚本</summary>
+    [RelayCommand]
+    private void OpenEditScriptForm(SocketScriptItemViewModel? script)
+    {
+        if (script is null)
+        {
+            return;
+        }
+
+        EditingScript = script;
+        ScriptForm.LoadFrom(script);
+        ActiveDrawerTab = SocketScriptDrawerTab.Manage;
+    }
+
+    /// <summary>切换抽屉页签（页签按钮命令，参数为页签名）</summary>
+    [RelayCommand]
+    private void SetDrawerTab(string? tabName)
+    {
+        if (Enum.TryParse<SocketScriptDrawerTab>(tabName, ignoreCase: true, out var tab))
+        {
+            ActiveDrawerTab = tab;
+        }
+    }
+
+    /// <summary>从快捷指令页添加手动脚本（校验通过后落库并清空草稿）</summary>
+    [RelayCommand]
+    private void AddQuickCommand()
+    {
+        var errorKey = QuickDraft.Validate();
+        if (errorKey is not null)
+        {
+            QuickDraft.ErrorMessage = LangStrings.Get(errorKey);
+            return;
+        }
+
+        var script = new SocketScriptItemViewModel
+        {
+            Name = QuickDraft.Name.Trim(),
+            Content = QuickDraft.Content,
+            UseHex = QuickDraft.UseHex,
+            TextEncoding = QuickDraft.TextEncoding,
+            ScriptType = DebugScriptType.Manual,
+            Enabled = true,
+            ChecksumMode = QuickDraft.ChecksumMode,
+            TerminatorMode = QuickDraft.TerminatorMode,
+        };
+        AddScriptItem(script);
+        RaiseProjectChanged();
+        QuickDraft.Reset();
+    }
+
+    /// <summary>把条目加入对应列表并挂接启用开关：手动条目进快捷指令列表，其余进脚本列表</summary>
+    protected void AddScriptItem(SocketScriptItemViewModel script)
+    {
+        script.EnabledChanged += OnScriptEnabledChanged;
+        (script.IsAutomated ? Scripts : QuickCommands).Add(script);
+    }
+
+    /// <summary>从所在列表移除并停用其自动化；派生类在 OnScriptRemoved 中清理各自的选中 / 编辑状态</summary>
+    protected void RemoveScriptItem(SocketScriptItemViewModel script)
+    {
+        StopTimedScript(script);
+        script.EnabledChanged -= OnScriptEnabledChanged;
+        (script.IsAutomated ? Scripts : QuickCommands).Remove(script);
+        OnScriptRemoved(script);
+    }
+
+    /// <summary>表单取消请求：丢弃编辑内容并回到新建状态</summary>
+    private void OnScriptFormCancel(object? sender, EventArgs e)
+    {
+        ScriptForm.ResetToNew();
+        EditingScript = null;
+    }
+
+    /// <summary>表单保存请求：校验通过后新建或回写，定时发送的同步交给派生类</summary>
+    private void OnScriptFormSave(object? sender, EventArgs e)
+    {
+        var errorKey = ScriptForm.Validate();
+        if (errorKey is not null)
+        {
+            ScriptForm.ErrorMessage = LangStrings.Get(errorKey);
+            return;
+        }
+
+        var created = EditingScript is null;
+        var target = created ? new SocketScriptItemViewModel() : EditingScript!;
+        ScriptForm.ApplyTo(target);
+        if (created)
+        {
+            AddScriptItem(target);
+        }
+
+        OnScriptSaved(target, created);
+        RaiseProjectChanged();
+        ScriptForm.ResetToNew();
+        EditingScript = null;
+    }
+
+    /// <summary>脚本启用开关变化时同步其定时发送并通知工程保存</summary>
+    private void OnScriptEnabledChanged(object? sender, EventArgs e)
+    {
+        if (sender is not SocketScriptItemViewModel script)
+        {
+            return;
+        }
+
+        SyncTimedScript(script);
+        RaiseProjectChanged();
+    }
+
+    /// <summary>按条目当前配置启动或停止其定时发送</summary>
+    protected abstract void SyncTimedScript(SocketScriptItemViewModel script);
+
+    /// <summary>停止条目的定时发送（未运行时无操作）</summary>
+    protected abstract void StopTimedScript(SocketScriptItemViewModel script);
+
+    /// <summary>条目被移除后的派生清理（如清掉选中项 / 编辑态）；默认无操作</summary>
+    protected virtual void OnScriptRemoved(SocketScriptItemViewModel script)
+    {
+    }
+
+    /// <summary>表单保存后的派生同步（如按新配置重启定时）；created 表示本次为新建</summary>
+    protected virtual void OnScriptSaved(SocketScriptItemViewModel script, bool created)
     {
     }
 
