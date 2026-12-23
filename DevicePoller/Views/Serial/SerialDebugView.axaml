@@ -740,14 +740,14 @@
                                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Script_DragSortHint}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
                                                 <Grid>
                                                     <ItemsControl x:Name="ReplySegmentList" ItemsSource="{Binding ReplySegments}"
-                                                                  PointerMoved="OnSegmentListPointerMoved"
-                                                                  PointerReleased="OnSegmentListPointerReleased"
-                                                                  PointerCaptureLost="OnSegmentListPointerCaptureLost">
+                                                                  behaviors:SegmentDragReorderBehavior.IsEnabled="True"
+                                                                  behaviors:SegmentDragReorderBehavior.DragGhost="{Binding #SegmentDragGhost}"
+                                                                  behaviors:SegmentDragReorderBehavior.DragGhostText="{Binding #SegmentDragGhostText}"
+                                                                  behaviors:SegmentDragReorderBehavior.DropIndicator="{Binding #SegmentDropIndicator}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="svm:ReplySegmentViewModel">
                                                                 <Grid ColumnDefinitions="26,150,Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,4"
-                                                                      Background="Transparent" Cursor="SizeAll"
-                                                                      PointerPressed="OnSegmentPointerPressed">
+                                                                      Background="Transparent" Cursor="SizeAll">
                                                                     <Border Grid.Column="0" Width="26" Height="34" Background="Transparent" Cursor="SizeAll">
                                                                         <TextBlock Text="≡" FontSize="16" Foreground="{DynamicResource TextMutedBrush}"
                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
