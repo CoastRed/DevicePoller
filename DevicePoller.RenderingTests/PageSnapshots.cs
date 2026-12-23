@@ -108,6 +108,13 @@ public sealed class PageSnapshots
         return RenderAsync("tablet-connection", () => new MainView { DataContext = main }, 1024, 768);
     }
 
+    [Fact]
+    public Task 桌面窄窗口_连接页堆叠不重叠()
+    {
+        var main = CreateMain();
+        return RenderAsync("narrow-connection", () => new MainView { DataContext = main }, 1000, 768, beforeCapture: AssertCardsStacked);
+    }
+
     #endregion
 
     #region 数据构造
@@ -222,7 +229,16 @@ public sealed class PageSnapshots
         toggle.IsChecked = true;
     }
 
-    private static async Task RenderAsync(string name, Func<Control> factory, double width, double height, Action<Window>? afterShow = null)
+    // 回归守卫：堆叠模式下写入卡必须整体位于读取卡下方，修复前读取卡靠 MinHeight 溢出到写入卡区域
+    private static void AssertCardsStacked(Window window)
+    {
+        var cards = window.GetVisualDescendants().OfType<Border>().ToList();
+        var read = cards.First(card => card.Classes.Contains("readColumn"));
+        var write = cards.First(card => card.Classes.Contains("writeColumn"));
+        Assert.True(write.Bounds.Y >= read.Bounds.Y + read.Bounds.Height, $"读取卡 {read.Bounds} 与写入卡 {write.Bounds} 重叠");
+    }
+
+    private static async Task RenderAsync(string name, Func<Control> factory, double width, double height, Action<Window>? afterShow = null, Action<Window>? beforeCapture = null)
     {
         Directory.CreateDirectory(OutputDir);
         var file = Path.Combine(OutputDir, name + ".png");
@@ -250,6 +266,7 @@ public sealed class PageSnapshots
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
             Dispatcher.UIThread.RunJobs();
 
+            beforeCapture?.Invoke(window);
             using var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
             frame.Save(file, PngBitmapEncoderOptions.Default);
