@@ -17,7 +17,7 @@ using System.Text;
 namespace DevicePoller.ViewModels.Serial;
 
 /// <summary>串口调试单会话工作区（连接参数锁定，运行期支持引脚、分帧、GBK、节流、重连、落盘与脚本）</summary>
-public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IAsyncDisposable
+public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncDisposable
 {
     #region 字段与构造
 
@@ -57,8 +57,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     private int _flushScheduled;
     private bool _disposed;
 
-    /// <summary>配置发生需要持久化变更时触发</summary>
-    public event EventHandler? ProjectChanged;
 
     public SerialSessionViewModel(
         ISerialSessionFactory factory,
@@ -156,9 +154,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
 
     #region 静态选项与计算属性
 
-    /// <summary>文本编码选项</summary>
-    public static IReadOnlyList<TextEncodingKind> TextEncodingOptions { get; } =
-        [TextEncodingKind.Utf8, TextEncodingKind.Gbk, TextEncodingKind.Ascii];
 
     /// <summary>分帧模式选项</summary>
     public static IReadOnlyList<SerialFrameMode> FrameModeOptions { get; } =
@@ -168,11 +163,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     public static IReadOnlyList<SerialLogDirectionFilter> DirectionFilterOptions { get; } =
         [SerialLogDirectionFilter.All, SerialLogDirectionFilter.RxOnly, SerialLogDirectionFilter.TxOnly];
 
-    /// <summary>发送校验选项</summary>
-    public static IReadOnlyList<SendChecksumMode> ChecksumOptions => SocketSessionViewModel.ChecksumOptions;
-
-    /// <summary>发送结束符选项</summary>
-    public static IReadOnlyList<SendTerminatorMode> TerminatorOptions => SocketSessionViewModel.TerminatorOptions;
 
     /// <summary>是否已打开</summary>
     public bool IsOpen => State == SerialSessionState.Open;
@@ -186,8 +176,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>是否显示帧超时数值输入（仅超时分帧模式有效）</summary>
     public bool IsTimeoutFrameMode => FrameMode == SerialFrameMode.Timeout;
 
-    /// <summary>是否有自定义尾串</summary>
-    public bool HasCustomSuffix => !string.IsNullOrEmpty(CustomSuffix);
 
     /// <summary>是否有搜索关键字</summary>
     public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
@@ -257,9 +245,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
-    /// <summary>文本收发字符集（UTF-8 / GBK / ASCII）</summary>
-    [ObservableProperty]
-    public partial TextEncodingKind TextEncoding { get; set; }
 
     /// <summary>接收分帧模式</summary>
     [ObservableProperty]
@@ -295,18 +280,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
 
-    /// <summary>发送附加校验模式</summary>
-    [ObservableProperty]
-    public partial SendChecksumMode ChecksumMode { get; set; }
-
-    /// <summary>发送附加结束符模式</summary>
-    [ObservableProperty]
-    public partial SendTerminatorMode TerminatorMode { get; set; }
-
-    /// <summary>发送自定义尾串</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCustomSuffix))]
-    public partial string CustomSuffix { get; set; } = string.Empty;
 
     /// <summary>发送区输入文本（输入框清空时绑定可能回写 null，统一归为空字符串）</summary>
     [ObservableProperty]
@@ -439,11 +412,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         RaiseProjectChanged();
     }
 
-    partial void OnTextEncodingChanged(TextEncodingKind value)
-    {
-        // 切换文本编码仅作用于后续新收发数据，历史记录保留当初编码不变
-        RaiseProjectChanged();
-    }
 
     partial void OnFrameModeChanged(SerialFrameMode value)
     {
@@ -476,11 +444,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         RaiseProjectChanged();
     }
 
-    partial void OnChecksumModeChanged(SendChecksumMode value) => RaiseProjectChanged();
-
-    partial void OnTerminatorModeChanged(SendTerminatorMode value) => RaiseProjectChanged();
-
-    partial void OnCustomSuffixChanged(string value) => RaiseProjectChanged();
 
     partial void OnDirectionFilterChanged(SerialLogDirectionFilter value) => RebuildFilteredLogs();
 
@@ -1857,7 +1820,6 @@ public partial class SerialSessionViewModel : LocalizationAwareViewModelBase, IA
         session.PinChanged -= OnSessionPinChanged;
     }
 
-    private void RaiseProjectChanged() => ProjectChanged?.Invoke(this, EventArgs.Empty);
 
     private static string SanitizeFileName(string name)
     {

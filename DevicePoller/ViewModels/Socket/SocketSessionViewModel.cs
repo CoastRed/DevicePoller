@@ -21,7 +21,7 @@ namespace DevicePoller.ViewModels.Socket;
 /// 单个网络调试会话：启停、收发与日志
 /// 连接参数（类型、地址、端口）在创建时确定且不可更改，仅发送行为参数（十六进制）可调
 /// </summary>
-public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IAsyncDisposable
+public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncDisposable
 {
     #region 字段与构造
 
@@ -134,31 +134,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         _ => $"{LocalPort} → {RemoteHost}:{RemotePort}",
     };
 
-    /// <summary>文本编码选项（仅文本模式生效）</summary>
-    public static IReadOnlyList<TextEncodingKind> TextEncodingOptions { get; } =
-        [TextEncodingKind.Utf8, TextEncodingKind.Gbk, TextEncodingKind.Ascii];
-
-    /// <summary>发送附加校验模式选项</summary>
-    public static IReadOnlyList<SendChecksumMode> ChecksumOptions { get; } =
-    [
-        SendChecksumMode.None,
-        SendChecksumMode.Crc16Modbus,
-        SendChecksumMode.Crc16Ccitt,
-        SendChecksumMode.Crc16X25,
-        SendChecksumMode.Sum8,
-        SendChecksumMode.XorBcc,
-        SendChecksumMode.Lrc,
-    ];
-
-    /// <summary>发送附加结束符模式选项</summary>
-    public static IReadOnlyList<SendTerminatorMode> TerminatorOptions { get; } =
-    [
-        SendTerminatorMode.None,
-        SendTerminatorMode.Cr,
-        SendTerminatorMode.Lf,
-        SendTerminatorMode.Crlf,
-    ];
-
     /// <summary>是否为 TCP 服务端（显示客户端下拉）</summary>
     public bool IsServerKind => Kind == SocketSessionKind.TcpServer;
 
@@ -179,30 +154,10 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     [ObservableProperty]
     public partial bool UseHex { get; set; }
 
-    /// <summary>文本收发字符编码（默认 UTF-8，切换后仅对后续收发生效，随工程保存）</summary>
-    [ObservableProperty]
-    public partial TextEncodingKind TextEncoding { get; set; } = TextEncodingKind.Utf8;
-
-    partial void OnTextEncodingChanged(TextEncodingKind value) => RaiseProjectChanged();
-
     /// <summary>发送成功后清空输入框（临时选择，默认关闭，不持久化）</summary>
     [ObservableProperty]
     public partial bool ClearInputAfterSend { get; set; }
 
-    /// <summary>发送附加校验模式（随工程保存）</summary>
-    [ObservableProperty]
-    public partial SendChecksumMode ChecksumMode { get; set; }
-
-    /// <summary>发送附加结束符模式（随工程保存）</summary>
-    [ObservableProperty]
-    public partial SendTerminatorMode TerminatorMode { get; set; }
-
-    /// <summary>发送自定义尾串（按当前编码模式解析，随工程保存）</summary>
-    [ObservableProperty]
-    public partial string CustomSuffix { get; set; } = string.Empty;
-
-    /// <summary>是否有自定义尾串（控制清除按钮显示）</summary>
-    public bool HasCustomSuffix => !string.IsNullOrEmpty(CustomSuffix);
 
     /// <summary>发送选项是否有非默认设置（控制发送栏摘要显示）</summary>
     public bool HasCustomSendOptions
@@ -248,9 +203,8 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
 
     partial void OnClearInputAfterSendChanged(bool value) => RefreshSendOptionsSummary();
 
-    partial void OnChecksumModeChanged(SendChecksumMode value) => RefreshSendOptionsSummary();
-
-    partial void OnTerminatorModeChanged(SendTerminatorMode value) => RefreshSendOptionsSummary();
+    /// <summary>校验 / 结束符 / 自定义尾串变化后刷新发送栏摘要（工程保存通知由基类负责）</summary>
+    protected override void OnSendOptionsChanged() => RefreshSendOptionsSummary();
 
     /// <summary>刷新发送栏摘要及其可见性</summary>
     private void RefreshSendOptionsSummary()
@@ -353,8 +307,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     /// <summary>快捷指令新增草稿（快捷指令页内联表单）</summary>
     public QuickCommandDraftViewModel QuickDraft { get; } = new();
 
-    /// <summary>脚本发生变化（由外壳订阅并自动保存工程）</summary>
-    public event EventHandler? ProjectChanged;
 
     /// <summary>状态指示颜色（运行绿色，停止灰色）</summary>
     public IBrush StatusBrush => IsRunning ? Brushes.MediumSeaGreen : Brushes.Gray;
@@ -1356,8 +1308,6 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
     public List<SocketPresetMessageConfig> ExportScripts()
         => QuickCommands.Concat(Scripts).Select(script => script.ToConfig()).ToList();
 
-    /// <summary>通知外壳保存工程</summary>
-    private void RaiseProjectChanged() => ProjectChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>应用退出或会话删除前安全停止并刷盘实时落盘</summary>
     public async ValueTask DisposeAsync()
@@ -1443,11 +1393,7 @@ public partial class SocketSessionViewModel : LocalizationAwareViewModelBase, IA
         }
     }
 
-    partial void OnCustomSuffixChanged(string value)
-    {
-        OnPropertyChanged(nameof(HasCustomSuffix));
-        RefreshSendOptionsSummary();
-    }
+
     /// <summary>把日志条目送入实时落盘通道（文本模式整行写入；二进制模式仅写 RX 原始字节）</summary>
     private void AppendLiveLog(SocketLogEntry entry)
     {
