@@ -52,5 +52,5 @@ public partial string Name { get; set; }
 
 - **一类型一文件**：`ViewModels`、`Models`、`Services` 下的类型各自独立成文件，文件名与类型名一致；仅供单个类使用的极小辅助类型（几行的事件参数 / 选项 record）可留在该类文件中；嵌套私有类型随所属类，不单独成文件
 - **功能子目录不改变命名空间**：`ViewModels/Plc/{Connection,Client,Monitor,Simulator}/` 这类子目录只用于组织文件，命名空间仍为 `DevicePoller.ViewModels.Plc`，避免 XAML `xmlns` 与测试引用随目录变动
-- **样式作用域**：跨 3 个以上页面的样式类放 `App.axaml` 引入的全局样式文件；仅单页使用的放该视图的 `UserControl.Styles` 或本地 `StyleInclude`；视图本地对全局样式类只允许写差异 Setter，不得复制完整定义
+- **样式作用域**：跨 3 个以上页面的样式类放 `App.axaml` 引入的全局样式文件；仅单页使用的放该视图的 `UserControl.Styles` 或本地 `StyleInclude`；视图本地对全局样式类只允许写差异 Setter，不得复制完整定义（伪类 / 后代样式须与其基础类同作用域；由 `StyleDuplicationGuardTests` 守护，例外须在该测试的白名单中写明原因）
 - **日志通道**：App 层（ViewModel / View / Services）统一用静态 `Serilog.Log.ForContext<T>()`，不做构造注入；Core 层统一注入 `ILogger`（经 `ILoggerFactory.CreateLogger`）；两者共用同一 `LoggingLevelSwitch`，等级语义见 `docs/plans/2026-12-22-日志优化实施计划.md`

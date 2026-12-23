@@ -278,11 +278,6 @@
         <Style Selector="StackPanel.field">
             <Setter Property="Spacing" Value="4" />
         </Style>
-        <Style Selector="StackPanel.field > TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
         <Style Selector="StackPanel.field TextBox, StackPanel.field ComboBox">
             <Setter Property="MinHeight" Value="36" />
         </Style>

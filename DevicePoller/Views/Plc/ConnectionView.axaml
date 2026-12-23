@@ -389,31 +389,15 @@
         <Style Selector="StackPanel.field">
             <Setter Property="Spacing" Value="5" />
         </Style>
-        <Style Selector="StackPanel.field > TextBlock">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
         <Style Selector="TextBlock.fieldLabel">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
+        <!-- 其余 Setter 与全局 primaryAction 相同，只保留差异 -->
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="40" />
             <Setter Property="MinWidth" Value="110" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="{DynamicResource PrimaryGradientBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                </Transitions>
-            </Setter>
         </Style>
         <Style Selector="Button.violetAction">
             <Setter Property="Height" Value="40" />

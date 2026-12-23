@@ -490,23 +490,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
         </Style>
-        <Style Selector="ToggleButton.filterTrigger">
-            <Setter Property="Height" Value="40" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                </Transitions>
-            </Setter>
-        </Style>
         <!-- 工具栏宽度与搜索框所在列由样式给出：XAML 本地值会压过容器查询 -->
         <Style Selector="ToggleButton#TagFilterToggle">
             <Setter Property="Width" Value="180" />
@@ -519,9 +502,6 @@
         <ContainerQuery Name="pageRoot" Query="max-width:900">
             <Style Selector="Grid.monitorToolbar">
                 <Setter Property="RowSpacing" Value="8" />
-            </Style>
-            <Style Selector="TextBlock.toolbarStatus">
-                <Setter Property="IsVisible" Value="False" />
             </Style>
             <Style Selector="TextBox.monitorSearch">
                 <Setter Property="Width" Value="NaN" />

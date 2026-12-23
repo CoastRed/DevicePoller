@@ -10,9 +10,19 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
+    <Style Selector="StackPanel.field > TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
     <Style Selector="TextBlock.footText">
         <Setter Property="FontSize" Value="16" />
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <!-- 页头副标题：连接页与网络 / 串口调试页共用 -->
+    <Style Selector="TextBlock.pageSubtitle">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
     <Style Selector="Button.softAction">
         <Setter Property="Height" Value="36" />
@@ -51,6 +61,23 @@
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="14" />
     </Style>
+    <Style Selector="ToggleButton.filterTrigger">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.18" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+            </Transitions>
+        </Setter>
+    </Style>
     <Style Selector="ToggleButton.filterTrigger:checked">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
@@ -85,5 +112,9 @@
     </Style>
     <Style Selector="Button.clearSearchAction:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <!-- 工具栏状态文案：桌面默认隐藏，平板 / 手机档经容器查询显示 -->
+    <Style Selector="TextBlock.toolbarStatus">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
 </Styles>

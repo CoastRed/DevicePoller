@@ -165,26 +165,12 @@
 
     <UserControl.Styles>
         <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
-        <Style Selector="Border.emptyIcon">
-            <Setter Property="Width" Value="72" />
-            <Setter Property="Height" Value="72" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.emptyIcon Path">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}" />
-            <Setter Property="StrokeThickness" Value="1.8" />
-            <Setter Property="Fill" Value="Transparent" />
-        </Style>
         <Style Selector="TextBlock.emptyTitle">
             <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
+
         <Style Selector="Border.connectionSidebar">
             <Setter Property="Width" Value="300" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
@@ -194,6 +180,7 @@
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
             <Setter Property="ZIndex" Value="10" />
         </Style>
+
         <Style Selector="Border.badge">
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
@@ -201,6 +188,7 @@
             <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
+
         <Style Selector="Border.badge TextBlock">
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="12" />
@@ -208,20 +196,7 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="TextBlock.sidebarTitle">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-        <Style Selector="Border.countChip">
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="9,4" />
-        </Style>
-        <Style Selector="Border.countChip TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-        </Style>
+
         <Style Selector="ToggleButton.filterTrigger">
             <Setter Property="Height" Value="40" />
             <Setter Property="Padding" Value="12,0" />
@@ -239,58 +214,20 @@
                 </Transitions>
             </Setter>
         </Style>
+
         <Style Selector="TextBox.connectionSearch">
             <Setter Property="Height" Value="36" />
             <Setter Property="FontSize" Value="12" />
-        </Style>
-        <Style Selector="ListBox.connectionList">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-        </Style>
-        <Style Selector="Border.connectionItem">
-            <Setter Property="MinHeight" Value="58" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Margin" Value="0,0,0,6" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.18" />
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="ListBox.connectionList > Border.connectionItem">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.connectionList > ListBoxItem /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.connectionList > ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.connectionList > ListBoxItem:pointerover Border.connectionItem">
-            <Setter Property="Background" Value="{DynamicResource HoverSurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.connectionItem">
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #142563EB" />
         </Style>
 
         <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip">
             <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
         </Style>
+
         <Style Selector="ListBox.connectionList > ListBoxItem:selected Border.groupChip TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
+
         <Style Selector="TextBlock.connectionName">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -300,23 +237,24 @@
                 </Transitions>
             </Setter>
         </Style>
+
         <Style Selector="ListBox.connectionList > ListBoxItem:selected TextBlock.connectionName">
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
-        <Style Selector="TextBlock.connectionStatus">
-            <Setter Property="FontSize" Value="11" />
-        </Style>
+
         <Style Selector="Border.groupChip">
             <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="7,3" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
         <Style Selector="Border.groupChip TextBlock">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
+
         <Style Selector="Button.sidebarAction">
             <Setter Property="Height" Value="35" />
             <Setter Property="CornerRadius" Value="9" />
@@ -336,11 +274,13 @@
                 </Transitions>
             </Setter>
         </Style>
+
         <Style Selector="Button.sidebarAction:pointerover">
             <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBorderBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
         </Style>
+
         <Style Selector="Button.sidebarAction:pressed">
             <Setter Property="RenderTransform" Value="scale(0.96)" />
         </Style>
@@ -355,22 +295,22 @@
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
         </Style>
+
         <Style Selector="TextBlock.pageTitle">
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="TextBlock.pageSubtitle">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
+
         <Style Selector="Panel.parameterRow">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
         <Style Selector="WrapPanel.parameterPills">
             <Setter Property="ItemSpacing" Value="8" />
             <Setter Property="LineSpacing" Value="8" />
         </Style>
+
         <Style Selector="Border.parameterPill">
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="10,0" />
@@ -380,22 +320,17 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
         <Style Selector="Border.parameterPill TextBlock">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
         <Style Selector="Button.primaryAction">
             <Setter Property="Height" Value="38" />
         </Style>
-        <Style Selector="Border.workspace">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="20" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
-            <Setter Property="ClipToBounds" Value="True" />
-        </Style>
+
         <Style Selector="Border.emptyWorkspace">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
@@ -403,26 +338,32 @@
             <Setter Property="CornerRadius" Value="20" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #0D0F172A" />
         </Style>
+
         <!-- 头部标题与参数胶囊的默认值放在样式里：XAML 本地值会压过容器查询 -->
         <Style Selector="StackPanel.headerTitle">
             <Setter Property="MinWidth" Value="220" />
         </Style>
+
         <!-- 参数胶囊视图：禁用横向滚动，让胶囊在视口宽度内自动折行（桌面与平板同一行为） -->
         <Style Selector="ScrollViewer.headerPillsViewer">
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
+
         <!-- 平板：头部标题不再占固定宽，给胶囊留出空间 -->
         <Style Selector="Grid.touch StackPanel.headerTitle">
             <Setter Property="MinWidth" Value="0" />
         </Style>
+
         <!-- 窄内容宽（平板竖屏）：列表列压到 240、头部标题不再占固定宽，参数胶囊整组隐藏 -->
         <ContainerQuery Name="pageRoot" Query="max-width:900">
             <Style Selector="Border.connectionSidebar">
                 <Setter Property="Width" Value="240" />
             </Style>
+
             <Style Selector="StackPanel.headerTitle">
                 <Setter Property="MinWidth" Value="0" />
             </Style>
+
             <Style Selector="Grid.headerPills">
                 <Setter Property="IsVisible" Value="False" />
             </Style>
