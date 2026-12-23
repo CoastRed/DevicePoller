@@ -1,0 +1,5 @@
+<!-- 资源与样式在 RenderTestApp.Initialize 中按 App.axaml 的清单运行时引入（跨工程时 XAML 编译器解析不了引用程序集的 avares 资源） -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DevicePoller.RenderingTests.RenderTestApp"
+             RequestedThemeVariant="Light" />

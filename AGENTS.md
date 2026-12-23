@@ -32,6 +32,7 @@ public partial string Name { get; set; }
 ## 四、验证
 
 - 每次改动后运行 `dotnet build` 与 `dotnet test`（DevicePoller.Core.Tests）确认；构建与测试必须全绿
+- 改动样式 / 布局后运行 `dotnet test DevicePoller.RenderingTests`：用 Avalonia.Headless + Skia 把外壳与各页面离屏渲染到 `artifacts/render/`（git 忽略）供查看；宿主的资源与样式清单须与 App.axaml 一致，由 `RenderHostFidelityTests` 守护
 
 ## 五、View 与 ViewModel 拆分原则
 

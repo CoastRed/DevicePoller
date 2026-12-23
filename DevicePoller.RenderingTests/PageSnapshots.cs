@@ -1,0 +1,263 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Messaging;
+using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Serial;
+using DevicePoller.Core.Socket;
+using DevicePoller.Core.Socket.TouchSocket;
+using DevicePoller.Core.Tests.TestDoubles;
+using DevicePoller.Services;
+using DevicePoller.ViewModels.Plc;
+using DevicePoller.ViewModels.Serial;
+using DevicePoller.ViewModels.Settings;
+using DevicePoller.ViewModels.Shell;
+using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views.Plc;
+using DevicePoller.Views.Serial;
+using DevicePoller.Views.Settings;
+using DevicePoller.Views.Shell;
+using DevicePoller.Views.Socket;
+using Serilog.Core;
+using Serilog.Events;
+using Xunit;
+
+namespace DevicePoller.RenderingTests;
+
+/// <summary>
+/// 页面离屏渲染快照：用与桌面端一致的主题、样式和字体把各页面渲染成 PNG 写入 artifacts/render
+/// 本身不做像素断言，只保证"能渲染出图"，供人工检查或后续补充像素级回归
+/// </summary>
+public sealed class PageSnapshots
+{
+    private static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(RenderTestApp));
+    private static readonly string RepoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+    private static readonly string OutputDir = Path.Combine(RepoRoot, "artifacts", "render");
+
+    #region 快照用例
+
+    [Fact]
+    public Task 外壳_连接页() => RenderAsync("shell-connection", () => new MainView { DataContext = CreateMain() }, 1600, 1000);
+
+    [Fact]
+    public Task 外壳_监控页()
+    {
+        var main = CreateMain();
+        return RenderAsync("shell-monitor", () =>
+        {
+            main.SelectedNavItem = main.NavItems[1];
+            return new MainView { DataContext = main };
+        }, 1600, 1000);
+    }
+
+    [Fact]
+    public Task 外壳_模拟器页()
+    {
+        var main = CreateMain();
+        return RenderAsync("shell-simulator", () =>
+        {
+            main.SelectedNavItem = main.NavItems[2];
+            return new MainView { DataContext = main };
+        }, 1600, 1000);
+    }
+
+    [Fact]
+    public Task 外壳_网络调试页()
+    {
+        var main = CreateMain();
+        AddSocketSessions(main.SocketDebug);
+        return RenderAsync("shell-socket", () =>
+        {
+            main.SelectedNavItem = main.NavItems[3];
+            return new MainView { DataContext = main };
+        }, 1600, 1000, OpenScriptDrawer);
+    }
+
+    [Fact]
+    public Task 外壳_串口调试页_抽屉展开()
+    {
+        var main = CreateMain();
+        AddSerialSessions(main.SerialDebug);
+        return RenderAsync("shell-serial-drawer", () =>
+        {
+            main.SelectedNavItem = main.NavItems[4];
+            return new MainView { DataContext = main };
+        }, 1600, 1000, OpenScriptDrawer);
+    }
+
+    [Fact]
+    public Task 外壳_设置页()
+    {
+        var main = CreateMain();
+        return RenderAsync("shell-settings", () =>
+        {
+            main.SelectedNavItem = main.NavItems[5];
+            return new MainView { DataContext = main };
+        }, 1600, 1000);
+    }
+
+    [Fact]
+    public Task 平板宽度_连接页()
+    {
+        var main = CreateMain();
+        return RenderAsync("tablet-connection", () => new MainView { DataContext = main }, 1024, 768);
+    }
+
+    #endregion
+
+    #region 数据构造
+
+    private static PollerProject CreateProject() => new()
+    {
+        Connections =
+        [
+            new ConnectionConfig
+            {
+                Name = "PLC-A",
+                Group = "车间一",
+                Settings = new ModbusConnectionSettings { Transport = ModbusTransport.Tcp, Host = "127.0.0.1", Port = 502 },
+            },
+            new ConnectionConfig
+            {
+                Name = "PLC-B",
+                Group = "车间二",
+                Settings = new ModbusConnectionSettings { Transport = ModbusTransport.Tcp, Host = "192.168.1.10", Port = 502 },
+            },
+        ],
+        MonitorGroups =
+        [
+            new MonitorGroupConfig
+            {
+                ConnectionName = "PLC-A",
+                Points =
+                [
+                    new MonitorPointConfig { Name = "温度", Address = 0 },
+                    new MonitorPointConfig { Name = "压力", Address = 1 },
+                    new MonitorPointConfig { Name = "运行状态", FunctionCode = ModbusFunctionCode.ReadCoils, Address = 0 },
+                ],
+            },
+        ],
+        Simulator = new SimulatorConfig
+        {
+            Servers =
+            [
+                new SimulatedServerConfig { Name = "虚拟 PLC 1", Port = 1502 },
+                new SimulatedServerConfig { Name = "虚拟 PLC 2", Port = 1503 },
+            ],
+        },
+    };
+
+    private static MainViewModel CreateMain()
+    {
+        var project = CreateProject();
+        var factory = new StubProtocolClientFactory();
+        var dialog = new NullDialogService();
+        var client = new PlcClientViewModel(factory, dialog, project);
+        var simulator = new PlcSimulatorViewModel(dialog, project, new StubSerialPortEnumerator());
+        var monitor = new PlcMonitorViewModel(factory, client, project, dialog);
+        var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService(), new StubUpdateService());
+        var main = new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore(), dialogService: dialog);
+        main.Client.SelectedConnection = client.Connections[0];
+        return main;
+    }
+
+    private static void AddSocketSessions(SocketDebugViewModel viewModel)
+    {
+        var session = new SocketSessionViewModel(
+            new TouchSocketSessionFactory(),
+            new SocketSessionConfig
+            {
+                Name = "TCP 客户端",
+                Group = "联调",
+                Settings = new SocketSessionSettings { Kind = SocketSessionKind.TcpClient, Host = "127.0.0.1", Port = 8080 },
+            });
+        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-4), false, "127.0.0.1:8080", "01 03 00 00 00 0A"));
+        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-3), true, "127.0.0.1:8080", "RESULT;;0015134122_26122108062810【刘熄(59)】;;82191580014935176117,84889380431840463493,84889380404692239429"));
+        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-1), false, "127.0.0.1:8080", "连接已建立", isSystem: true));
+        viewModel.Sessions.Add(session);
+        viewModel.Sessions.Add(new SocketSessionViewModel(
+            new TouchSocketSessionFactory(),
+            new SocketSessionConfig
+            {
+                Name = "UDP 监听",
+                Group = "联调",
+                Settings = new SocketSessionSettings { Kind = SocketSessionKind.Udp, LocalPort = 9001 },
+            }));
+        viewModel.SelectedSession = session;
+    }
+
+    private static void AddSerialSessions(SerialDebugViewModel viewModel)
+    {
+        var session = new SerialSessionViewModel(
+            new SystemSerialSessionFactory(),
+            new SerialSessionConfig
+            {
+                Name = "串口 1",
+                Group = "产线",
+                Settings = new SerialSessionSettings { PortName = "COM3", BaudRate = 115200 },
+            });
+        session.LogEntries.Add(new SerialLogEntry(DateTimeOffset.Now.AddSeconds(-2), SerialLogDirection.Tx, System.Text.Encoding.UTF8.GetBytes("01 03 00 00 00 0A"), useHex: true, textEncoding: TextEncodingKind.Utf8));
+        session.LogEntries.Add(new SerialLogEntry(DateTimeOffset.Now.AddSeconds(-1), SerialLogDirection.Rx, System.Text.Encoding.UTF8.GetBytes("RESULT;;0015134122_26122108062810【刘熄(59)】;;82191580014935176117,84889380431840463493,84889380404692239429"), useHex: false, textEncoding: TextEncodingKind.Utf8));
+        // 直接加集合不会重建过滤视图，真实路径由节刷队列完成；借一次搜索变化触发重建
+        session.SearchText = "RESULT";
+        session.SearchText = string.Empty;
+        viewModel.Sessions.Add(session);
+        viewModel.SelectedSession = session;
+    }
+
+    #endregion
+
+    #region 渲染
+
+    // 在无头 UI 线程上创建窗口、跑完布局与渲染后截帧保存
+    // 脚本抽屉由视图内的开关控制，不绑 ViewModel，只能从可视树找到开关打开
+    private static void OpenScriptDrawer(Window window)
+    {
+        var toggle = window.GetVisualDescendants().OfType<ToggleButton>().First(item => item.Name == "ScriptSidebarToggle");
+        toggle.IsChecked = true;
+    }
+
+    private static async Task RenderAsync(string name, Func<Control> factory, double width, double height, Action<Window>? afterShow = null)
+    {
+        Directory.CreateDirectory(OutputDir);
+        var file = Path.Combine(OutputDir, name + ".png");
+        if (File.Exists(file))
+        {
+            File.Delete(file);
+        }
+
+        await Session.Dispatch(() =>
+        {
+            var window = new Window { Width = width, Height = height, Content = factory() };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            if (afterShow is not null)
+            {
+                afterShow(window);
+                for (var i = 0; i < 12; i++)
+                {
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
+
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            frame.Save(file, PngBitmapEncoderOptions.Default);
+            window.Close();
+        }, CancellationToken.None);
+
+        Assert.True(File.Exists(file), file);
+    }
+
+    #endregion
+}

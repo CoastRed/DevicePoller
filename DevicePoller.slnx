@@ -8,6 +8,7 @@
   </Project>
   <Project Path="DevicePoller.Browser/DevicePoller.Browser.csproj" />
   <Project Path="DevicePoller.Core.Tests/DevicePoller.Core.Tests.csproj" />
+  <Project Path="DevicePoller.RenderingTests/DevicePoller.RenderingTests.csproj" />
   <Project Path="DevicePoller.Core/DevicePoller.Core.csproj" />
   <Project Path="DevicePoller.Desktop/DevicePoller.Desktop.csproj" />
   <Project Path="DevicePoller.iOS/DevicePoller.iOS.csproj" />
