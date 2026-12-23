@@ -24,9 +24,13 @@
 
 ## 程序结构
 
-- `DevicePoller.Desktop`：桌面启动壳，程序集名 `DevicePoller`，可执行文件为 `DevicePoller(.exe)`；在 `Program.Main` 最先调用 `VelopackApp.Build().Run()` 处理安装 / 更新钩子，并注入 `VelopackUpdateService`
+- `DevicePoller.Desktop`：桌面启动壳，程序集名 `DevicePoller`，可执行文件为 `DevicePoller(.exe)`；在 `Program.Main` 最先调用 `VelopackApp.Build().Run()` 处理安装 / 更新钩子，并经 `App.Configure(new PlatformServices(...))` 注入 `VelopackUpdateService` 与 Windows 友好名串口枚举
 - `DevicePoller`：UI 与 ViewModel 主库，程序集名 `DevicePoller.App`（与启动壳区分，避免发布输出中同名 dll 互相覆盖；XAML 资源前缀为 `avares://DevicePoller.App/`）
-- `DevicePoller.Core`：协议、配置、串口 / 网络等与界面无关的核心库；自动更新抽象 `IUpdateService` 与用户数据目录 `AppPaths` 位于主库 / 核心库，桌面端实现放在启动壳；工程配置持久化抽象 `IProjectStore` 与 SQLite 实现也位于此
+  - 组合根：`Services/ServiceRegistration` 登记全部单例，`Services/AppLogging` 装配 Serilog 与全局异常兜底，`App.axaml.cs` 只负责启动顺序与窗口生命周期；平台壳通过 `App.Configure(PlatformServices)` 在启动前注入可选实现
+  - `ViewModels/`：按功能分 `Plc/{Connection,Client,Monitor,Simulator}`、`Socket`、`Serial`、`Shell`、`Settings`、`Dialogs` 子目录，一类型一文件，子目录不改变命名空间（约定见 `AGENTS.md` 第七节）
+  - `Behaviors/`：附加属性式行为（十六进制输入格式化、回复片段拖拽排序）；`Styles/` 为跨页面共享样式，`App.axaml` 引入的为全局，`CommDebugStyles` / `TableStyles` 由页面按需 `StyleInclude`，作用域规则由 `StyleDuplicationGuardTests` 守护
+- `DevicePoller.Core`：协议、配置、串口 / 网络等与界面无关的核心库；`Abstractions/` 只放跨模块复用的协议抽象（`IProtocolClient`），单模块接口与实现同目录；自动更新抽象 `IUpdateService` 与用户数据目录 `AppPaths` 位于主库 / 核心库，桌面端实现放在启动壳；工程配置持久化抽象 `IProjectStore` 与 SQLite / JSON 实现位于此，按平台选择实现的 `ProjectStoreFactory` 在主库 `Services/`
+- `DevicePoller.Browser` / `DevicePoller.Android` / `DevicePoller.iOS`：平台壳，不含业务代码；浏览器端工程存储回退 JSON 文件
 
 ## 数据存储
 

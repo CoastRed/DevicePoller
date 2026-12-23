@@ -80,14 +80,21 @@ DevicePoller/
 
 ```text
 DevicePoller/                      # 解决方案根
-├── DevicePoller.Core/             # 【新增】通讯与业务核心（平台无关）
-│   ├── Abstractions/              #   IProtocolClient、IConnectionFactory 等
-│   ├── Modbus/                    #   FluentModbus 封装：主站客户端、从站模拟
-│   ├── Configuration/             #   工程 JSON 配置模型与读写
-│   └── Logging/                   #   日志分级模型
-├── DevicePoller/                  # 【现有】UI + ViewModel（复用）
-├── DevicePoller.Core.Tests/       # 【新增】xUnit 单元测试
-└── （Desktop / Android / iOS / Browser 壳工程不变）
+├── DevicePoller.Core/             # 通讯与业务核心（平台无关，禁止引用 UI / Avalonia）
+│   ├── Abstractions/              #   跨模块复用的协议抽象：IProtocolClient、IProtocolClientFactory
+│   ├── Client/                    #   协议客户端装饰器（弹性重连 / 通讯日志）与类型化读写扩展
+│   ├── Modbus/                    #   FluentModbus 封装：主站客户端、值编解码、从站模拟（Simulator/）
+│   ├── Serial/  Socket/           #   串口 / 网络会话抽象与实现（System.IO.Ports / TouchSocket）
+│   ├── Messaging/                 #   收发编码、校验 / 结束符、脚本匹配（Socket 与串口共享）
+│   ├── Configuration/             #   工程模型、SQLite / JSON 存储与用户数据目录
+│   └── Logging/                   #   日志限流
+├── DevicePoller/                  # UI + ViewModel（Avalonia + CommunityToolkit，MVVM）
+│   ├── Services/                  #   组合根（ServiceRegistration / AppLogging / PlatformServices）、对话框 / Toast / 主题 / 更新抽象
+│   ├── ViewModels/  Views/        #   按功能分子目录、一类型一文件；移动端按信息结构分叉 View，ViewModel 只一份
+│   ├── Behaviors/  Styles/        #   附加属性行为；跨页面共享样式（作用域规则见 AGENTS.md 七）
+│   └── Localization/  Navigation/ #   ResX 本地化；目的地注册与移动端返回栈
+├── DevicePoller.Core.Tests/       # xUnit 单元测试（含样式作用域守卫）
+└── DevicePoller.Desktop / .Android / .iOS / .Browser   # 平台壳，不含业务代码
 ```
 
 分层纪律：
