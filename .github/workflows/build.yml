@@ -52,6 +52,14 @@ jobs:
           --logger "trx;LogFileName=test-results-${{ matrix.os }}.trx"
           --results-directory TestResults
 
+      # 页面离屏渲染快照（AGENTS.md 四）：无头渲染不依赖显示服务器，两个平台均可直接跑；失败时随下方步骤上传 PNG 便于比对
+      - name: Test Rendering (Release)
+        run: >
+          dotnet test DevicePoller.RenderingTests/DevicePoller.RenderingTests.csproj
+          -c Release
+          --logger "trx;LogFileName=render-results-${{ matrix.os }}.trx"
+          --results-directory TestResults
+
       # 发布流水线使用 Native AOT：任何反射式序列化 / 动态代码都会让发布产物运行时崩溃，
       # 此处把 AOT/Trim 分析器警告升级为错误，在合入 main 前拦截
       - name: Native AOT Compatibility Gate
@@ -64,12 +72,15 @@ jobs:
           -p:EnableTrimAnalyzer=true
           "-warnaserror:${{ env.AOT_WARNINGS_AS_ERRORS }}"
 
-      - name: Upload Test Results on Failure
+      # 测试失败时连同渲染快照一起上传，便于离线比对页面外观
+      - name: Upload Test Results and Snapshots on Failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.os }}
-          path: TestResults/*.trx
+          path: |
+            TestResults/*.trx
+            artifacts/render/*.png
           retention-days: 7
 
   # Android：Release 打包门禁。未配置签名密钥时 .NET SDK 自动用调试密钥签名，产物只能用于安装验证，不能对外分发
