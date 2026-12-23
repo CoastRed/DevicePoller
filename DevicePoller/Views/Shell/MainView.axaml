@@ -6,6 +6,7 @@
              xmlns:controls="using:DevicePoller.Controls"
              xmlns:dialogs="using:DevicePoller.Views.Dialogs"
              xmlns:mobile="using:DevicePoller.Views.Mobile"
+             xmlns:behaviors="using:DevicePoller.Behaviors"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="1024"
@@ -243,10 +244,9 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Stretch"
                         Cursor="SizeWestEast"
-                        PointerPressed="OnResizeGripPressed"
-                        PointerMoved="OnResizeGripMoved"
-                        PointerReleased="OnResizeGripReleased"
-                        PointerCaptureLost="OnResizeGripCaptureLost" />
+                        behaviors:SplitterDragBehavior.IsEnabled="True"
+                        behaviors:SplitterDragBehavior.Width="{Binding PaneWidth}"
+                        behaviors:SplitterDragBehavior.ResizeCommand="{Binding UpdatePaneWidthCommand}" />
             </Panel>
 
             <!-- 页面宿主由本视图实例创建并切换（见 PageHostContent），Activity 重建时新建视图不复用旧宿主 -->

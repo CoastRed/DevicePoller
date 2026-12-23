@@ -18,8 +18,6 @@ public partial class MainView : UserControl
 {
     private readonly Dictionary<NavItemViewModel, (NavigationPage Host, PageNavigator Navigator)> _pageHosts = [];
     private INotifyPropertyChanged? _observedViewModel;
-    private bool _isResizingWidth;
-    private double _resizeStartWidth;
 
     /// <summary>内容区当前显示的页面宿主，随 SelectedNavItem 切换；宿主按 MainView 实例创建，Activity 重建时新建视图不会复用旧宿主</summary>
     public static readonly StyledProperty<Control?> PageHostContentProperty =
@@ -31,7 +29,6 @@ public partial class MainView : UserControl
         get => GetValue(PageHostContentProperty);
         set => SetValue(PageHostContentProperty, value);
     }
-    private double _resizeStartX;
     private bool _isSelectionIndicatorUpdateQueued;
     private string? _lastSelectionIndicatorTransform;
     private TopLevel? _backSubscribedTopLevel;
@@ -250,50 +247,6 @@ public partial class MainView : UserControl
         Serilog.Log.ForContext<MainView>().Debug("悬浮菜单导航: {Item}", item.Header);
         viewModel.SelectedNavItem = item;
         CloseFlyouts(viewModel);
-    }
-
-    private void OnResizeGripPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not MainViewModel viewModel || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
-        _isResizingWidth = true;
-        _resizeStartWidth = viewModel.PaneWidth;
-        _resizeStartX = e.GetPosition(NavigationHost).X;
-        e.Pointer.Capture(ResizeGrip);
-        e.Handled = true;
-    }
-
-    private void OnResizeGripMoved(object? sender, PointerEventArgs e)
-    {
-        if (!_isResizingWidth || DataContext is not MainViewModel viewModel)
-        {
-            return;
-        }
-
-        viewModel.UpdatePaneWidth(_resizeStartWidth + e.GetPosition(NavigationHost).X - _resizeStartX);
-        e.Handled = true;
-    }
-
-    private void OnResizeGripReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        StopResize(e.Pointer);
-        e.Handled = true;
-    }
-
-    private void OnResizeGripCaptureLost(object? sender, PointerCaptureLostEventArgs e) => StopResize(e.Pointer);
-
-    private void StopResize(IPointer? pointer)
-    {
-        if (!_isResizingWidth)
-        {
-            return;
-        }
-
-        _isResizingWidth = false;
-        pointer?.Capture(null);
     }
 
     private void QueueSelectionIndicatorUpdate()

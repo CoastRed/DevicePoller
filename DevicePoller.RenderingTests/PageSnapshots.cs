@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
@@ -32,6 +33,7 @@ namespace DevicePoller.RenderingTests;
 /// <summary>
 /// 页面离屏渲染快照：用与桌面端一致的主题、样式和字体把各页面渲染成 PNG 写入 artifacts/render
 /// 本身不做像素断言，只保证"能渲染出图"，供人工检查或后续补充像素级回归
+/// 快照表达不了的指针交互（如拖动侧栏分隔条）用无头输入模拟，在截帧前驱动并断言
 /// </summary>
 public sealed class PageSnapshots
 {
@@ -113,6 +115,14 @@ public sealed class PageSnapshots
     {
         var main = CreateMain();
         return RenderAsync("narrow-connection", () => new MainView { DataContext = main }, 1000, 768, beforeCapture: AssertCardsStacked);
+    }
+
+    [Fact]
+    public Task 外壳_拖动侧栏分隔条改变宽度()
+    {
+        var main = CreateMain();
+        main.TogglePaneCommand.Execute(null);
+        return RenderAsync("shell-resize", () => new MainView { DataContext = main }, 1600, 1000, beforeCapture: window => DragGrip(window, main));
     }
 
     #endregion
@@ -237,6 +247,37 @@ public sealed class PageSnapshots
         var write = cards.First(card => card.Classes.Contains("writeColumn"));
         Assert.True(write.Bounds.Y >= read.Bounds.Y + read.Bounds.Height, $"读取卡 {read.Bounds} 与写入卡 {write.Bounds} 重叠");
     }
+
+    // 在分隔条上按下、右拖 60 后松开：宽度随之增加；松开后继续移动不再改变宽度，拖过上限由 ViewModel 裁剪
+    private static void DragGrip(Window window, MainViewModel main)
+    {
+        var grip = window.GetVisualDescendants().OfType<Border>().First(item => item.Name == "ResizeGrip");
+        // 分隔条随宽度移动，每次起拖前重新取当前中心
+        Point Center() => grip.TranslatePoint(new Point(grip.Bounds.Width / 2, grip.Bounds.Height / 2), window)!.Value;
+        var start = Center();
+        // 先悬停再按下，与真实输入一致；拖动过程中由分隔条持有指针捕获
+        window.MouseMove(start);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Vector(60, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(start + new Vector(60, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(MainViewModel.DefaultPaneWidth + 60, main.PaneWidth);
+        Assert.Equal(MainViewModel.DefaultPaneWidth + 60, main.ExpandedPaneWidth);
+
+        // 松开后继续移动不再改变宽度
+        window.MouseMove(start + new Vector(120, 0));
+        Assert.Equal(MainViewModel.DefaultPaneWidth + 60, main.PaneWidth);
+
+        // 再次拖过上限时由 ViewModel 裁剪
+        var second = Center();
+        window.MouseMove(second);
+        window.MouseDown(second, MouseButton.Left);
+        window.MouseMove(second + new Vector(400, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(second + new Vector(400, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(MainViewModel.MaxPaneWidth, main.PaneWidth);
+    }
+
 
     private static async Task RenderAsync(string name, Func<Control> factory, double width, double height, Action<Window>? afterShow = null, Action<Window>? beforeCapture = null)
     {

@@ -211,7 +211,8 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         PaneWidth = ExpandedPaneWidth;
     }
 
-    /// <summary>拖动边缘时更新侧边栏宽度</summary>
+    /// <summary>拖动侧栏分隔条时更新宽度：裁剪到允许范围并记住展开态宽度，供 SplitterDragBehavior 回调</summary>
+    [RelayCommand]
     public void UpdatePaneWidth(double width)
     {
         var clampedWidth = Math.Clamp(width, MinPaneWidth, MaxPaneWidth);
