@@ -308,7 +308,7 @@ public partial class MainView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             _isSelectionIndicatorUpdateQueued = false;
-            QueueSelectionIndicatorUpdate();
+            UpdateSelectionIndicator();
         }, DispatcherPriority.Background);
     }
 
