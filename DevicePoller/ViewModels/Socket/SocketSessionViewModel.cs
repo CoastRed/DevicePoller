@@ -13,7 +13,6 @@ using DevicePoller.Localization;
 using DevicePoller.Services;
 using Avalonia.Media;
 using DevicePoller.ViewModels.Base;
-using DevicePoller.ViewModels.Serial;
 
 namespace DevicePoller.ViewModels.Socket;
 
@@ -38,12 +37,9 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     private const string LogFilePath = "logs/SocketDebug.log";
 
     private readonly ISocketSessionFactory _factory;
-    private readonly IToastService _toastService;
     private readonly IClipboardService _clipboardService;
     private readonly IDialogService? _dialogService;
-    private readonly Action<Action> _dispatchToUi;
     private readonly object _fileLock = new();
-    private DevicePoller.ViewModels.Serial.SerialFileLogger? _liveLogger;
     private CancellationTokenSource? _fileSendCts;
     private ISocketSession? _session;
     private readonly List<TimedScriptRun> _timedRuns = [];
@@ -56,20 +52,17 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
         IClipboardService? clipboardService = null,
         IDialogService? dialogService = null,
         Action<Action>? dispatchToUi = null)
+        : base(config.Name, config.Group, toastService, dispatchToUi)
     {
         _factory = factory;
-        _toastService = toastService ?? NullToastService.Instance;
         _clipboardService = clipboardService ?? NullClipboardService.Instance;
         _dialogService = dialogService;
-        _dispatchToUi = dispatchToUi ?? DefaultDispatchToUi;
         LogEntries.CollectionChanged += OnLogEntriesCollectionChanged;
         QuickCommands.CollectionChanged += (_, _) => OnPropertyChanged(nameof(QuickCommandPlaceholder));
         foreach (var preset in config.PresetMessages)
         {
             AddScriptItem(SocketScriptItemViewModel.FromConfig(preset));
         }
-        Name = config.Name;
-        Group = config.Group;
         Kind = config.Settings.Kind;
         Host = config.Settings.Host;
         Port = config.Settings.Port;
@@ -88,12 +81,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     #endregion
 
     #region 会话参数（创建后只读）
-
-    /// <summary>会话显示名</summary>
-    public string Name { get; }
-
-    /// <summary>所属分组名（空表示未分组）</summary>
-    public string Group { get; }
 
     /// <summary>会话类型</summary>
     public SocketSessionKind Kind { get; }
@@ -237,14 +224,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>客户端过滤选项（null 表示全部）</summary>
     [ObservableProperty]
     public partial SocketClientItem? FilterClient { get; set; }
-
-    /// <summary>是否开启实时日志落盘</summary>
-    [ObservableProperty]
-    public partial bool IsFileLogging { get; set; }
-
-    /// <summary>实时日志落盘路径</summary>
-    [ObservableProperty]
-    public partial string FileLogPath { get; set; } = string.Empty;
 
     /// <summary>是否正在分块发送文件</summary>
     [ObservableProperty]
@@ -481,83 +460,6 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
         // 桌面桥接实现返回文件流，可取到真实路径（含用户改写的扩展名）；平台选择器返回的流只知建议文件名
         var actualPath = (stream as FileStream)?.Name ?? suggested;
         await StartFileLoggingAsync(stream, actualPath);
-    }
-
-    /// <summary>按指定路径启动实时日志落盘（便于单元测试直接调用）</summary>
-    public async Task StartFileLoggingAsync(string path)
-    {
-        await StopFileLoggingAsync();
-        var binaryMode = path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-        try
-        {
-            _liveLogger = new SerialFileLogger(path, binaryMode, OnLiveLoggerWriteError);
-            FileLogPath = path;
-            IsFileLogging = true;
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.ForContext<SocketSessionViewModel>().Warning(ex, "实时落盘启动失败 会话={Session}", Name);
-            FileLogPath = string.Empty;
-            IsFileLogging = false;
-            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
-        }
-    }
-
-    /// <summary>按已打开的可写流启动实时日志落盘；displayName 为界面展示用（路径或选择器返回的文件名）</summary>
-    public async Task StartFileLoggingAsync(Stream stream, string displayName)
-    {
-        await StopFileLoggingAsync();
-        var binaryMode = displayName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-        try
-        {
-            _liveLogger = new SerialFileLogger(stream, binaryMode, OnLiveLoggerWriteError);
-            FileLogPath = displayName;
-            IsFileLogging = true;
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.ForContext<SocketSessionViewModel>().Warning(ex, "实时落盘启动失败 会话={Session}", Name);
-            FileLogPath = string.Empty;
-            IsFileLogging = false;
-            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
-        }
-    }
-
-    /// <summary>停止实时日志落盘并刷盘关闭</summary>
-    public async Task StopFileLoggingAsync()
-    {
-        var logger = _liveLogger;
-        _liveLogger = null;
-        IsFileLogging = false;
-        FileLogPath = string.Empty;
-        if (logger is not null)
-        {
-            await logger.DisposeAsync();
-        }
-    }
-
-    /// <summary>落盘写入异常时自动安全关闭并提示（不影响正常收发）</summary>
-    private void OnLiveLoggerWriteError(string error)
-    {
-        Serilog.Log.ForContext<SocketSessionViewModel>().Warning("实时落盘写入失败，已停止落盘 会话={Session} 原因={Error}", Name, error);
-        _dispatchToUi(() =>
-        {
-            _ = StopFileLoggingAsync();
-            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", error));
-        });
-    }
-
-    /// <summary>默认 UI 调度：已在 UI 线程则直接执行，否则投递到 UI 线程</summary>
-    private static void DefaultDispatchToUi(Action action)
-    {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            action();
-        }
-        else
-        {
-            Dispatcher.UIThread.Post(action);
-        }
     }
 
     /// <summary>导出当前显示的通讯内容（跟随搜索与客户端过滤）到文本文件</summary>
@@ -1156,13 +1058,7 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>应用退出或会话删除前安全停止并刷盘实时落盘</summary>
     public async ValueTask DisposeAsync()
     {
-        var logger = _liveLogger;
-        _liveLogger = null;
-        IsFileLogging = false;
-        if (logger is not null)
-        {
-            await logger.DisposeAsync();
-        }
+        await StopFileLoggingAsync();
     }
     /// <summary>判断日志条目是否满足当前搜索与客户端过滤</summary>
     private bool MatchesFilter(SocketLogEntry entry)
@@ -1217,24 +1113,18 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>客户端过滤变化后刷新过滤视图</summary>
     partial void OnFilterClientChanged(SocketClientItem? value) => RefreshFilteredLogEntries();
 
-    /// <summary>自定义尾串变化后同步清除按钮状态</summary>
-        /// <inheritdoc />
+    /// <inheritdoc />
     protected override void DisposeCore()
     {
         CancelSendFile();
-        var logger = _liveLogger;
-        _liveLogger = null;
-        if (logger is not null)
-        {
-            _ = logger.DisposeAsync();
-        }
+        _ = StopFileLoggingAsync();
     }
 
 
     /// <summary>把日志条目送入实时落盘通道（文本模式整行写入；二进制模式仅写 RX 原始字节）</summary>
     private void AppendLiveLog(SocketLogEntry entry)
     {
-        var logger = _liveLogger;
+        var logger = FileLogger;
         if (logger is null)
         {
             return;

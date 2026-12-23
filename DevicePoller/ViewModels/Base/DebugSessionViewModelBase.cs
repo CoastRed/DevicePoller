@@ -1,23 +1,57 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
+using DevicePoller.Services;
+using DevicePoller.ViewModels.Serial;
 using DevicePoller.ViewModels.Socket;
 
 namespace DevicePoller.ViewModels.Base;
 
 /// <summary>
-/// 通讯调试会话（Socket / 串口）共享基类：工程变更通知、随工程保存的发送选项、输入与搜索、脚本与快捷指令管理
-/// 两边行为不同的部分（定时脚本启停、日志过滤、删除 / 保存后的派生清理）经抽象或虚钩子交给派生类
+/// 通讯调试会话（Socket / 串口）共享基类：会话标识与基础服务、工程变更通知、随工程保存的发送选项、输入与搜索、脚本与快捷指令管理、实时落盘
+/// 两边行为不同的部分（定时脚本启停、日志过滤、删除 / 保存 / 落盘后的派生清理）经抽象或虚钩子交给派生类
 /// </summary>
 public abstract partial class DebugSessionViewModelBase : LocalizationAwareViewModelBase
 {
-    protected DebugSessionViewModelBase()
+    protected DebugSessionViewModelBase(string name, string group, IToastService? toastService, Action<Action>? dispatchToUi)
     {
+        Name = name;
+        Group = group;
+        _toastService = toastService ?? NullToastService.Instance;
+        _dispatchToUi = dispatchToUi ?? DefaultDispatchToUi;
         ScriptForm.SaveRequested += OnScriptFormSave;
         ScriptForm.CancelRequested += OnScriptFormCancel;
     }
+
+    #region 会话标识与基础服务
+
+    /// <summary>会话显示名</summary>
+    public string Name { get; }
+
+    /// <summary>所属分组名</summary>
+    public string Group { get; }
+
+    protected readonly IToastService _toastService;
+
+    protected readonly Action<Action> _dispatchToUi;
+
+    /// <summary>默认 UI 调度：已在 UI 线程则直接执行，否则投递到 UI 线程</summary>
+    private static void DefaultDispatchToUi(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            action();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(action);
+        }
+    }
+
+    #endregion
 
     #region 工程变更通知
 
@@ -296,6 +330,89 @@ public abstract partial class DebugSessionViewModelBase : LocalizationAwareViewM
 
     /// <summary>表单保存后的派生同步（如按新配置重启定时）；created 表示本次为新建</summary>
     protected virtual void OnScriptSaved(SocketScriptItemViewModel script, bool created)
+    {
+    }
+
+    #endregion
+
+    #region 实时落盘
+
+    private SerialFileLogger? _fileLogger;
+
+    /// <summary>是否开启实时日志落盘</summary>
+    [ObservableProperty]
+    public partial bool IsFileLogging { get; set; }
+
+    /// <summary>实时日志落盘路径（流式启动时为界面展示名）</summary>
+    [ObservableProperty]
+    public partial string FileLogPath { get; set; } = string.Empty;
+
+    /// <summary>当前落盘器（未开启时为 null）；派生类按各自日志条目格式追加文本行或 RX 原始字节</summary>
+    protected SerialFileLogger? FileLogger => _fileLogger;
+
+    /// <summary>按指定路径启动实时日志落盘（.bin 按原始 RX 流写入，其他后缀按格式化文本写入）</summary>
+    public async Task StartFileLoggingAsync(string path)
+        => await StartFileLoggingCoreAsync(
+            () => new SerialFileLogger(path, path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase), OnFileLoggerWriteError),
+            path);
+
+    /// <summary>按已打开的可写流启动实时日志落盘；displayName 为界面展示用（路径或选择器返回的文件名）</summary>
+    public async Task StartFileLoggingAsync(Stream stream, string displayName)
+        => await StartFileLoggingCoreAsync(
+            () => new SerialFileLogger(stream, displayName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase), OnFileLoggerWriteError),
+            displayName);
+
+    private async Task StartFileLoggingCoreAsync(Func<SerialFileLogger> create, string displayName)
+    {
+        await StopFileLoggingAsync();
+        try
+        {
+            _fileLogger = create();
+            FileLogPath = displayName;
+            IsFileLogging = true;
+            OnFileLoggingStarted(displayName);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext(GetType()).Warning(ex, "实时落盘启动失败 会话={Session}", Name);
+            FileLogPath = string.Empty;
+            IsFileLogging = false;
+            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
+        }
+    }
+
+    /// <summary>落盘启动成功后的派生扩展点（如在会话日志中记录）</summary>
+    protected virtual void OnFileLoggingStarted(string displayName)
+    {
+    }
+
+    /// <summary>停止实时日志落盘并刷盘关闭</summary>
+    public async Task StopFileLoggingAsync()
+    {
+        var logger = _fileLogger;
+        _fileLogger = null;
+        IsFileLogging = false;
+        FileLogPath = string.Empty;
+        if (logger is not null)
+        {
+            await logger.DisposeAsync();
+        }
+    }
+
+    /// <summary>落盘写入异常时自动安全关闭并提示（不影响正常收发）</summary>
+    private void OnFileLoggerWriteError(string error)
+    {
+        Serilog.Log.ForContext(GetType()).Warning("实时落盘写入失败，已停止落盘 会话={Session} 原因={Error}", Name, error);
+        _dispatchToUi(() =>
+        {
+            _ = StopFileLoggingAsync();
+            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", error));
+            OnFileLoggingStoppedByError(error);
+        });
+    }
+
+    /// <summary>因写入异常被强制停止后的派生扩展点（如在会话日志中记录原因）</summary>
+    protected virtual void OnFileLoggingStoppedByError(string error)
     {
     }
 

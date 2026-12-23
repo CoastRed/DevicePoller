@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Avalonia.Media;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Configuration;
@@ -37,10 +36,8 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     private const int FileSendChunkSize = 1024;
 
     private readonly ISerialSessionFactory _factory;
-    private readonly IToastService _toastService;
     private readonly IClipboardService _clipboardService;
     private readonly IDialogService _dialogService;
-    private readonly Action<Action> _dispatchToUi;
     private readonly TimeProvider _timeProvider;
     private readonly int _maxLogCount;
     private readonly int _uiFlushIntervalMs;
@@ -50,7 +47,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     private readonly Dictionary<SocketScriptItemViewModel, CancellationTokenSource> _timedScriptCts = [];
 
     private ISerialSession? _session;
-    private SerialFileLogger? _fileLogger;
     private CancellationTokenSource? _reconnectCts;
     private CancellationTokenSource? _fileSendCts;
     private CancellationTokenSource? _replyCts;
@@ -68,18 +64,15 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         TimeProvider? timeProvider = null,
         int maxLogCount = DefaultMaxLogCount,
         int uiFlushIntervalMs = DefaultUiFlushIntervalMs)
+        : base(config.Name, config.Group, toastService, dispatchToUi)
     {
         _factory = factory;
-        _toastService = toastService ?? NullToastService.Instance;
         _clipboardService = clipboardService ?? NullClipboardService.Instance;
         _dialogService = dialogService ?? NullSerialDialogService.Instance;
-        _dispatchToUi = dispatchToUi ?? DefaultDispatchToUi;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _maxLogCount = Math.Max(10, maxLogCount);
         _uiFlushIntervalMs = Math.Max(0, uiFlushIntervalMs);
 
-        Name = config.Name;
-        Group = config.Group;
         LockedSettings = config.Settings;
 
         // 先创建分帧聚合器再赋值可观察属性，避免属性变更回调访问未初始化的聚合器
@@ -117,12 +110,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     #endregion
 
     #region 锁定连接参数（创建后只读）
-
-    /// <summary>会话显示名</summary>
-    public string Name { get; }
-
-    /// <summary>所属分组名</summary>
-    public string Group { get; }
 
     /// <summary>创建时锁定的串口核心连接参数</summary>
     public SerialSessionSettings LockedSettings { get; }
@@ -294,14 +281,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     /// <summary>文件发送进度（0~100）</summary>
     [ObservableProperty]
     public partial double FileSendProgress { get; set; }
-
-    /// <summary>是否开启实时日志落盘</summary>
-    [ObservableProperty]
-    public partial bool IsFileLogging { get; set; }
-
-    /// <summary>实时日志落盘路径</summary>
-    [ObservableProperty]
-    public partial string FileLogPath { get; set; } = string.Empty;
 
     /// <summary>右侧脚本抽屉是否展开</summary>
     [ObservableProperty]
@@ -781,6 +760,14 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         }
     }
 
+    /// <summary>落盘启动后写入一条系统日志，便于在界面确认落盘位置</summary>
+    protected override void OnFileLoggingStarted(string displayName)
+        => EnqueueSystemLog(LangStrings.Format("Serial_LogFileLoggingStarted", displayName));
+
+    /// <summary>落盘因写入异常停止时在会话日志中记录原因</summary>
+    protected override void OnFileLoggingStoppedByError(string error)
+        => EnqueueSystemLog(LangStrings.Format("Serial_ErrFileLoggingFailed", error));
+
     /// <summary>开关实时日志落盘（选择 .bin 按原始 RX 流写入，其他后缀按格式化文本写入）</summary>
     [RelayCommand]
     private async Task ToggleFileLoggingAsync()
@@ -803,40 +790,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         }
 
         await StartFileLoggingAsync(path);
-    }
-
-    /// <summary>按指定路径启动实时日志落盘（便于单元测试直接调用）</summary>
-    public async Task StartFileLoggingAsync(string path)
-    {
-        await StopFileLoggingAsync();
-        var binaryMode = path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-        try
-        {
-            _fileLogger = new SerialFileLogger(path, binaryMode, OnFileLoggerWriteError);
-            FileLogPath = path;
-            IsFileLogging = true;
-            EnqueueSystemLog(LangStrings.Format("Serial_LogFileLoggingStarted", path));
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.ForContext<SerialSessionViewModel>().Warning(ex, "实时落盘启动失败 端口={PortName}", PortName);
-            FileLogPath = string.Empty;
-            IsFileLogging = false;
-            _toastService.ShowError(LangStrings.Format("Serial_ErrFileLoggingFailed", ex.Message));
-        }
-    }
-
-    /// <summary>停止实时日志落盘并刷新文件流</summary>
-    public async Task StopFileLoggingAsync()
-    {
-        var logger = _fileLogger;
-        _fileLogger = null;
-        IsFileLogging = false;
-        FileLogPath = string.Empty;
-        if (logger is not null)
-        {
-            await logger.DisposeAsync();
-        }
     }
 
     #endregion
@@ -1508,7 +1461,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
     private void EnqueueLogEntry(SerialLogEntry entry)
     {
         // 实时落盘独立于 UI 5000 条裁剪上限，每帧直接入异步写盘通道
-        _fileLogger?.Enqueue(entry);
+        FileLogger?.Enqueue(entry);
         _pendingLogs.Enqueue(entry);
 
         if (_uiFlushIntervalMs <= 0)
@@ -1618,26 +1571,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         TxFrames++;
     }
 
-    private void OnFileLoggerWriteError(string error)
-    {
-        _dispatchToUi(() =>
-        {
-            IsFileLogging = false;
-            FileLogPath = string.Empty;
-            var logger = _fileLogger;
-            _fileLogger = null;
-            if (logger is not null)
-            {
-                _ = logger.DisposeAsync();
-            }
-
-            Serilog.Log.ForContext<SerialSessionViewModel>().Warning("实时落盘写入失败，已停止落盘 端口={PortName} 原因={Error}", PortName, error);
-            var message = LangStrings.Format("Serial_ErrFileLoggingFailed", error);
-            EnqueueSystemLog(message);
-            _toastService.ShowError(message);
-        });
-    }
-
     private void RefreshStatusText()
     {
         StatusText = LangStrings.Get(State switch
@@ -1675,18 +1608,6 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(name.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray()).Trim();
         return string.IsNullOrEmpty(cleaned) ? "serial" : cleaned;
-    }
-
-    private static void DefaultDispatchToUi(Action action)
-    {
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            action();
-        }
-        else
-        {
-            Dispatcher.UIThread.Post(action);
-        }
     }
 
     private sealed class NullSerialDialogService : IDialogService
