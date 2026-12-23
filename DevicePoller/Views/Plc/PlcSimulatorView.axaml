@@ -18,9 +18,9 @@
             <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="Auto,*,Auto,40" RowDefinitions="Auto,Auto" ColumnSpacing="12" Classes="simToolbar">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
-                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StartAll}}" Command="{Binding StartAllCommand}"
+                        <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StartAll}}" Command="{Binding StartAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding !IsAnyRunning}" />
-                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StopAll}}" Command="{Binding StopAllCommand}"
+                        <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_StopAll}}" Command="{Binding StopAllCommand}"
                                 MinWidth="0" Padding="10,0" IsEnabled="{Binding IsAnyRunning}" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding TotalStatusText}" Classes="footText toolbarStatus" VerticalAlignment="Center"
@@ -121,9 +121,9 @@
                                             <TextBlock Grid.Column="4" Text="{Binding StatusText}" Classes="footText"
                                                 VerticalAlignment="Center" Margin="8,0,0,0"
                                                 TextTrimming="CharacterEllipsis" />
-                                            <Button Grid.Column="5" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Start}}"
+                                            <Button Grid.Column="5" Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Start}}"
                                                 Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
-                                            <Button Grid.Column="6" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Stop}}"
+                                            <Button Grid.Column="6" Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Stop}}"
                                                 Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
                                             <Button Grid.Column="7" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_RemovePlc}}"
                                                 Command="{Binding RemoveSelfCommand}" />
@@ -282,7 +282,7 @@
                                     <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding NewPlcMaxUnitText}" PlaceholderText="32" />
 
                                     <StackPanel Grid.Row="10" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-                                        <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddPlc}}" Command="{Binding AddPlcCommand}" />
+                                        <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_AddPlc}}" Command="{Binding AddPlcCommand}" />
                                         <TextBlock Text="{Binding AddPlcStatusText}" Classes="footText" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -422,7 +422,7 @@
                             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
                                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                                     <TextBox Grid.Column="0" Height="40" Text="{Binding SelectedWriteScript.Name, Mode=TwoWay}" />
-                                    <Button Grid.Column="1" Classes="primaryAction" Height="40" MinWidth="104"
+                                    <Button Grid.Column="1" Classes="primaryAction sizeLarge" MinWidth="104"
                                             Content="{l:Localize {x:Static loc:StringsKeys.Sim_ExecuteScript}}"
                                             Command="{Binding SelectedWriteScript.ExecuteCommand}" />
                                     <Button Grid.Column="2" Classes="ghostAction scriptDeleteAction" Height="40" MinWidth="104"
@@ -723,7 +723,7 @@
                         <TextBlock Grid.Column="0" Classes="dialogHint"
                                    Text="{l:Localize {x:Static loc:StringsKeys.Dialog_ShortcutEscCancel}}" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                            <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Save}}"
+                            <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Save}}"
                                     Command="{Binding SelectedScriptPoint.SaveCommand}" />
                             <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Sim_Cancel}}"
                                     Command="{Binding SelectedScriptPoint.CancelCommand}" />
@@ -737,10 +737,6 @@
     <UserControl.Styles>
         <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/TableStyles.axaml" />
-        <Style Selector="Button.primaryAction">
-            <Setter Property="Height" Value="40" />
-            <Setter Property="MinWidth" Value="110" />
-        </Style>
 
         <Style Selector="Border.pointSourceChip">
             <Setter Property="HorizontalAlignment" Value="Left" />

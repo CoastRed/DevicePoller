@@ -76,7 +76,6 @@ public sealed class StyleDuplicationGuardTests
     // 允许在多个作用域文件中保留相同副本的选择器及原因；新增条目须写明为何不能提升到全局
     private static readonly Dictionary<string, string> ScopedDuplicateAllowList = new(StringComparer.Ordinal)
     {
-        ["Button.primaryAction"] = "PLC 三页主按钮的 40 / 110 大尺寸；提升为全局会改变对话框与设置页按钮高度，待统一按钮尺寸规范时处理",
         ["Border.connectionSidebar"] = "容器查询内的响应式宽度覆盖（PlcClientView / SocketDebugView），只能留在视图",
         ["ListBox.connectionList > ListBoxItem:selected Border.groupChip"] = "基础类 Border.groupChip 在 PLC 页与调试页不同，后代样式须与基础类同作用域",
         ["Button.sidebarAction:pointerover"] = "基础类 Button.sidebarAction 在 PLC 页与调试页不同，伪类样式须与基础类同作用域",

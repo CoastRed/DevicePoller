@@ -35,6 +35,11 @@
     <Style Selector="Button.primaryAction:disabled /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource NeutralPanelBrush}" />
     </Style>
+    <!-- 主按钮大尺寸：PLC 连接 / 监控 / 模拟器三页组合使用；对话框与设置页不加以保持默认高度 -->
+    <Style Selector="Button.primaryAction.sizeLarge">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinWidth" Value="110" />
+    </Style>
     <Style Selector="Button.ghostAction">
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="14,0" />

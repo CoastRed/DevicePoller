@@ -106,7 +106,7 @@
                             </Grid>
 
                             <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
-                                <Button Grid.Column="0" Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.RW_Read}}" Command="{Binding ReadCommand}" />
+                                <Button Grid.Column="0" Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.RW_Read}}" Command="{Binding ReadCommand}" />
 
                             </Grid>
 
@@ -207,9 +207,9 @@
                             <!-- 启停按钮停靠右侧，参数组在剩余宽度内自动换行；窄窗口下不再被面板裁切 -->
                             <DockPanel LastChildFill="True">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Start}}" Command="{Binding StartPollingCommand}"
+                                    <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Start}}" Command="{Binding StartPollingCommand}"
                                             IsEnabled="{Binding !IsPolling}" />
-                                    <Button Classes="primaryAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Stop}}" Command="{Binding StopPollingCommand}"
+                                    <Button Classes="primaryAction sizeLarge" Content="{l:Localize {x:Static loc:StringsKeys.Poll_Stop}}" Command="{Binding StopPollingCommand}"
                                             IsEnabled="{Binding IsPolling}" />
                                 </StackPanel>
                                 <WrapPanel ItemSpacing="10" LineSpacing="10">
@@ -403,11 +403,6 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-        <!-- 其余 Setter 与全局 primaryAction 相同，只保留差异 -->
-        <Style Selector="Button.primaryAction">
-            <Setter Property="Height" Value="40" />
-            <Setter Property="MinWidth" Value="110" />
         </Style>
         <Style Selector="Button.violetAction">
             <Setter Property="Height" Value="40" />
