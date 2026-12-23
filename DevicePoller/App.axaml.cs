@@ -3,41 +3,29 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
-using DevicePoller.Core.Modbus;
-using DevicePoller.Core.Serial;
-using DevicePoller.Core.Socket;
-using DevicePoller.Core.Socket.TouchSocket;
 using DevicePoller.Localization;
-using DevicePoller.Navigation;
 using DevicePoller.Services;
-using DevicePoller.ViewModels.Plc;
-using DevicePoller.ViewModels.Serial;
-using DevicePoller.ViewModels.Settings;
 using DevicePoller.ViewModels.Shell;
-using DevicePoller.ViewModels.Socket;
 using DevicePoller.Views.Shell;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using RentADeveloper.ResXLocalization;
 using Serilog;
-using Serilog.Core;
-using Serilog.Events;
 using System.Globalization;
 
 namespace DevicePoller;
 
+/// <summary>应用入口：启动顺序（迁移 → 工程 → 日志 → 服务容器 → 主视图）与窗口生命周期；服务登记见 ServiceRegistration，日志装配见 AppLogging</summary>
 public partial class App : Application
 {
     private static ServiceProvider? services;
     private bool _serialShutdownCompleted;
 
-    /// <summary>可选平台串口枚举器工厂（桌面入口注入 Windows 友好名实现，其他端使用 Core 默认实现）</summary>
-    public static Func<ISerialPortEnumerator>? SerialPortEnumeratorFactory { get; set; }
+    /// <summary>平台壳注入的可选实现；桌面入口在 Avalonia 启动前经 Configure 提供，之后只读</summary>
+    public static PlatformServices Platform { get; private set; } = new();
 
-    /// <summary>可选自动更新服务工厂（桌面入口注入 Velopack 实现，其他端回退为不支持）</summary>
-    public static Func<IUpdateService>? UpdateServiceFactory { get; set; }
+    /// <summary>平台壳在启动前注入实现（Program.Main 中、BuildAvaloniaApp 之前调用）</summary>
+    public static void Configure(PlatformServices platform) => Platform = platform;
 
     public override void Initialize()
     {
@@ -66,53 +54,14 @@ public partial class App : Application
         Localizer.Current.CurrentCulture = string.IsNullOrWhiteSpace(project.Language)
             ? CultureInfo.InvariantCulture
             : CultureInfo.GetCultureInfo(project.Language);
-        ConfigureLogging(project.Log);
-        RegisterGlobalExceptionHandlers();
+        AppLogging.Configure(project.Log);
+        AppLogging.RegisterGlobalExceptionHandlers();
         if (AppPaths.LastMigrationError is { } migrationError)
         {
             Log.ForContext<App>().Warning("旧版用户数据迁移失败，将在用户数据目录重新创建：{Error}", migrationError);
         }
 
-        var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton(project);
-        serviceCollection.AddSingleton<IProjectStore>(projectStore);
-        serviceCollection.AddSingleton(new LoggingController(LevelSwitch));
-        serviceCollection.AddLogging(builder =>
-        {
-            builder.ClearProviders();
-            builder.AddSerilog(dispose: true);
-        });
-        serviceCollection.AddSingleton<ISocketSessionFactory>(new TouchSocketSessionFactory());
-        serviceCollection.AddSingleton<ISerialSessionFactory>(new SystemSerialSessionFactory());
-        serviceCollection.AddSingleton<ISerialPortEnumerator>(_ =>
-            SerialPortEnumeratorFactory?.Invoke() ?? new SystemSerialPortEnumerator());
-        serviceCollection.AddSingleton<IProtocolClientFactory>(serviceProvider =>
-            new ModbusProtocolClientFactory(
-                serviceProvider.GetRequiredService<ILoggerFactory>(),
-                project.Log.HexValuesEnabled));
-        // 移动端无多窗口：对话框经主视图内的覆盖层呈现，桌面保持独立弹窗
-        serviceCollection.AddSingleton<DialogHost>();
-        serviceCollection.AddSingleton<IDialogHost>(static serviceProvider => serviceProvider.GetRequiredService<DialogHost>());
-        serviceCollection.AddSingleton<IDialogService>(static serviceProvider =>
-            FormFactor.IsMobileOS
-                ? new MobileDialogService(serviceProvider.GetRequiredService<IDialogHost>())
-                : new DialogService());
-        serviceCollection.AddSingleton<ToastService>();
-        serviceCollection.AddSingleton<IToastService>(serviceProvider => serviceProvider.GetRequiredService<ToastService>());
-        serviceCollection.AddSingleton<ClipboardService>();
-        serviceCollection.AddSingleton<IClipboardService>(serviceProvider => serviceProvider.GetRequiredService<ClipboardService>());
-        serviceCollection.AddSingleton<NavRouteRegistry>();
-        serviceCollection.AddSingleton<IShellNavigationService, ShellNavigationService>();
-        serviceCollection.AddSingleton<IThemeService, ThemeService>();
-        serviceCollection.AddSingleton<PlcClientViewModel>();
-        serviceCollection.AddSingleton<PlcSimulatorViewModel>();
-        serviceCollection.AddSingleton<PlcMonitorViewModel>();
-        serviceCollection.AddSingleton<IUpdateService>(_ => UpdateServiceFactory?.Invoke() ?? new UnsupportedUpdateService());
-        serviceCollection.AddSingleton<ConfigViewModel>();
-        serviceCollection.AddSingleton<SocketDebugViewModel>();
-        serviceCollection.AddSingleton<SerialDebugViewModel>();
-        serviceCollection.AddSingleton<MainViewModel>();
-        services = serviceCollection.BuildServiceProvider();
+        services = ServiceRegistration.BuildProvider(project, projectStore, AppLogging.LevelSwitch, Platform);
 
         // 启动时按工程配置应用主题
         services.GetRequiredService<IThemeService>().Apply(project.Theme.Name);
@@ -184,46 +133,11 @@ public partial class App : Application
         view.DetachedFromVisualTree += (_, _) => dialogHost.Detach(view.DialogLayer);
     }
 
-    /// <summary>Serilog 全局等级开关（界面切换即时生效）</summary>
-    public static LoggingLevelSwitch LevelSwitch { get; private set; } = new(LogEventLevel.Information);
-
     private static async Task ShutdownSerialAndExitAsync(
         MainViewModel mainViewModel,
         IClassicDesktopStyleApplicationLifetime desktop)
     {
         await mainViewModel.CleanupSessionsForExitAsync();
         Dispatcher.UIThread.Post(() => desktop.Shutdown());
-    }
-
-    /// <summary>全局异常兜底：未处理异常记 Fatal，未观察的任务异常记 Error 并标记已观察，便于事后从日志文件回溯</summary>
-    private static void RegisterGlobalExceptionHandlers()
-    {
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-            Log.ForContext<App>().Fatal(e.ExceptionObject as Exception, "未处理异常，进程即将终止");
-        TaskScheduler.UnobservedTaskException += (_, e) =>
-        {
-            Log.ForContext<App>().Error(e.Exception, "未观察的任务异常");
-            e.SetObserved();
-        };
-        // 单视图平台（移动端 / 浏览器）没有桌面 Exit 事件，用进程退出兜底刷新日志
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log.CloseAndFlush();
-    }
-
-    private static void ConfigureLogging(LogSettings logSettings)
-    {
-        LevelSwitch = new LoggingLevelSwitch(LoggingController.Parse(logSettings.MinimumLevel));
-        Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.ControlledBy(LevelSwitch)
-            .WriteTo.File(
-                Path.Combine(AppPaths.LogsDirectory, "DevicePoller-.log"),
-                rollingInterval: RollingInterval.Day,
-                retainedFileCountLimit: 14,
-                // 单文件上限 50 MB 后分片；允许多实例共写同一文件，避免第二个实例落到 _001 分片
-                fileSizeLimitBytes: 50 * 1024 * 1024,
-                rollOnFileSizeLimit: true,
-                shared: true,
-                // 每行带来源类名（静态调用经 ForContext、ILogger 为分类名），便于按来源过滤
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}")
-            .CreateLogger();
     }
 }

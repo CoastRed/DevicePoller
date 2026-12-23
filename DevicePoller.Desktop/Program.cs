@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using DevicePoller.Desktop.Services;
+using DevicePoller.Services;
 using HotAvalonia;
 using Velopack;
 
@@ -16,8 +17,10 @@ sealed class Program
     {
         // 必须最先执行：处理安装 / 卸载 / 更新完成等启动期钩子命令
         VelopackApp.Build().Run();
-        App.SerialPortEnumeratorFactory = static () => new WindowsSerialPortEnumerator();
-        App.UpdateServiceFactory = static () => new VelopackUpdateService();
+        // 平台实现经统一入口注入：Windows 友好名串口枚举与 Velopack 自动更新
+        App.Configure(new PlatformServices(
+            serialPortEnumeratorFactory: static () => new WindowsSerialPortEnumerator(),
+            updateServiceFactory: static () => new VelopackUpdateService()));
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
