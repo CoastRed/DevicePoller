@@ -198,6 +198,15 @@ public sealed class ConfigViewModelTests
         Assert.False(config.HexValuesEnabled);
     }
 
+    [Fact]
+    public void 配置页打开日志目录_桌面平台可用()
+    {
+        var config = CreateConfig(new StubUpdateService());
+
+        // 移动系统与浏览器的判定基于运行平台，测试无法切换，只覆盖当前桌面平台分支
+        Assert.True(config.CanOpenLogDirectory);
+    }
+
     private static ConfigViewModel CreateConfig(IUpdateService updateService, PollerProject? project = null)
         => new(new LoggingController(new LoggingLevelSwitch()), project ?? new PollerProject(), new StubThemeService(), updateService);
 }
