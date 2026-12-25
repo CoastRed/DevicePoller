@@ -1,5 +1,6 @@
 using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
+using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Socket;
 
@@ -7,7 +8,7 @@ namespace DevicePoller.ViewModels.Socket;
 public sealed class SocketLogEntry
 {
     /// <summary>创建日志条目（isSystem 表示非收发的提示信息，isFromScript 表示脚本自动发出）</summary>
-    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false, bool isFromScript = false, string? directionOverride = null, TextEncodingKind textEncoding = TextEncodingKind.Utf8, byte[]? rawBytes = null)
+    public SocketLogEntry(DateTimeOffset time, bool isIncoming, string remote, string content, bool isSystem = false, bool useHex = false, bool isFromScript = false, string? directionOverride = null, TextEncodingKind textEncoding = TextEncodingKind.Utf8, byte[]? rawBytes = null, string? sourceName = null)
     {
         Time = time;
         IsIncoming = isIncoming;
@@ -19,6 +20,7 @@ public sealed class SocketLogEntry
         RawBytes = rawBytes ?? [];
         IsFromScript = isFromScript;
         DirectionOverride = directionOverride;
+        SourceName = sourceName;
     }
 
     /// <summary>记录时间</summary>
@@ -39,16 +41,19 @@ public sealed class SocketLogEntry
     /// <summary>方向标签覆盖（脚本自动发出时区分自动回复/自动发送）</summary>
     public string? DirectionOverride { get; }
 
+    /// <summary>产生该条目的脚本名称（自动回复条目，展示于方向标签后）</summary>
+    public string? SourceName { get; }
+
     /// <summary>内容是否按十六进制展示（系统消息无模式）</summary>
     public bool UseHex { get; }
 
     /// <summary>文本模式下的字符编码</summary>
     public TextEncodingKind TextEncoding { get; }
 
-    /// <summary>方向标签文字（随创建时语言，历史条目不刷新）</summary>
-    public string DirectionLabel => IsSystem
+    /// <summary>方向标签文字（随创建时语言，历史条目不刷新）；自动回复条目附带脚本名</summary>
+    public string DirectionLabel => ScriptLogLabel.WithSource(IsSystem
         ? string.Empty
-        : DirectionOverride ?? LangStrings.Get(IsIncoming ? "Socket_TagIncoming" : "Socket_TagOutgoing");
+        : DirectionOverride ?? LangStrings.Get(IsIncoming ? "Socket_TagIncoming" : "Socket_TagOutgoing"), SourceName);
 
     /// <summary>方向符号（接收显示 ←，发送显示 →）</summary>
     public string DirectionText => IsIncoming ? "←" : "→";

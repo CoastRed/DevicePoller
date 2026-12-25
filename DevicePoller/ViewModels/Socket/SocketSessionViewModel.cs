@@ -983,14 +983,16 @@ public partial class SocketSessionViewModel : DebugSessionViewModelBase, IAsyncD
 
         // 发送与日志展示均按脚本自身模式，而非当前会话模式；直接显示完整发送内容
         var directionKey = isAutoReply ? "Socket_DirAutoReply" : "Socket_DirAutoSend";
-        AddScriptLog(remote, MessageDataEncoder.ToDisplayText(sendData, script.UseHex, script.TextEncoding), directionKey, script.UseHex, script.TextEncoding);
+        // 仅自动回复附带脚本名：同一会话可配多条回复脚本，日志里要能分辨是哪条命中
+        AddScriptLog(remote, MessageDataEncoder.ToDisplayText(sendData, script.UseHex, script.TextEncoding), directionKey, script.UseHex, script.TextEncoding,
+            sourceName: isAutoReply ? script.Name : null);
     }
 
-    /// <summary>追加一条脚本自动发送日志（专属方向标签与样式）</summary>
-    private void AddScriptLog(string remote, string content, string directionKey, bool useHex, TextEncodingKind textEncoding = TextEncodingKind.Utf8)
+    /// <summary>追加一条脚本自动发送日志（专属方向标签与样式，自动回复附带脚本名）</summary>
+    private void AddScriptLog(string remote, string content, string directionKey, bool useHex, TextEncodingKind textEncoding = TextEncodingKind.Utf8, string? sourceName = null)
     {
         var entry = new SocketLogEntry(DateTimeOffset.Now, false, remote, content,
-            useHex: useHex, isFromScript: true, directionOverride: LangStrings.Get(directionKey), textEncoding: textEncoding);
+            useHex: useHex, isFromScript: true, directionOverride: LangStrings.Get(directionKey), textEncoding: textEncoding, sourceName: sourceName);
         LogEntries.Add(entry);
         while (LogEntries.Count > MaxLogCount)
         {

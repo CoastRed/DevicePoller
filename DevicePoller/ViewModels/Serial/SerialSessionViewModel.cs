@@ -1261,7 +1261,8 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
                 return;
             }
 
-            await SendScriptPayloadAsync(script, replyRaw, LangStrings.Get("Socket_DirAutoReply")).ConfigureAwait(false);
+            // 仅自动回复附带脚本名：同一会话可配多条回复脚本，日志里要能分辨是哪条命中
+            await SendScriptPayloadAsync(script, replyRaw, LangStrings.Get("Socket_DirAutoReply"), sourceName: script.Name).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1269,7 +1270,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         }
     }
 
-    private async Task SendScriptPayloadAsync(SocketScriptItemViewModel script, byte[] rawData, string directionLabel)
+    private async Task SendScriptPayloadAsync(SocketScriptItemViewModel script, byte[] rawData, string directionLabel, string? sourceName = null)
     {
         var session = _session;
         if (!IsOpen || session is null)
@@ -1295,7 +1296,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         {
             await session.SendAsync(payload).ConfigureAwait(false);
             _dispatchToUi(() => RecordTxStats(payload.Length));
-            EnqueueDataLog(SerialLogDirection.Tx, payload, isFromScript: true, directionOverride: directionLabel, useHexOverride: script.UseHex, textEncodingOverride: script.TextEncoding);
+            EnqueueDataLog(SerialLogDirection.Tx, payload, isFromScript: true, directionOverride: directionLabel, useHexOverride: script.UseHex, textEncodingOverride: script.TextEncoding, sourceName: sourceName);
         }
         catch (Exception ex)
         {
@@ -1433,7 +1434,7 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
         byte[] data,
         bool isFromScript = false,
         string? directionOverride = null,
-        bool? useHexOverride = null, TextEncodingKind? textEncodingOverride = null)
+        bool? useHexOverride = null, TextEncodingKind? textEncodingOverride = null, string? sourceName = null)
     {
         var entry = new SerialLogEntry(
             _timeProvider.GetUtcNow(),
@@ -1442,7 +1443,8 @@ public partial class SerialSessionViewModel : DebugSessionViewModelBase, IAsyncD
             useHexOverride ?? UseHex,
             textEncodingOverride ?? TextEncoding,
             isFromScript: isFromScript,
-            directionOverride: directionOverride);
+            directionOverride: directionOverride,
+            sourceName: sourceName);
         EnqueueLogEntry(entry);
     }
 

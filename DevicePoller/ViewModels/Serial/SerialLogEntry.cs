@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Localization;
+using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Serial;
 
@@ -36,6 +37,7 @@ public sealed partial class SerialLogEntry : ObservableObject
     #region 字段与构造
 
     private readonly string? _directionOverride;
+    private readonly string? _sourceName;
 
     public SerialLogEntry(
         DateTimeOffset timestamp,
@@ -45,7 +47,8 @@ public sealed partial class SerialLogEntry : ObservableObject
         TextEncodingKind textEncoding,
         string? systemMessage = null,
         bool isFromScript = false,
-        string? directionOverride = null)
+        string? directionOverride = null,
+        string? sourceName = null)
     {
         Timestamp = timestamp;
         Direction = direction;
@@ -53,6 +56,7 @@ public sealed partial class SerialLogEntry : ObservableObject
         SystemMessage = systemMessage ?? string.Empty;
         IsFromScript = isFromScript;
         _directionOverride = directionOverride;
+        _sourceName = sourceName;
         UseHex = useHex;
         TextEncoding = textEncoding;
         Content = BuildContent(useHex, textEncoding);
@@ -98,15 +102,15 @@ public sealed partial class SerialLogEntry : ObservableObject
     /// <summary>是否显示编码与字节元信息（系统事件不显示）</summary>
     public bool HasModeTag => !IsSystem;
 
-    /// <summary>方向显示标签</summary>
-    public string DirectionLabel => !string.IsNullOrEmpty(_directionOverride)
+    /// <summary>方向显示标签；自动回复条目附带脚本名</summary>
+    public string DirectionLabel => ScriptLogLabel.WithSource(!string.IsNullOrEmpty(_directionOverride)
         ? _directionOverride
         : Direction switch
         {
             SerialLogDirection.Rx => "RX",
             SerialLogDirection.Tx => "TX",
             _ => "SYS",
-        };
+        }, _sourceName);
 
     /// <summary>当前展示是否使用十六进制</summary>
     [ObservableProperty]

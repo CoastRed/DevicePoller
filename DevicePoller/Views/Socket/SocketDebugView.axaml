@@ -201,7 +201,8 @@
                                         <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
                                             <TextBlock Grid.Column="0" Classes="logMeta" Text="{Binding TimeText}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="logTag" Text="{Binding DirectionLabel}" MaxWidth="320" TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" />
                                                 <TextBlock Classes="logTag" Text="{Binding ModeLabel}"
                                                            IsVisible="{Binding HasMode}" VerticalAlignment="Center" />
                                             </StackPanel>
