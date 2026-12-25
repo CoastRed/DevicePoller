@@ -26,7 +26,7 @@ namespace DevicePoller.Android
             {
                 FontFallbacks =
                 [
-                    new FontFallback { FontFamily = new FontFamily("avares://DevicePoller.Android/Fonts#Noto Sans SC") },
+                    new FontFallback { FontFamily = new FontFamily("avares://DevicePoller.App/Assets/Fonts#Noto Sans SC") },
                 ],
             });
         }

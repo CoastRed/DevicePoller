@@ -81,6 +81,18 @@ public sealed class PageSnapshots
     }
 
     [Fact]
+    public Task 外壳_网络调试页_日志列表()
+    {
+        var main = CreateMain();
+        AddSocketSessions(main.SocketDebug);
+        return RenderAsync("shell-socket-log", () =>
+        {
+            main.SelectedNavItem = main.NavItems[3];
+            return new MainView { DataContext = main };
+        }, 1600, 1000);
+    }
+
+    [Fact]
     public Task 外壳_串口调试页_抽屉展开()
     {
         var main = CreateMain();
@@ -205,8 +217,10 @@ public sealed class PageSnapshots
                 Group = "联调",
                 Settings = new SocketSessionSettings { Kind = SocketSessionKind.TcpClient, Host = "127.0.0.1", Port = 8080 },
             });
-        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-4), false, "127.0.0.1:8080", "01 03 00 00 00 0A"));
+        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-4), false, "127.0.0.1:8080", "01 03 00 00 00 0A", useHex: true));
         session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-3), true, "127.0.0.1:8080", "RESULT;;0015134122_26122108062810【刘熄(59)】;;82191580014935176117,84889380431840463493,84889380404692239429"));
+        // 自动回复条目按真实路径带脚本名，表头展示为"自动回复 · 脚本名"
+        session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-1), false, "127.0.0.1:8080", "收到Hello", isFromScript: true, directionOverride: DevicePoller.Localization.LangStrings.Get("Socket_DirAutoReply"), sourceName: "收到Hello即回复"));
         session.LogEntries.Add(new SocketLogEntry(DateTimeOffset.Now.AddSeconds(-1), false, "127.0.0.1:8080", "连接已建立", isSystem: true));
         viewModel.Sessions.Add(session);
         viewModel.Sessions.Add(new SocketSessionViewModel(

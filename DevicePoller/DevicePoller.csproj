@@ -10,7 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <!-- Assets/Fonts 内置中文回退与日志表头字体（Noto Sans SC，OFL），经 avares://DevicePoller.App/Assets/Fonts#Noto Sans SC 引用；许可文本不嵌入 -->
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\Fonts\*.txt" />
+    <!-- OFL 要求随字体分发许可文本：复制到输出目录，随发布包一起带出 -->
+    <None Include="Assets\Fonts\LICENSE-NotoSansSC.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
