@@ -125,6 +125,18 @@ public sealed class PageSnapshots
         return RenderAsync("shell-resize", () => new MainView { DataContext = main }, 1600, 1000, beforeCapture: window => DragGrip(window, main));
     }
 
+    [Fact]
+    public Task 窄窗口_模拟器页工具栏不溢出()
+    {
+        var main = CreateMain();
+        main.TogglePaneCommand.Execute(null);
+        return RenderAsync("narrow-simulator", () =>
+        {
+            main.SelectedNavItem = main.NavItems[2];
+            return new MainView { DataContext = main };
+        }, 1400, 806, beforeCapture: AssertToolbarFits);
+    }
+
     #endregion
 
     #region 数据构造
@@ -278,6 +290,14 @@ public sealed class PageSnapshots
         Assert.Equal(MainViewModel.MaxPaneWidth, main.PaneWidth);
     }
 
+
+    // 回归守卫：单行工具栏放不下时必须换行，侧栏开关不得被卡片裁切
+    private static void AssertToolbarFits(Window window)
+    {
+        var toggle = window.GetVisualDescendants().OfType<ToggleButton>().First(item => item.Name == "SidebarToggle");
+        var toolbar = toggle.GetVisualAncestors().OfType<Grid>().First(grid => grid.Classes.Contains("simToolbar"));
+        Assert.True(toggle.Bounds.Right <= toolbar.Bounds.Width + 0.5, $"侧栏开关右缘 {toggle.Bounds.Right} 超出工具栏宽度 {toolbar.Bounds.Width}");
+    }
 
     private static async Task RenderAsync(string name, Func<Control> factory, double width, double height, Action<Window>? afterShow = null, Action<Window>? beforeCapture = null)
     {

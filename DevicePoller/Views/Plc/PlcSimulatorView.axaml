@@ -11,8 +11,8 @@
              x:DataType="vm:PlcSimulatorViewModel">
 <Grid>
     <Grid ColumnDefinitions="*,Auto" Container.Name="pageRoot" Container.Sizing="Width">
-        <!-- 主区域：顶部 PLC 操作固定，下方仅虚拟 PLC 卡片滚动 -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,*">
+        <!-- 主区域：顶部 PLC 操作固定，下方仅虚拟 PLC 卡片滚动；工具栏换行断点以本栏宽度为准（页面根宽度含右侧配置栏，不能反映工具栏可用宽度） -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,*" Container.Name="simToolbarHost" Container.Sizing="Width">
         <!-- 顶部操作区固定显示，下方仅虚拟 PLC 卡片滚动 -->
         <Border Classes="operationCard" Margin="16,16,16,0">
             <StackPanel Spacing="12">
@@ -884,8 +884,9 @@
             <Setter Property="Grid.ColumnSpan" Value="6" />
         </Style>
 
-        <!-- 窄内容宽（平板竖屏）：状态文字隐藏，筛选 / 搜索 / 脚本管理整组换到第二行并在组内折行；配置栏压到 330 -->
-        <ContainerQuery Name="pageRoot" Query="max-width:900">
+        <!-- 工具栏可用宽度不足 760（按钮 + 状态文字 + 筛选 / 搜索 / 脚本管理 + 侧栏开关的单行总宽，含英文文案余量）时：
+             筛选 / 搜索 / 脚本管理整组换到第二行并在组内折行，避免最右侧的侧栏开关被卡片裁切 -->
+        <ContainerQuery Name="simToolbarHost" Query="max-width:760">
             <Style Selector="Grid.simToolbar">
                 <Setter Property="RowSpacing" Value="8" />
             </Style>
@@ -895,7 +896,10 @@
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.ColumnSpan" Value="4" />
             </Style>
+        </ContainerQuery>
 
+        <!-- 窄内容宽（平板竖屏）：配置栏压到 330，配置页签不再固定宽；工具栏换行见上方 simToolbarHost 查询 -->
+        <ContainerQuery Name="pageRoot" Query="max-width:900">
             <Style Selector="Grid.sidebarHost.sidebarHostOpen">
                 <Setter Property="Width" Value="360" />
             </Style>
