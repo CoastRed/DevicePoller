@@ -5,9 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Input;
-using Avalonia.VisualTree;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using DevicePoller.ViewModels.Shell;
 using DevicePoller.Views.Dialogs;
 using DevicePoller.Views.Mobile;
@@ -29,8 +26,6 @@ public partial class MainView : UserControl
         get => GetValue(PageHostContentProperty);
         set => SetValue(PageHostContentProperty, value);
     }
-    private bool _isSelectionIndicatorUpdateQueued;
-    private string? _lastSelectionIndicatorTransform;
     private TopLevel? _backSubscribedTopLevel;
 
     /// <summary>模态覆盖层，移动端对话框 / 确认框的宿主，由 App 在挂载后绑定到 DialogHost</summary>
@@ -42,13 +37,11 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) => QueueSelectionIndicatorUpdate();
         DataContextChanged += (_, _) =>
         {
             ObserveViewModel();
             UpdatePageHost();
         };
-        LayoutUpdated += (_, _) => QueueSelectionIndicatorUpdate();
     }
 
     // Android 返回键 / 手势：目的地内有二级页面时先弹栈，否则交给系统（退出应用）。
@@ -193,8 +186,6 @@ public partial class MainView : UserControl
         {
             viewModel.SelectedNavItem = item;
         }
-
-        QueueSelectionIndicatorUpdate();
     }
 
     private void OnNavGroupHeaderPressed(object? sender, PointerPressedEventArgs e)
@@ -249,120 +240,11 @@ public partial class MainView : UserControl
         CloseFlyouts(viewModel);
     }
 
-    private void QueueSelectionIndicatorUpdate()
-    {
-        // 布局更新期间直接改尺寸可能再次触发布局，先排队到下一帧避免递归
-        if (_isSelectionIndicatorUpdateQueued)
-        {
-            return;
-        }
-
-        _isSelectionIndicatorUpdateQueued = true;
-        Dispatcher.UIThread.Post(() =>
-        {
-            _isSelectionIndicatorUpdateQueued = false;
-            UpdateSelectionIndicator();
-        }, DispatcherPriority.Background);
-    }
-
-    private void UpdateSelectionIndicator()
-    {
-        if (DataContext is not MainViewModel viewModel || !viewModel.IsPaneOpen ||
-            viewModel.SelectedNavItem is not { } selectedItem || !viewModel.NavItems.Contains(selectedItem))
-        {
-            SetSelectionIndicatorOpacity(0);
-            _lastSelectionIndicatorTransform = null;
-            return;
-        }
-
-        Visual? container = FindDescendants<ListBoxItem>(NavPane)
-            .FirstOrDefault(item => ReferenceEquals(item.DataContext, selectedItem) &&
-                                    item.IsVisible &&
-                                    item.Bounds.Height > 1 &&
-                                    item.Bounds.Width > 1);
-
-        // 直连菜单没有子项容器，用一级标题行作为指示器宿主
-        container ??= FindDescendants<Border>(NavPane)
-            .FirstOrDefault(item => item.Classes.Contains("groupHeader") &&
-                                    item.DataContext is NavGroupViewModel { IsDirectLink: true } group &&
-                                    group.Children.Contains(selectedItem) &&
-                                    item.IsVisible &&
-                                    item.Bounds.Height > 1 &&
-                                    item.Bounds.Width > 1);
-        if (container == null)
-        {
-            SetSelectionIndicatorOpacity(0);
-            _lastSelectionIndicatorTransform = null;
-            return;
-        }
-
-        var origin = container.TranslatePoint(new Point(0, 0), NavPane);
-        if (origin is not { } position)
-        {
-            SetSelectionIndicatorOpacity(0);
-            _lastSelectionIndicatorTransform = null;
-            return;
-        }
-
-        SetSelectionIndicatorSize(container.Bounds.Width, container.Bounds.Height);
-        var transformText = $"translate({position.X:0.##}px, {position.Y:0.##}px)";
-        if (!string.Equals(_lastSelectionIndicatorTransform, transformText, StringComparison.Ordinal))
-        {
-            SelectionIndicator.RenderTransform = TransformOperations.Parse(transformText);
-            _lastSelectionIndicatorTransform = transformText;
-        }
-
-        SetSelectionIndicatorOpacity(1);
-    }
-
-    private void SetSelectionIndicatorOpacity(double opacity)
-    {
-        if (!Math.Abs(SelectionIndicator.Opacity - opacity).Equals(0))
-        {
-            SelectionIndicator.Opacity = opacity;
-        }
-    }
-
-    private void SetSelectionIndicatorSize(double width, double height)
-    {
-        if (Math.Abs(SelectionIndicator.Width - width) > 0.01)
-        {
-            SelectionIndicator.Width = width;
-        }
-
-        if (Math.Abs(SelectionIndicator.Height - height) > 0.01)
-        {
-            SelectionIndicator.Height = height;
-        }
-    }
-
     private static void CloseFlyouts(MainViewModel viewModel)
     {
         foreach (var group in viewModel.NavigationGroups)
         {
             group.IsFlyoutOpen = false;
-        }
-    }
-
-    private static IEnumerable<T> FindDescendants<T>(Visual? root)
-        where T : Visual
-    {
-        if (root == null)
-        {
-            yield break;
-        }
-
-        foreach (var child in root.GetVisualChildren())
-        {
-            if (child is T match)
-            {
-                yield return match;
-            }
-
-            foreach (var descendant in FindDescendants<T>(child))
-            {
-                yield return descendant;
-            }
         }
     }
 }

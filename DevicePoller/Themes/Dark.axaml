@@ -41,10 +41,6 @@
     <SolidColorBrush x:Key="NavHoverBrush" Color="#26334A" />
     <SolidColorBrush x:Key="NavSelectedBrush" Color="#1E3A5F" />
     <SolidColorBrush x:Key="NavSelectedHoverBrush" Color="#26334A" />
-    <LinearGradientBrush x:Key="IndicatorGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1E3A5F" Offset="0" />
-        <GradientStop Color="#2563EB" Offset="1" />
-    </LinearGradientBrush>
     <SolidColorBrush x:Key="IndicatorBorderBrush" Color="#3B82F6" />
     <SolidColorBrush x:Key="SelectionTextBrush" Color="#93C5FD" />
     <SolidColorBrush x:Key="GridLineBrush" Color="#334155" />
