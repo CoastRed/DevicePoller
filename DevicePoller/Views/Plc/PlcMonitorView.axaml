@@ -3,6 +3,7 @@
              xmlns:vm="using:DevicePoller.ViewModels.Plc"
              xmlns:loc="using:DevicePoller.Localization"
              xmlns:behaviors="using:DevicePoller.Behaviors"
+             xmlns:controls="using:DevicePoller.Controls"
              xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -30,6 +31,7 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        <ToggleButton Classes="scriptManagerToggle" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Menu}}" IsChecked="{Binding IsTrendOpen}" />
                         <Button Classes="softAction" Height="40" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Menu}}" IsVisible="{Binding CanRecord}"
                                 Command="{Binding BeginHistoryExportCommand}">
                             <Button.Flyout>
@@ -366,6 +368,69 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- 趋势曲线：页面级蒙版弹框，左侧选点位与读数，右侧曲线 -->
+        <Border Classes="modalOverlay" Grid.RowSpan="2" IsVisible="{Binding IsTrendOpen}">
+            <Border Classes="modalDialog" MaxWidth="1280" MaxHeight="800" Margin="24"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="dialogBand">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Trend_Title}}" Classes="dialogTitle" />
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Trend_Subtitle}}" Classes="dialogSubtitle" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="260,*" ColumnSpacing="14" Margin="18,12">
+                        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding TrendPoints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TrendPointItem">
+                                        <Grid ColumnDefinitions="4,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                            <Border Grid.Column="0" Grid.RowSpan="2" Background="{Binding Brush}" CornerRadius="2" />
+                                            <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected}">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                            </CheckBox>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="footText" Margin="28,0,0,0"
+                                                       Text="{Binding ValueText}" IsVisible="{Binding IsSelected}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                            <WrapPanel ItemSpacing="12" LineSpacing="8">
+                                <RadioButton Content="{l:Localize {x:Static loc:StringsKeys.Trend_Live}}" IsChecked="{Binding !IsTrendHistory}" VerticalAlignment="Center" />
+                                <RadioButton Content="{l:Localize {x:Static loc:StringsKeys.Trend_History}}" IsChecked="{Binding IsTrendHistory}" IsVisible="{Binding CanRecord}" VerticalAlignment="Center" />
+                                <ToggleButton Classes="scriptManagerToggle" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Pause}}" IsChecked="{Binding IsTrendPaused}"
+                                              IsVisible="{Binding !IsTrendHistory}" VerticalAlignment="Center" />
+                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Fit}}" Command="{Binding FitTrendCommand}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsTrendHistory}">
+                                    <TextBox Width="170" Text="{Binding TrendFromText}" />
+                                    <TextBlock Text="–" VerticalAlignment="Center" />
+                                    <TextBox Width="170" Text="{Binding TrendToText}" />
+                                    <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Load}}" Command="{Binding LoadTrendHistoryCommand}" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <controls:TrendChart Grid.Row="1" Lines="{Binding TrendLines}" AutoFit="{Binding TrendAutoFit}"
+                                                 CursorMoved="OnTrendCursorMoved" UserZoomed="OnTrendZoomed" />
+                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Classes="footText" Text="{Binding TrendStatusText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="footText" Text="{Binding TrendCursorText}" />
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <Border Grid.Row="2" Classes="dialogFooter">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Classes="dialogHint" Text="{l:Localize {x:Static loc:StringsKeys.Dialog_ShortcutEscClose}}" />
+                            <Button Grid.Column="1" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Close}}" Command="{Binding CloseTrendCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
 
         <!-- 一键写入脚本：页面级蒙版弹框，统一色带分段规范（无右上角关闭按钮） -->
         <Border Classes="modalOverlay" Grid.RowSpan="2" IsVisible="{Binding #ScriptManagerToggle.IsChecked}">

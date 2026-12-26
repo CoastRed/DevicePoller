@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using DevicePoller.Controls;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.History;
 using DevicePoller.Core.Logging;
@@ -228,6 +229,91 @@ public sealed class PageSnapshots
             main.SelectedNavItem = main.NavItems[1];
             return new MainView { DataContext = main };
         }, 1280, 660);
+    }
+
+    [Theory]
+    [InlineData("monitor-trend", "Light")]
+    [InlineData("monitor-trend-dark", "Dark")]
+    public async Task 趋势曲线弹框(string name, string theme)
+    {
+        var main = CreateMain();
+        var themes = new ThemeService();
+        await RenderAsync(name, () =>
+        {
+            themes.Apply(theme);
+            main.SelectedNavItem = main.NavItems[1];
+            var monitor = main.Monitor;
+            monitor.IsTrendOpen = true;
+            foreach (var item in monitor.TrendPoints.Take(2))
+            {
+                item.IsSelected = true;
+                for (var i = 0; i < 120; i++)
+                {
+                    // 中间留一段读取失败，检查断点不连线
+                    if (i is > 50 and < 70)
+                    {
+                        item.Row.MarkReadFailed();
+                    }
+                    else
+                    {
+                        item.Row.Update(new PointValue(item.Row.IsCoilWritable && i % 40 < 20, [(ushort)(50 + 30 * Math.Sin(i / 12.0))]));
+                    }
+
+                    Thread.Sleep(2);
+                }
+            }
+
+            monitor.IsTrendPaused = true;
+            monitor.IsTrendPaused = false;
+            return new MainView { DataContext = main };
+        }, 1280, 660);
+        await Session.Dispatch(() => themes.Apply("Light"), CancellationToken.None);
+    }
+
+    [Fact]
+    public Task 趋势曲线_指针移动出游标读数_滚轮缩放后保持视图()
+    {
+        var main = CreateMain();
+        return RenderAsync("monitor-trend-zoom", () =>
+        {
+            main.SelectedNavItem = main.NavItems[1];
+            var monitor = main.Monitor;
+            monitor.IsTrendOpen = true;
+            var item = monitor.TrendPoints.First(point => point.Row.Name == "温度");
+            item.IsSelected = true;
+            for (var i = 0; i < 100; i++)
+            {
+                item.Row.Update(new PointValue(false, [(ushort)i]));
+                Thread.Sleep(2);
+            }
+
+            monitor.RefreshTrend();
+            return new MainView { DataContext = main };
+        }, 1280, 660, beforeCapture: window =>
+        {
+            var monitor = main.Monitor;
+            var chart = window.GetVisualDescendants().OfType<TrendChart>().Single();
+            var center = chart.TranslatePoint(new Point(chart.Bounds.Width / 2, chart.Bounds.Height / 2), window)!.Value;
+
+            window.MouseMove(center);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(string.IsNullOrWhiteSpace(monitor.TrendCursorText));
+            var value = double.Parse(monitor.TrendPoints.First(point => point.IsSelected).ValueText, System.Globalization.CultureInfo.InvariantCulture);
+            // 指针在横向中点，读数应落在递增序列中段
+            Assert.InRange(value, 25, 75);
+
+            var before = chart.Plot.Axes.GetLimits();
+            window.MouseWheel(center, new Vector(0, 3));
+            Dispatcher.UIThread.RunJobs();
+            var zoomed = chart.Plot.Axes.GetLimits();
+            Assert.True(monitor.IsTrendPaused);
+            Assert.True(zoomed.Right - zoomed.Left < before.Right - before.Left, $"缩放前 {before} 缩放后 {zoomed}");
+
+            monitor.RefreshTrend();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(zoomed.Left, chart.Plot.Axes.GetLimits().Left, 8);
+            Assert.Equal(zoomed.Right, chart.Plot.Axes.GetLimits().Right, 8);
+        });
     }
 
     [Fact]

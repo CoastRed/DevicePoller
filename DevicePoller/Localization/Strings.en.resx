@@ -791,4 +791,17 @@
   <data name="Mon_HighLimit" xml:space="preserve"><value>High limit</value></data>
   <data name="Val_Limit" xml:space="preserve"><value>Limits must be numbers or empty</value></data>
   <data name="Val_LimitOrder" xml:space="preserve"><value>Low limit cannot exceed high limit</value></data>
+  <data name="Trend_Menu" xml:space="preserve"><value>Trend</value></data>
+  <data name="Trend_Title" xml:space="preserve"><value>Trend chart</value></data>
+  <data name="Trend_Subtitle" xml:space="preserve"><value>Up to 8 lines. Live data comes from monitoring; history covers recorded points only</value></data>
+  <data name="Trend_Live" xml:space="preserve"><value>Live</value></data>
+  <data name="Trend_History" xml:space="preserve"><value>History</value></data>
+  <data name="Trend_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Trend_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Trend_Load" xml:space="preserve"><value>Load</value></data>
+  <data name="Trend_Loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="Trend_Loaded" xml:space="preserve"><value>Loaded {0} samples</value></data>
+  <data name="Trend_NoHistory" xml:space="preserve"><value>No records for the selected points in this range (only recorded points have history)</value></data>
+  <data name="Trend_LoadFailed" xml:space="preserve"><value>Load failed: {0}</value></data>
+  <data name="Trend_TooMany" xml:space="preserve"><value>At most {0} lines can be shown</value></data>
 </root>

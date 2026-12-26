@@ -791,4 +791,17 @@
   <data name="Mon_HighLimit" xml:space="preserve"><value>上限</value></data>
   <data name="Val_Limit" xml:space="preserve"><value>上下限须为数值或留空</value></data>
   <data name="Val_LimitOrder" xml:space="preserve"><value>下限不能大于上限</value></data>
+  <data name="Trend_Menu" xml:space="preserve"><value>趋势</value></data>
+  <data name="Trend_Title" xml:space="preserve"><value>趋势曲线</value></data>
+  <data name="Trend_Subtitle" xml:space="preserve"><value>最多 8 条。实时曲线来自监控读数，历史曲线仅含开启录制的点位</value></data>
+  <data name="Trend_Live" xml:space="preserve"><value>实时</value></data>
+  <data name="Trend_History" xml:space="preserve"><value>历史</value></data>
+  <data name="Trend_Pause" xml:space="preserve"><value>暂停</value></data>
+  <data name="Trend_Fit" xml:space="preserve"><value>适应范围</value></data>
+  <data name="Trend_Load" xml:space="preserve"><value>载入</value></data>
+  <data name="Trend_Loading" xml:space="preserve"><value>正在载入…</value></data>
+  <data name="Trend_Loaded" xml:space="preserve"><value>已载入 {0} 个采样</value></data>
+  <data name="Trend_NoHistory" xml:space="preserve"><value>该时间段没有所选点位的记录（只有开启录制的点位有历史）</value></data>
+  <data name="Trend_LoadFailed" xml:space="preserve"><value>载入失败：{0}</value></data>
+  <data name="Trend_TooMany" xml:space="preserve"><value>最多同时显示 {0} 条曲线</value></data>
 </root>

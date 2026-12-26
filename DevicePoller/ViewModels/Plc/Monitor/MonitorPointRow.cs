@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
@@ -305,12 +306,17 @@ public sealed partial class MonitorPointRow : ViewModelBase
     {
         _lastRead = value;
         ApplyLastRead();
+        TrendBuffer?.Add(DateTime.Now, Convert.ToDouble(Transform.ToHistoryValue(DataType, value), CultureInfo.InvariantCulture));
     }
+
+    /// <summary>实时曲线缓冲；仅在该点位被选入趋势曲线时存在</summary>
+    internal TrendBuffer? TrendBuffer { get; set; }
 
     /// <summary>标记本轮读取失败（UI 线程调用）</summary>
     public void MarkReadFailed()
     {
         _lastRead = null;
+        TrendBuffer?.Add(DateTime.Now, double.NaN);
         RawValue = string.Empty;
         Value = LangStrings.Get("Mon_ReadFailed");
         IsValueFailed = true;

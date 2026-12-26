@@ -1,6 +1,9 @@
+using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Controls;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.History;
 using DevicePoller.Core.Modbus;
@@ -711,6 +714,327 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             _history.MaxBytes = _historySettings.MaxSizeMb * 1024L * 1024;
         }
     }
+
+    #endregion
+
+    #region 趋势曲线
+
+    /// <summary>同时显示的曲线上限</summary>
+    public const int MaxTrendLines = 8;
+
+    private const int MaxPointsPerLine = 2000;
+
+    private static readonly Color[] TrendColors =
+    [
+        Color.Parse("#2563EB"), Color.Parse("#DC2626"), Color.Parse("#059669"), Color.Parse("#D97706"),
+        Color.Parse("#7C3AED"), Color.Parse("#0891B2"), Color.Parse("#DB2777"), Color.Parse("#65A30D"),
+    ];
+
+    private readonly MonitorPointRow?[] _trendRows = new MonitorPointRow?[MaxTrendLines];
+    private readonly TrendData[] _trendData = new TrendData[MaxTrendLines];
+    private DispatcherTimer? _trendTimer;
+
+    public ObservableCollection<TrendPointItem> TrendPoints { get; } = [];
+
+    [ObservableProperty]
+    public partial bool IsTrendOpen { get; set; }
+
+    /// <summary>false 显示实时缓冲，true 显示历史库中的录制数据</summary>
+    [ObservableProperty]
+    public partial bool IsTrendHistory { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsTrendPaused { get; set; }
+
+    [ObservableProperty]
+    public partial bool TrendAutoFit { get; set; } = true;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TrendLine> TrendLines { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string TrendStatusText { get; set; } = " ";
+
+    [ObservableProperty]
+    public partial string TrendCursorText { get; set; } = " ";
+
+    [ObservableProperty]
+    public partial string TrendFromText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TrendToText { get; set; } = string.Empty;
+
+    partial void OnIsTrendOpenChanged(bool value)
+    {
+        if (!value)
+        {
+            _trendTimer?.Stop();
+            return;
+        }
+
+        RebuildTrendPoints();
+        var now = DateTime.Now;
+        TrendFromText = now.AddHours(-1).ToString(TimeFormat, CultureInfo.InvariantCulture);
+        TrendToText = now.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        TrendStatusText = " ";
+        TrendCursorText = " ";
+        IsTrendHistory = false;
+        IsTrendPaused = false;
+        TrendAutoFit = true;
+        RefreshTrend();
+        _trendTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
+        {
+            if (!IsTrendHistory && !IsTrendPaused)
+            {
+                RefreshTrend();
+            }
+        });
+        _trendTimer.Start();
+    }
+
+    async partial void OnIsTrendHistoryChanged(bool value)
+    {
+        TrendCursorText = " ";
+        TrendStatusText = " ";
+        TrendAutoFit = true;
+        if (value)
+        {
+            await LoadTrendHistoryAsync();
+        }
+        else
+        {
+            IsTrendPaused = false;
+            RefreshTrend();
+        }
+    }
+
+    // 恢复刷新时重新跟随数据
+    partial void OnIsTrendPausedChanged(bool value)
+    {
+        if (!value && !IsTrendHistory)
+        {
+            TrendAutoFit = true;
+            TrendCursorText = " ";
+            RefreshTrend();
+        }
+    }
+
+    /// <summary>用户缩放后保持其视图；实时模式同时暂停，避免新数据把视图拉走</summary>
+    public void HoldTrendView()
+    {
+        TrendAutoFit = false;
+        if (!IsTrendHistory)
+        {
+            IsTrendPaused = true;
+        }
+    }
+
+    [RelayCommand]
+    private void FitTrend()
+    {
+        // 属性未变化时不会触发重绘，先复位
+        TrendAutoFit = false;
+        TrendAutoFit = true;
+    }
+
+    [RelayCommand]
+    private void CloseTrend() => IsTrendOpen = false;
+
+    /// <summary>用实时缓冲重画曲线</summary>
+    public void RefreshTrend()
+    {
+        for (var i = 0; i < MaxTrendLines; i++)
+        {
+            _trendData[i] = _trendRows[i]?.TrendBuffer?.Snapshot().BreakGaps().Downsample(MaxPointsPerLine) ?? TrendData.Empty;
+        }
+
+        PublishTrend();
+    }
+
+    /// <summary>游标移到指定时间：列表显示各曲线在该时刻的数值</summary>
+    public void SetTrendCursor(DateTime time)
+    {
+        TrendCursorText = time.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        foreach (var item in TrendPoints.Where(item => item.IsSelected))
+        {
+            var slot = Array.IndexOf(_trendRows, item.Row);
+            item.ValueText = FormatTrendValue(item.Row, _trendData[slot].ValueAt(time));
+        }
+    }
+
+    /// <summary>按时间段载入已录制的历史数据</summary>
+    [RelayCommand]
+    private async Task LoadTrendHistoryAsync()
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        if (!TryParseTime(TrendFromText, out var from) || !TryParseTime(TrendToText, out var to) || from > to)
+        {
+            TrendStatusText = LangStrings.Get("Hist_InvalidRange");
+            return;
+        }
+
+        var keys = _trendRows.Select(row => row is null ? ((string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string)?)null : TrendKey(row)).ToArray();
+        TrendStatusText = LangStrings.Get("Trend_Loading");
+        try
+        {
+            await _history.FlushAsync();
+            var (data, count) = await Task.Run(() => ReadTrendHistory(_history, keys, from, to.AddMilliseconds(999)));
+            // 读取期间切回了实时模式
+            if (!IsTrendHistory)
+            {
+                return;
+            }
+
+            data.CopyTo(_trendData, 0);
+            TrendAutoFit = true;
+            PublishTrend();
+            TrendStatusText = count == 0 ? LangStrings.Get("Trend_NoHistory") : LangStrings.Format("Trend_Loaded", count);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "读取历史曲线失败");
+            TrendStatusText = LangStrings.Format("Trend_LoadFailed", ex.Message);
+        }
+    }
+
+    private static (TrendData[] Data, int Count) ReadTrendHistory(
+        HistoryRecorder history,
+        (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string)?[] keys,
+        DateTimeOffset from,
+        DateTimeOffset to)
+    {
+        var slots = new Dictionary<(string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string), int>();
+        for (var i = 0; i < keys.Length; i++)
+        {
+            if (keys[i] is { } key)
+            {
+                slots.TryAdd(key, i);
+            }
+        }
+
+        var times = keys.Select(_ => new List<DateTime>()).ToArray();
+        var values = keys.Select(_ => new List<double>()).ToArray();
+        var count = 0;
+        foreach (var (series, time, value) in history.Query(from, to))
+        {
+            var key = (series.ConnectionName, series.SlaveId, series.FunctionCode, series.Address, series.DataType, series.BitIndex, series.Unit);
+            if (!slots.TryGetValue(key, out var slot))
+            {
+                continue;
+            }
+
+            times[slot].Add(time.LocalDateTime);
+            values[slot].Add(value is null ? double.NaN : Convert.ToDouble(value, CultureInfo.InvariantCulture));
+            count++;
+        }
+
+        var data = keys
+            .Select((_, i) => new TrendData([.. times[i]], [.. values[i]]).BreakGaps().Downsample(MaxPointsPerLine))
+            .ToArray();
+        return (data, count);
+    }
+
+    private static (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string) TrendKey(MonitorPointRow row)
+        => (row.OwnerConnectionName, row.SlaveId, row.FunctionCode, row.Address, row.DataType, row.Transform.BitIndex, row.Transform.Unit);
+
+    // 打开时按当前点位重建可选列表；已删除点位让出槽位
+    private void RebuildTrendPoints()
+    {
+        var rows = Groups.SelectMany(g => g.Points).ToList();
+        for (var i = 0; i < MaxTrendLines; i++)
+        {
+            if (_trendRows[i] is { } row && !rows.Contains(row))
+            {
+                row.TrendBuffer = null;
+                _trendRows[i] = null;
+            }
+        }
+
+        TrendPoints.Clear();
+        foreach (var row in rows)
+        {
+            var slot = Array.IndexOf(_trendRows, row);
+            var item = new TrendPointItem(row) { IsSelected = slot >= 0 };
+            if (slot >= 0)
+            {
+                item.Brush = new SolidColorBrush(TrendColors[slot]);
+            }
+
+            item.PropertyChanged += OnTrendItemChanged;
+            TrendPoints.Add(item);
+        }
+    }
+
+    private async void OnTrendItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not TrendPointItem item || e.PropertyName != nameof(TrendPointItem.IsSelected))
+        {
+            return;
+        }
+
+        var slot = Array.IndexOf(_trendRows, item.Row);
+        if (item.IsSelected && slot < 0)
+        {
+            slot = Array.IndexOf(_trendRows, null);
+            if (slot < 0)
+            {
+                TrendStatusText = LangStrings.Format("Trend_TooMany", MaxTrendLines);
+                item.IsSelected = false;
+                return;
+            }
+
+            _trendRows[slot] = item.Row;
+            item.Row.TrendBuffer = new TrendBuffer();
+            item.Brush = new SolidColorBrush(TrendColors[slot]);
+        }
+        else if (!item.IsSelected && slot >= 0)
+        {
+            _trendRows[slot] = null;
+            item.Row.TrendBuffer = null;
+            item.Brush = Brushes.Transparent;
+            item.ValueText = string.Empty;
+        }
+        else
+        {
+            return;
+        }
+
+        if (IsTrendHistory)
+        {
+            await LoadTrendHistoryAsync();
+        }
+        else
+        {
+            RefreshTrend();
+        }
+    }
+
+    private void PublishTrend()
+    {
+        TrendLines = Enumerable.Range(0, MaxTrendLines)
+            .Where(i => _trendRows[i] is not null)
+            .Select(i => new TrendLine(TrendColors[i], _trendData[i]))
+            .ToList();
+
+        // 游标未放置时列表显示最新值
+        if (string.IsNullOrWhiteSpace(TrendCursorText))
+        {
+            foreach (var item in TrendPoints.Where(item => item.IsSelected))
+            {
+                var values = _trendData[Array.IndexOf(_trendRows, item.Row)].Values;
+                item.ValueText = FormatTrendValue(item.Row, values.Length == 0 || double.IsNaN(values[^1]) ? null : values[^1]);
+            }
+        }
+    }
+
+    private static string FormatTrendValue(MonitorPointRow row, double? value)
+        => value is { } number
+            ? $"{number.ToString("0.###", CultureInfo.InvariantCulture)} {row.Transform.Unit}".TrimEnd()
+            : "—";
 
     #endregion
 
