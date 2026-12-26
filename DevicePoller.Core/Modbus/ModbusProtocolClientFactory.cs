@@ -25,8 +25,9 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
     public IProtocolClient Create(ModbusConnectionSettings settings, string? connectionName = null)
     {
         var logger = _loggerFactory.CreateLogger("DevicePoller.Modbus");
+        var transport = new WordOrderProtocolClient(new ModbusProtocolClient(settings), settings.RegisterWordOrder);
         return new ResilientProtocolClient(
-            new LoggingProtocolClient(new ModbusProtocolClient(settings), logger, _hexEnabled, connectionName),
+            new LoggingProtocolClient(transport, logger, _hexEnabled, connectionName),
             logger,
             connectionName);
     }
