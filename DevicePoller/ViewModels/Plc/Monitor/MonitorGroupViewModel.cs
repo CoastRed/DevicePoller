@@ -1,10 +1,12 @@
 using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
@@ -27,6 +29,9 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     private IProtocolClient? _client;
     private CancellationTokenSource? _pollingCancellation;
     private Task? _pollingLoop;
+
+    // 尚在后台收尾的轮询与连接；重新启动前需等它结束，否则串口可能仍被占用
+    private Task _pendingShutdown = Task.CompletedTask;
 
     public MonitorGroupViewModel(
         IProtocolClientFactory factory,
@@ -211,8 +216,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         if (Points.Count == 0)
         {
             // 最后一个点位被删除：停止轮询并断开连接，空分组由页面移出筛选区
-            StopPollingCore();
-            DisposeClientCore();
+            _ = BeginShutdown();
             IsRunning = false;
         }
 
@@ -233,8 +237,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             Points.Clear();
         }
 
-        StopPollingCore();
-        DisposeClientCore();
+        _ = BeginShutdown();
         IsRunning = false;
         RebuildVisiblePoints();
         _onChanged();
@@ -408,41 +411,35 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         SetStatus(MonitorGroupStatus.Connecting, LangStrings.Get("Status_Connecting"));
         try
         {
-            DisposeClientCore();
+            await BeginShutdown();
             _client = _factory.Create(settings, ConnectionName);
             await _client.ConnectAsync();
         }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<MonitorGroupViewModel>().Error(ex, "监控组连接失败 连接={Connection}", ConnectionName);
-            DisposeClientCore();
+            _ = BeginShutdown();
             SetStatus(MonitorGroupStatus.Failed, LangStrings.Format("Status_ConnectFailed", ex.Message));
             return false;
         }
 
+        var client = _client;
         _pollingCancellation = new CancellationTokenSource();
+        var token = _pollingCancellation.Token;
         var interval = Math.Max(50, intervalMs);
-        _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, interval, token));
         IsRunning = true;
         SetStatus(MonitorGroupStatus.Running, LangStrings.Get("Mon_GroupRunning"));
         return true;
     }
 
-    /// <summary>停止监控（等待当前轮进行完或超时）并断开连接</summary>
-    public async Task StopAsync()
+    /// <summary>停止监控并断开连接：状态立即切换，返回的任务在后台收尾完成后结束</summary>
+    public Task StopAsync()
     {
-        StopPollingCore();
-        try
-        {
-            await Task.Run(DisposeClientCore);
-        }
-        catch (ObjectDisposedException)
-        {
-            // 已释放时无需断开
-        }
-
+        var shutdown = BeginShutdown();
         IsRunning = false;
         SetStatus(MonitorGroupStatus.Stopped, LangStrings.Get("Mon_GroupStopped"));
+        return shutdown;
     }
 
     /// <summary>标记分组不可用（连接不存在或周期无效），不影响已运行状态</summary>
@@ -514,41 +511,30 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             SaveRequested = _onChanged,
         };
 
-    private void StopPollingCore()
+    // 取消轮询、摘除客户端引用，在后台等待循环结束并断开；界面线程立即返回
+    private Task BeginShutdown()
     {
-        if (_pollingCancellation is null)
-        {
-            return;
-        }
-
-        _pollingCancellation.Cancel();
-        try
-        {
-            _pollingLoop?.Wait(TimeSpan.FromSeconds(5));
-        }
-        catch (AggregateException)
-        {
-            // 循环内已捕获业务异常，此处仅吞掉取消传播
-        }
-
-        _pollingCancellation.Dispose();
+        var cancellation = _pollingCancellation;
+        var loop = _pollingLoop;
+        var client = _client;
         _pollingCancellation = null;
         _pollingLoop = null;
+        _client = null;
+        cancellation?.Cancel();
+        return _pendingShutdown = ReleaseAsync(_pendingShutdown, PollingShutdown.ReleaseAsync(loop, cancellation, client));
     }
 
-    private void DisposeClientCore()
+    private async Task ReleaseAsync(Task previous, Task next)
     {
+        await previous;
         try
         {
-            _client?.Disconnect();
-            _client?.Dispose();
+            await next;
         }
-        catch (ObjectDisposedException)
+        catch (Exception ex)
         {
-            // 已释放时无需断开
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "释放监控连接失败 连接={Connection}", ConnectionName);
         }
-
-        _client = null;
     }
 
     /// <summary>统一设置分组状态与文案</summary>
@@ -569,12 +555,11 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
     }
 
-    // 每周期逐点位读取：单点位失败不影响其他点位，结果统一调度回 UI 线程更新
-    private Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
-        => PollingLoopRunner.RunAsync(
+    // 每周期逐点位读取，结果调度回 UI 线程更新
+    private Task RunPollingLoopAsync(IProtocolClient client, int intervalMs, CancellationToken cancellationToken)
+        => PollingLoop.RunAsync(
             intervalMs,
-            cancellationToken,
-            () => _client,
+            client,
             () =>
             {
                 // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
@@ -583,24 +568,27 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                     return VisiblePoints.ToArray();
                 }
             },
-            (client, point) => ReadPollPointAsync(client, point.SlaveId, point),
-            (updates, timestamp, elapsed) =>
+            point => point.SlaveId,
+            (activeClient, point) => ReadPollPointAsync(activeClient, point.SlaveId, point),
+            (results, elapsed) =>
             {
-                foreach (var update in updates)
+                foreach (var result in results)
                 {
-                    if (update.IsFailed)
+                    if (result.Error is not null)
                     {
-                        update.Point.MarkReadFailed();
+                        result.Point.MarkReadFailed();
                     }
                     else
                     {
-                        update.Point.Update(update.Result!.Value);
+                        result.Point.Update(result.Value!.Value);
                     }
                 }
 
-                StatusText = LangStrings.Format("Poll_LastRun", timestamp, elapsed);
+                StatusText = LangStrings.Format("Poll_LastRun", DateTime.Now.ToString("HH:mm:ss.fff"), elapsed);
             },
-            new PollingCycleReporter(ConnectionName));
+            action => Dispatcher.UIThread.Post(action),
+            cancellationToken,
+            new PollingCycleReporter(ConnectionName).Report);
 
     // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, MonitorPointRow point)

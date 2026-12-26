@@ -5,6 +5,8 @@ using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
+using Avalonia.Threading;
 using DevicePoller.Localization;
 using RentADeveloper.ResXLocalization;
 using System.Collections.ObjectModel;
@@ -23,6 +25,9 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     private IProtocolClient? _client;
     private CancellationTokenSource? _pollingCancellation;
     private Task? _pollingLoop;
+
+    // 尚在后台收尾的轮询与连接；重新连接前需等它结束，否则串口可能仍被占用
+    private Task _pendingShutdown = Task.CompletedTask;
 
     // 点位表增删/排序与后台轮询快照的互斥锁
     private readonly object _pollPointsGate = new();
@@ -479,7 +484,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         SetStatus("Status_Connecting");
         try
         {
-            DisconnectCore();
+            await ReleaseClientAsync();
             _client = _factory.Create(settings, Name);
             await _client.ConnectAsync();
             IsConnected = true;
@@ -500,11 +505,11 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StopPollingCore();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
         {
-            await Task.Run(DisconnectCore);
+            await ReleaseClientAsync();
             IsConnected = false;
             SetStatus("Status_NotConnected");
         }
@@ -732,7 +737,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StopPollingCore();
+        _ = StopPollingAsync();
         lock (_pollPointsGate)
         {
             PollPoints.Clear();
@@ -770,8 +775,10 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        var client = _client;
         _pollingCancellation = new CancellationTokenSource();
-        _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
+        var token = _pollingCancellation.Token;
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, interval, token));
         IsPolling = true;
         SetPollStatus("Poll_Started");
     }
@@ -780,44 +787,48 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private void StopPolling()
     {
-        StopPollingCore();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_Stopped");
     }
 
-    private void StopPollingCore()
+    // 取消轮询并在后台等待循环结束，界面线程立即返回
+    private Task StopPollingAsync()
     {
-        if (_pollingCancellation is null)
-        {
-            IsPolling = false;
-            return;
-        }
-
-        _pollingCancellation.Cancel();
-        try
-        {
-            _pollingLoop?.Wait(TimeSpan.FromSeconds(5));
-        }
-        catch (AggregateException)
-        {
-            // 循环内已捕获业务异常，此处仅吞掉取消传播
-        }
-
-        _pollingCancellation.Dispose();
+        var cancellation = _pollingCancellation;
+        var loop = _pollingLoop;
         _pollingCancellation = null;
         _pollingLoop = null;
         IsPolling = false;
+        if (cancellation is null)
+        {
+            return _pendingShutdown;
+        }
+
+        cancellation.Cancel();
+        return _pendingShutdown = ChainShutdownAsync(_pendingShutdown, PollingShutdown.ReleaseAsync(loop, cancellation, null));
+    }
+
+    private async Task LogShutdownFailureAsync(Task shutdown)
+    {
+        try
+        {
+            await shutdown;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "释放连接失败 连接={Connection}", Name);
+        }
     }
 
     #endregion
 
     #region 轮询循环（UI 层调度）
 
-    // 每周期逐点位读取：单点位失败不影响其他点位，结果统一调度回 UI 线程更新
-    private Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
-        => PollingLoopRunner.RunAsync(
+    // 每周期逐点位读取，结果调度回 UI 线程更新
+    private Task RunPollingLoopAsync(IProtocolClient client, int intervalMs, CancellationToken cancellationToken)
+        => PollingLoop.RunAsync(
             Math.Max(50, intervalMs),
-            cancellationToken,
-            () => _client,
+            client,
             () =>
             {
                 // 后台线程遍历前取快照，与 UI 线程的点位增删/排序互斥
@@ -826,24 +837,28 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                     return PollPoints.ToArray();
                 }
             },
-            (client, point) => ReadPollPointAsync(client, point.SlaveId, point),
-            (updates, timestamp, elapsed) =>
+            point => point.SlaveId,
+            (activeClient, point) => ReadPollPointAsync(activeClient, point.SlaveId, point),
+            (results, elapsed) =>
             {
-                foreach (var update in updates)
+                var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
+                foreach (var result in results)
                 {
-                    if (update.IsFailed)
+                    if (result.Error is { } error)
                     {
-                        update.Point.MarkError(update.ErrorMessage!);
+                        result.Point.MarkError(error.Message);
                     }
                     else
                     {
-                        update.Point.Update(update.Result!, timestamp);
+                        result.Point.Update(result.Value!, timestamp);
                     }
                 }
 
                 SetPollStatus("Poll_LastRun", timestamp, elapsed);
             },
-            new PollingCycleReporter(Name));
+            action => Dispatcher.UIThread.Post(action),
+            cancellationToken,
+            new PollingCycleReporter(Name).Report);
 
     // 单点位读取：按功能码路由读取区，按数据类型类型化读取并格式化
     private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, PollPointRow point)
@@ -879,11 +894,19 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     private void RaiseConfigChanged()
         => ConfigChanged?.Invoke(this, EventArgs.Empty);
 
-    private void DisconnectCore()
+    // 摘除客户端引用后在后台断开释放
+    private Task ReleaseClientAsync()
     {
-        _client?.Disconnect();
-        _client?.Dispose();
+        var client = _client;
         _client = null;
+        return _pendingShutdown = ChainShutdownAsync(_pendingShutdown, PollingShutdown.ReleaseAsync(null, null, client));
+    }
+
+    // 前一次收尾的异常已由其调用方处理，这里只保证先后顺序
+    private static async Task ChainShutdownAsync(Task previous, Task next)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await next;
     }
 
     internal bool TryBuildSettings(out ModbusConnectionSettings settings)
@@ -935,11 +958,11 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     /// <summary>应用编辑后的连接参数：断开原连接、刷新全部参数（排列方式与端序随新连接生效）</summary>
     public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings)
     {
-        StopPollingCore();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
         {
-            await Task.Run(DisconnectCore);
+            await ReleaseClientAsync();
         }
         catch (ObjectDisposedException)
         {
@@ -1036,8 +1059,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     public override void Dispose()
     {
-        StopPollingCore();
-        DisconnectCore();
+        _ = StopPollingAsync();
+        _ = LogShutdownFailureAsync(ReleaseClientAsync());
         base.Dispose();
     }
 
