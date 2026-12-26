@@ -130,6 +130,33 @@ public sealed class PageSnapshots
         }, 1600, 1000);
     }
 
+    public static TheoryData<string, int, double, double> NarrowPages()
+    {
+        var data = new TheoryData<string, int, double, double>();
+        foreach (var (name, index) in new[] { ("connection", 0), ("monitor", 1), ("simulator", 2), ("socket", 3), ("serial", 4), ("settings", 5) })
+        {
+            data.Add(name, index, 1280, 660);
+            data.Add(name, index, 1366, 728);
+        }
+
+        return data;
+    }
+
+    // 窗口最小尺寸与 1366×768 屏幕可用高度下的各页面，供人工检查裁切与重叠
+    [Theory]
+    [MemberData(nameof(NarrowPages))]
+    public Task 小屏窗口_各页面(string name, int navIndex, double width, double height)
+    {
+        var main = CreateMain();
+        AddSocketSessions(main.SocketDebug);
+        AddSerialSessions(main.SerialDebug);
+        return RenderAsync($"small-{name}-{width}", () =>
+        {
+            main.SelectedNavItem = main.NavItems[navIndex];
+            return new MainView { DataContext = main };
+        }, width, height);
+    }
+
     [Fact]
     public Task 平板宽度_连接页()
     {

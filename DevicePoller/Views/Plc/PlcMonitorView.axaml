@@ -167,10 +167,10 @@
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Poll_Area}}" Binding="{Binding AreaDisplay}" Width="110*"/>
-                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" Binding="{Binding SlaveId}" Width="60*" />
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" Binding="{Binding SlaveId}" Width="60*" MinWidth="68" />
                                             <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="80*" />
-                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}" Width="90*" />
-                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColTags}}" Width="200">
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}" Width="90*" MinWidth="86" />
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColTags}}" Width="140">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
                                                         <TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}" />
