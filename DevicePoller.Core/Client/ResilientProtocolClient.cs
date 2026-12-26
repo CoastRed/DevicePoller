@@ -163,7 +163,16 @@ public sealed class ResilientProtocolClient : IProtocolClient
             catch (Exception ex) when (IsConnectionFailure(ex))
             {
                 LogWriteUnknown(ex);
-                DisconnectQuietly();
+                // 只重建连接不重发请求
+                try
+                {
+                    ReconnectCore();
+                }
+                catch
+                {
+                    // 重连失败已记日志，留给下一次操作处理
+                }
+
                 throw new WriteOutcomeUnknownException(ex);
             }
         }
@@ -195,7 +204,7 @@ public sealed class ResilientProtocolClient : IProtocolClient
         }
     }
 
-    private void DisconnectQuietly()
+    private void ReconnectCore()
     {
         try
         {
@@ -205,11 +214,7 @@ public sealed class ResilientProtocolClient : IProtocolClient
         {
             // 断开失败不阻断重连
         }
-    }
 
-    private void ReconnectCore()
-    {
-        DisconnectQuietly();
         try
         {
             _inner.Connect();

@@ -158,6 +158,8 @@ public sealed class ResilientProtocolClientTests : IDisposable
 
         Assert.Same(stub.WriteException, error.InnerException);
         Assert.Equal(1, stub.TotalOperations);
+        // 连接立即重建，界面的已连接状态保持可信
+        Assert.True(client.IsConnected);
         client.ReadHoldingRegisters(1, 0, 1);
         Assert.Equal(2, stub.ConnectCount);
     }
