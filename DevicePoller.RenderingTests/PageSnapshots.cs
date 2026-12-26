@@ -133,6 +133,42 @@ public sealed class PageSnapshots
         }, 1600, 1000);
     }
 
+    [Fact]
+    public Task 换算点位_监控页行内浮层()
+        => RenderTransformAsync("monitor-transform-row", "换算", skip: 1);
+
+    [Fact]
+    public Task 换算点位_监控页新增浮层()
+        => RenderTransformAsync("monitor-transform-add", "换算 / 位");
+
+    // 带换算、位与枚举点位的监控页，在最小窗口尺寸下点开指定浮层按钮
+    private static Task RenderTransformAsync(string name, string buttonText, int skip = 0)
+    {
+        var main = CreateMain();
+        var group = main.Monitor.Groups[0];
+        group.TryAddPoint(1, "油温", ModbusFunctionCode.ReadHoldingRegisters, 10, RegisterDataType.Int16, null,
+            new PointValueTransform { Scale = 0.1m, Unit = "℃" });
+        group.TryAddPoint(1, "泵状态", ModbusFunctionCode.ReadHoldingRegisters, 11, RegisterDataType.UInt16, null,
+            new PointValueTransform { BitIndex = 3, EnumMap = "0=停止, 1=运行" });
+        foreach (var row in group.Points)
+        {
+            row.Update("23.5 ℃");
+        }
+
+        return RenderAsync(name, () =>
+        {
+            main.SelectedNavItem = main.NavItems[1];
+            return new MainView { DataContext = main };
+        }, 1280, 660, window =>
+        {
+            // 首行是线圈点位（只有枚举映射），寄存器行从第二个按钮起
+            var button = window.GetVisualDescendants().OfType<Button>().Where(item => item.Content as string == buttonText && item.IsEffectivelyVisible).Skip(skip).First();
+            var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+        });
+    }
+
     public static TheoryData<string, int, double, double> NarrowPages()
     {
         var data = new TheoryData<string, int, double, double>();

@@ -118,6 +118,53 @@
                   SelectedItem="{Binding SelectedTagSuggestion}"
                   PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagPick}}" />
 
+        <!-- 换算与位解析：倍率 / 偏移 / 单位 / 小数位只对整值寄存器点位生效 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_Scale}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointScale}" />
+        </Grid>
+
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_Offset}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointOffset}" />
+        </Grid>
+
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_Unit}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointUnit}" />
+        </Grid>
+
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_Decimals}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointDecimals}" />
+        </Grid>
+
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_BitIndex}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointBitIndex}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_BitIndexHint}}" />
+        </Grid>
+
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMap}}" />
+            <TextBox Classes="dialogInput formField"
+                     Text="{Binding NewPointEnumMap}"
+                     PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMapHint}}" />
+        </Grid>
+        <TextBlock Classes="formError" Text="{Binding NewPointTransformError}" TextWrapping="Wrap"
+                   IsVisible="{Binding NewPointTransformError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
         <!-- 保存失败原因（全部重复等） -->
         <Border x:Name="SaveErrorBox" Classes="dialogAlert" Margin="0,4,0,0" IsVisible="False">
             <TextBlock x:Name="SaveErrorText" Classes="dialogAlertText" />

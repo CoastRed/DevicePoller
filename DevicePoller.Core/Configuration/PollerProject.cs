@@ -2,7 +2,7 @@ using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
-
+using System.Text.Json.Serialization;
 
 namespace DevicePoller.Core.Configuration;
 
@@ -68,6 +68,48 @@ public sealed class MonitorPointConfig
 
     /// <summary>用户标签（不含连接名标签；逗号分隔展示）</summary>
     public List<string> Tags { get; set; } = [];
+
+    /// <summary>倍率：显示值 = 原始值 × 倍率 + 偏移</summary>
+    public decimal Scale { get; set; } = 1m;
+
+    /// <summary>偏移</summary>
+    public decimal Offset { get; set; }
+
+    /// <summary>单位</summary>
+    public string Unit { get; set; } = string.Empty;
+
+    /// <summary>显示小数位；null 表示按数值本身显示</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Decimals { get; set; }
+
+    /// <summary>位号 0～15（仅 16 位寄存器）；null 表示按整个值解析</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BitIndex { get; set; }
+
+    /// <summary>枚举映射文本，如 "0=停止, 1=运行"</summary>
+    public string EnumMap { get; set; } = string.Empty;
+
+    /// <summary>按点位的区与类型整理后的换算配置</summary>
+    public PointValueTransform ToTransform() => new PointValueTransform
+    {
+        Scale = Scale,
+        Offset = Offset,
+        Unit = Unit,
+        Decimals = Decimals,
+        BitIndex = BitIndex,
+        EnumMap = EnumMap,
+    }.Normalize(FunctionCode, DataType);
+
+    /// <summary>写入换算配置（工程导出用）</summary>
+    public void SetTransform(PointValueTransform transform)
+    {
+        Scale = transform.Scale;
+        Offset = transform.Offset;
+        Unit = transform.Unit;
+        Decimals = transform.Decimals;
+        BitIndex = transform.BitIndex;
+        EnumMap = transform.EnumMap;
+    }
 }
 
 /// <summary>监控点位分组（绑定一个已保存连接，点位为一次性复制的独立副本）</summary>

@@ -710,4 +710,25 @@
   <data name="Mobile_Options" xml:space="preserve"><value>Options</value></data>
   <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>Suffix {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>No sessions yet. Tap "New session" below to start debugging</value></data>
+  <data name="Mon_Transform" xml:space="preserve"><value>Scaling</value></data>
+  <data name="Mon_TransformAndBit" xml:space="preserve"><value>Scaling / bit</value></data>
+  <data name="Mon_Scale" xml:space="preserve"><value>Scale</value></data>
+  <data name="Mon_Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Mon_Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mon_Decimals" xml:space="preserve"><value>Decimals</value></data>
+  <data name="Mon_BitIndex" xml:space="preserve"><value>Bit</value></data>
+  <data name="Mon_BitIndexHint" xml:space="preserve"><value>0-15, 16-bit registers only</value></data>
+  <data name="Mon_EnumMap" xml:space="preserve"><value>Value labels</value></data>
+  <data name="Mon_EnumMapHint" xml:space="preserve"><value>e.g. 0=Stop, 1=Run</value></data>
+  <data name="Mon_TransformFormula" xml:space="preserve"><value>Shown value = raw × scale + offset</value></data>
+  <data name="Mon_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Mon_RawValue" xml:space="preserve"><value>Raw value {0}</value></data>
+  <data name="Mon_ScaleChangeTitle" xml:space="preserve"><value>Script values will use the new scaling</value></data>
+  <data name="Mon_ScaleChangeMessage" xml:space="preserve"><value>Write scripts use this point. Their values are not rewritten and will be converted with the new scale and offset when run. Apply anyway?</value></data>
+  <data name="Val_Scale" xml:space="preserve"><value>Scale must be a non-zero number</value></data>
+  <data name="Val_Offset" xml:space="preserve"><value>Offset must be a number</value></data>
+  <data name="Val_Decimals" xml:space="preserve"><value>Decimals must be an integer from 0 to 10</value></data>
+  <data name="Val_BitIndex" xml:space="preserve"><value>Bit must be an integer from 0 to 15</value></data>
+  <data name="Val_BitType" xml:space="preserve"><value>Bit applies only to 16-bit register types</value></data>
+  <data name="Val_EnumMap" xml:space="preserve"><value>Use value=label pairs separated by commas, without repeated values</value></data>
 </root>

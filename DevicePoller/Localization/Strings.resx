@@ -710,4 +710,25 @@
   <data name="Mobile_Options" xml:space="preserve"><value>选项</value></data>
   <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>尾串 {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>暂无会话，点击下方「新建会话」开始调试</value></data>
+  <data name="Mon_Transform" xml:space="preserve"><value>换算</value></data>
+  <data name="Mon_TransformAndBit" xml:space="preserve"><value>换算 / 位</value></data>
+  <data name="Mon_Scale" xml:space="preserve"><value>倍率</value></data>
+  <data name="Mon_Offset" xml:space="preserve"><value>偏移</value></data>
+  <data name="Mon_Unit" xml:space="preserve"><value>单位</value></data>
+  <data name="Mon_Decimals" xml:space="preserve"><value>小数位</value></data>
+  <data name="Mon_BitIndex" xml:space="preserve"><value>位号</value></data>
+  <data name="Mon_BitIndexHint" xml:space="preserve"><value>0-15，仅 16 位寄存器</value></data>
+  <data name="Mon_EnumMap" xml:space="preserve"><value>枚举映射</value></data>
+  <data name="Mon_EnumMapHint" xml:space="preserve"><value>如 0=停止, 1=运行</value></data>
+  <data name="Mon_TransformFormula" xml:space="preserve"><value>显示值 = 原始值 × 倍率 + 偏移</value></data>
+  <data name="Mon_Apply" xml:space="preserve"><value>应用</value></data>
+  <data name="Mon_RawValue" xml:space="preserve"><value>原始值 {0}</value></data>
+  <data name="Mon_ScaleChangeTitle" xml:space="preserve"><value>脚本写入值将按新倍率换算</value></data>
+  <data name="Mon_ScaleChangeMessage" xml:space="preserve"><value>该点位被写入脚本引用。脚本里的数值不会改写，执行时将按新的倍率和偏移换算后写入设备。确认应用？</value></data>
+  <data name="Val_Scale" xml:space="preserve"><value>倍率须为非零数值</value></data>
+  <data name="Val_Offset" xml:space="preserve"><value>偏移须为数值</value></data>
+  <data name="Val_Decimals" xml:space="preserve"><value>小数位须为 0-10 的整数</value></data>
+  <data name="Val_BitIndex" xml:space="preserve"><value>位号须为 0-15 的整数</value></data>
+  <data name="Val_BitType" xml:space="preserve"><value>位号仅用于寄存器区的 16 位类型</value></data>
+  <data name="Val_EnumMap" xml:space="preserve"><value>枚举映射格式应为 值=文字，多项用逗号分隔且值不重复</value></data>
 </root>

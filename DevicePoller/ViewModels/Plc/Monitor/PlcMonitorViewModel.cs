@@ -202,6 +202,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         OnPropertyChanged(nameof(NewPointDataTypeIndex));
         OnPropertyChanged(nameof(NewPointTypeError));
+        OnPropertyChanged(nameof(NewPointTransformError));
         OnPropertyChanged(nameof(CanSubmitNewPoint));
     }
 
@@ -280,6 +281,69 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial RegisterDataType NewPointDataType { get; set; } = RegisterDataType.Int16;
 
+    #region 换算与位解析（新点位草稿）
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointScale { get; set; } = "1";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointOffset { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string NewPointUnit { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointDecimals { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointBitIndex { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointEnumMap { get; set; } = string.Empty;
+
+    /// <summary>换算配置错误文案（通过为 null）</summary>
+    public string? NewPointTransformError
+    {
+        get
+        {
+            if (!TryBuildNewPointTransform(out var transform, out var errorKey))
+            {
+                return LangStrings.Get(errorKey);
+            }
+
+            return transform.BitIndex is not null && !PointValueTransform.SupportsBit(NewPointFunctionCode, NewPointDataType)
+                ? LangStrings.Get("Val_BitType")
+                : null;
+        }
+    }
+
+    private bool TryBuildNewPointTransform(out PointValueTransform transform, out string errorKey)
+        => PointValueTransform.TryParse(
+            NewPointScale, NewPointOffset, NewPointUnit, NewPointDecimals, NewPointBitIndex, NewPointEnumMap,
+            out transform, out errorKey);
+
+    private void ResetNewPointTransform()
+    {
+        NewPointScale = "1";
+        NewPointOffset = "0";
+        NewPointUnit = string.Empty;
+        NewPointDecimals = string.Empty;
+        NewPointBitIndex = string.Empty;
+        NewPointEnumMap = string.Empty;
+    }
+
+    #endregion
+
     /// <summary>从站号行内错误文案（通过为 null）</summary>
     public string? NewPointSlaveIdError
         => byte.TryParse(NewPointSlaveId, out _) ? null : LangStrings.Format("Val_SlaveIdRange", 0, 255);
@@ -308,7 +372,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
            && NewPointSlaveIdError is null
            && NewPointAddressError is null
            && NewPointCountError is null
-           && NewPointTypeError is null;
+           && NewPointTypeError is null
+           && NewPointTransformError is null;
 
     #endregion
 
@@ -344,6 +409,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        if (NewPointTransformError is { } transformError)
+        {
+            AddPointStatusText = transformError;
+            return;
+        }
+
+        TryBuildNewPointTransform(out var transform, out _);
         byte.TryParse(NewPointSlaveId, out var slaveId);
         ushort.TryParse(NewPointAddress, out var startAddress);
         ushort.TryParse(NewPointCount, out var count);
@@ -369,7 +441,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
             // 数量大于 1 且填了名称时按序号区分，避免整批同名
             var pointName = count == 1 ? NewPointName.Trim() : string.IsNullOrWhiteSpace(NewPointName) ? string.Empty : $"{NewPointName.Trim()}{i + 1}";
-            if (group.TryAddPoint(slaveId, pointName, NewPointFunctionCode, (ushort)(startAddress + offset), NewPointDataType, userTags))
+            if (group.TryAddPoint(slaveId, pointName, NewPointFunctionCode, (ushort)(startAddress + offset), NewPointDataType, userTags, transform))
             {
                 added++;
             }
@@ -381,14 +453,52 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
         if (added > 0)
         {
-            // 添加成功后清空点位名称与标签输入，便于连续录入
+            // 添加成功后清空点位名称与标签输入，便于连续录入；换算项收在浮层里，一并复位避免误带
             NewPointName = string.Empty;
             NewPointTags = string.Empty;
+            ResetNewPointTransform();
             OnGroupChanged();
         }
 
         AddPointStatusText = LangStrings.Format("Poll_PointsAdded", added, skipped);
     }
+
+    /// <summary>应用行内编辑的换算配置；倍率或偏移变化会改变脚本写入值的含义，被脚本引用时先确认</summary>
+    [RelayCommand]
+    private async Task ApplyPointTransformAsync(MonitorPointRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        if (!row.TryReadTransformDraft(out var transform, out var errorKey))
+        {
+            row.TransformError = LangStrings.Get(errorKey);
+            return;
+        }
+
+        row.TransformError = null;
+        var scalingChanged = transform.Scale != row.Transform.Scale || transform.Offset != row.Transform.Offset;
+        if (scalingChanged
+            && IsReferencedByScript(row)
+            && !await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mon_ScaleChangeTitle"),
+                LangStrings.Get("Mon_ScaleChangeMessage")))
+        {
+            return;
+        }
+
+        row.ApplyTransform(transform);
+    }
+
+    private bool IsReferencedByScript(MonitorPointRow row)
+        => row.IsRegisterWritable && WriteScripts.Any(script => script.Config.Steps.Any(step =>
+            step.ConnectionName == row.OwnerConnectionName
+            && step.SlaveId == row.SlaveId
+            && step.FunctionCode == row.FunctionCode
+            && step.DataType == row.DataType
+            && step.Address == row.Address));
 
     /// <summary>带确认删除点位（移动端详情页入口）：确认后转调所属分组既有删除；分组监控中不执行</summary>
     [RelayCommand(CanExecute = nameof(CanRequestDeletePoint))]
@@ -727,18 +837,25 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             {
                 ConnectionName = g.ConnectionName,
                 Points = g.Points
-                    .Select(p => new MonitorPointConfig
-                    {
-                        Name = p.Name,
-                        SlaveId = p.SlaveId,
-                        FunctionCode = p.FunctionCode,
-                        Address = p.Address,
-                        DataType = p.DataType,
-                        Tags = p.UserTags.ToList(),
-                    })
+                    .Select(ExportPoint)
                     .ToList(),
             })
             .ToList();
+
+    private static MonitorPointConfig ExportPoint(MonitorPointRow row)
+    {
+        var config = new MonitorPointConfig
+        {
+            Name = row.Name,
+            SlaveId = row.SlaveId,
+            FunctionCode = row.FunctionCode,
+            Address = row.Address,
+            DataType = row.DataType,
+            Tags = row.UserTags.ToList(),
+        };
+        config.SetTransform(row.Transform);
+        return config;
+    }
 
     #endregion
 
@@ -889,7 +1006,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var valueText = NewWriteStepValueText.Trim();
         var isValid = point.Row.IsCoilWritable
             ? RegisterPanelParse.TryParseBool(valueText, out _)
-            : RegisterPanelParse.TryParseValues(valueText, point.Row.DataType, out var values) && values.Length == 1;
+            : point.Row.Transform.TryToRaw(valueText, point.Row.DataType, out _);
         if (!isValid)
         {
             WriteScriptStatusText = LangStrings.Get("Mon_ScriptNewValueInvalid");
@@ -977,7 +1094,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             else
             {
                 var valueText = stepVm.ValueText.Trim();
-                if (!RegisterPanelParse.TryParseValues(valueText, row.DataType, out var values) || values.Length != 1)
+                if (!row.Transform.TryToRaw(valueText, row.DataType, out _))
                 {
                     WriteScriptStatusText = LangStrings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;

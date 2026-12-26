@@ -12,7 +12,6 @@ using DevicePoller.Services;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
-using DevicePoller.Models;
 using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Plc;
@@ -200,7 +199,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                 ExceptionDispatchInfo.Throw(error);
             }
 
-            row.Update(RegisterRowFormat.From(SpecOf(row), result.Value!).Value);
+            row.Update(result.Value!);
         }
         catch (Exception ex)
         {
@@ -393,13 +392,15 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             }
             else
             {
-                if (!RegisterPanelParse.TryParseValues(writeValueText, row.DataType, out var values) || values.Length != 1)
+                // 快捷写给的是原始值，输入框与脚本值按工程值解释
+                var transform = fixedRegisterValue is null ? row.Transform : PointValueTransform.Identity;
+                if (row.Transform.BitIndex is not null || !transform.TryToRaw(writeValueText, row.DataType, out var values))
                 {
                     SetWriteStatus(row, LangStrings.Format("Status_WriteValueInvalid", writeValueText));
                     return false;
                 }
 
-                writeValueText = Convert.ToString(values.GetValue(0), CultureInfo.InvariantCulture) ?? writeValueText;
+                writeValueText = transform.FormatWritten(row.DataType, values);
                 await client.WriteRegistersAsync(row.SlaveId, row.Address, values, row.DataType);
             }
 
@@ -496,8 +497,8 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
     }
 
-    /// <summary>尝试加入点位；四个区地址空间相互独立，仅同从站同功能码同地址同类型视为重复</summary>
-    public bool TryAddPoint(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags = null)
+    /// <summary>尝试加入点位；四个区地址空间相互独立，仅同从站同功能码同地址同类型同位号视为重复</summary>
+    public bool TryAddPoint(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags = null, PointValueTransform? transform = null)
     {
         // 线圈/离散输入为位区，无数据类型概念，统一规范为 Bool
         if (functionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs)
@@ -505,19 +506,21 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             dataType = RegisterDataType.Bool;
         }
 
+        var bitIndex = transform?.Normalize(functionCode, dataType).BitIndex;
         lock (_pointsGate)
         {
             var duplicate = Points.Any(p =>
                 p.SlaveId == slaveId
                 && p.Address == address
                 && p.FunctionCode == functionCode
-                && p.DataType == dataType);
+                && p.DataType == dataType
+                && p.Transform.BitIndex == bitIndex);
             if (duplicate)
             {
                 return false;
             }
 
-            Points.Add(CreateRow(slaveId, name, functionCode, address, dataType, userTags));
+            Points.Add(CreateRow(slaveId, name, functionCode, address, dataType, userTags, transform));
             SortPointsCore();
             RebuildVisiblePoints();
         }
@@ -534,17 +537,18 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             : point.DataType;
         lock (_pointsGate)
         {
-            Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags));
+            Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, point.ToTransform()));
             SortPointsCore();
             RebuildVisiblePoints();
         }
     }
 
     // 构造点位行并注入分组命令与保存回调
-    private MonitorPointRow CreateRow(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags)
-        => new(ConnectionName, slaveId, name, functionCode, address, dataType, userTags)
+    private MonitorPointRow CreateRow(byte slaveId, string name, ModbusFunctionCode functionCode, ushort address, RegisterDataType dataType, IEnumerable<string>? userTags, PointValueTransform? transform)
+        => new(ConnectionName, slaveId, name, functionCode, address, dataType, userTags, transform)
         {
             Owner = this,
+            ApplyTransformCommand = Page?.ApplyPointTransformCommand,
             RequestDeleteCommand = RequestDeletePointCommand,
             WriteCommand = WritePointCommand,
             WriteCoilTrueCommand = WriteCoilTrueCommand,
@@ -592,7 +596,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     // 按功能码、地址排序点位表（重排保留行对象引用，实时值不丢失）
     private void SortPointsCore()
     {
-        var sorted = Points.OrderBy(p => p.FunctionCode).ThenBy(p => p.Address).ThenBy(p => p.SlaveId).ToList();
+        var sorted = Points.OrderBy(p => p.FunctionCode).ThenBy(p => p.Address).ThenBy(p => p.SlaveId).ThenBy(p => p.Transform.BitIndex).ToList();
         Points.Clear();
         foreach (var row in sorted)
         {
@@ -615,7 +619,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                     }
                     else
                     {
-                        result.Point.Update(RegisterRowFormat.From(SpecOf(result.Point), result.Value!).Value);
+                        result.Point.Update(result.Value!);
                     }
                 }
 
@@ -634,8 +638,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
     }
 
-    private static PollPointSpec SpecOf(MonitorPointRow point)
-        => new(point.SlaveId, point.FunctionCode, point.Address, point.DataType);
+    private static PollPointSpec SpecOf(MonitorPointRow point) => point.Spec;
 
     #endregion
 }

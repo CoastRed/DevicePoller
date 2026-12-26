@@ -32,6 +32,8 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mon_ColValue}}" />
                     <TextBlock Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" TextWrapping="Wrap" />
+                    <TextBlock Classes="mobileCardMeta" Text="{Binding RawValueHint}" TextWrapping="Wrap"
+                               IsVisible="{Binding RawValueHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <Button Classes="softAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ReadOnce}}" Command="{Binding ReadOnceCommand}" CommandParameter="{Binding}" />
                 </StackPanel>
             </Border>
@@ -43,14 +45,14 @@
                 </StackPanel>
             </Border>
 
-            <Border Classes="mobileCard" IsVisible="{Binding IsRegisterWritable}">
+            <Border Classes="mobileCard" IsVisible="{Binding CanQuickWrite}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Classes="primaryAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetOne}}" Command="{Binding WriteRegisterOneCommand}" CommandParameter="{Binding}" />
                     <Button Classes="softAction" HorizontalAlignment="Left" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetZero}}" Command="{Binding WriteRegisterZeroCommand}" CommandParameter="{Binding}" />
                 </StackPanel>
             </Border>
 
-            <Border Classes="mobileCard">
+            <Border Classes="mobileCard" IsVisible="{Binding IsRegisterWritable}">
                 <StackPanel Spacing="8">
                     <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mobile_WriteValue}}" />
                     <TextBox Text="{Binding WriteValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

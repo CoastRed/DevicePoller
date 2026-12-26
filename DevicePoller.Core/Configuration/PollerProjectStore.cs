@@ -35,8 +35,8 @@ internal sealed partial class PollerProjectJsonContext : JsonSerializerContext
 /// </summary>
 public static class PollerProjectStore
 {
-    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP</summary>
-    public const int CurrentSchemaVersion = 6;
+    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP；7 = 监控点位使用换算、位号或枚举</summary>
+    public const int CurrentSchemaVersion = 7;
 
     private static PollerProjectJsonContext Options => PollerProjectJsonContext.Default;
 
@@ -131,6 +131,8 @@ public static class PollerProjectStore
         nameof(SimulatedPointConfig.Script),
         nameof(SimulatedPointScriptConfig.RandomChange),
         nameof(SimulatedPointScriptConfig.Triggers),
+        nameof(MonitorPointConfig.Decimals),
+        nameof(MonitorPointConfig.BitIndex),
         nameof(ThemeSettings.Mode),
         nameof(ThemeSettings.Accent),
     ];
@@ -221,7 +223,10 @@ public static class PollerProjectStore
         // 按内容写最低所需版本：没用到新内容的工程仍可被上一版本导入
         if (project.SchemaVersion <= CurrentSchemaVersion)
         {
-            project.SchemaVersion = project.Connections.Any(static c => c.Settings.Transport == ModbusTransport.RtuOverTcp) ? 6 : 5;
+            project.SchemaVersion =
+                project.MonitorGroups.Any(static group => group.Points.Any(static point => !point.ToTransform().IsIdentity)) ? 7
+                : project.Connections.Any(static c => c.Settings.Transport == ModbusTransport.RtuOverTcp) ? 6
+                : 5;
         }
     }
 }
