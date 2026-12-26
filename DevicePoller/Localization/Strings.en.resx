@@ -636,6 +636,8 @@
   <data name="Val_CountRange" xml:space="preserve"><value>Count must be an integer from 1 to 65535</value></data>
   <data name="Status_WriteUnknown" xml:space="preserve"><value>Write outcome unknown, read back to confirm: {0}</value></data>
   <data name="Status_WriteValueUnknown" xml:space="preserve"><value>Outcome of writing {0} is unknown, read back to confirm: {1}</value></data>
+  <data name="Mon_RunScriptTitle" xml:space="preserve"><value>Run write script</value></data>
+  <data name="Mon_RunScriptMessage" xml:space="preserve"><value>Run script &quot;{0}&quot;? {2} step(s) will be written to {1}.</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
   <data name="Conn_WriteProtection" xml:space="preserve"><value>Write protection</value></data>

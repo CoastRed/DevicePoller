@@ -994,6 +994,14 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        var connections = string.Join(", ", prepared.Select(static item => item.Group.ConnectionName).Distinct());
+        if (!await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mon_RunScriptTitle"),
+                LangStrings.Format("Mon_RunScriptMessage", script.Name, connections, prepared.Count)))
+        {
+            return;
+        }
+
         foreach (var item in prepared)
         {
             var success = await item.Group.WritePointCoreAsync(item.Row, item.CoilState, null, item.ValueText);

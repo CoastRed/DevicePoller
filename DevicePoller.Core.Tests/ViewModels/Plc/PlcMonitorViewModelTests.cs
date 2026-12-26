@@ -364,7 +364,7 @@ public sealed class PlcMonitorViewModelTests
     public async Task 脚本执行_未监控分组走临时连接按步骤写入并断开()
     {
         var factory = new SingleStubProtocolClientFactory();
-        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
 
         await script.ExecuteCommand.ExecuteAsync(null);
@@ -379,6 +379,21 @@ public sealed class PlcMonitorViewModelTests
     }
 
     [Fact]
+    public async Task 脚本执行_确认框列出脚本连接与步数_取消则不写入()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        var dialog = new NullDialogService(confirm: false);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory, dialog);
+        var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
+
+        await script.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal(LangStrings.Format("Mon_RunScriptMessage", "联锁", "PLC-A", 1), dialog.LastConfirmMessage);
+        Assert.Equal(0, factory.Client.ConnectCount);
+        Assert.Equal(0, factory.Client.TotalOperations);
+    }
+
+    [Fact]
     public async Task 脚本执行_线圈点位按布尔值写入()
     {
         var factory = new SingleStubProtocolClientFactory();
@@ -389,7 +404,7 @@ public sealed class PlcMonitorViewModelTests
             Address = 5,
             DataType = RegisterDataType.Bool,
         });
-        var viewModel = CreateViewModel(project, factory);
+        var viewModel = CreateViewModel(project, factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "联锁", "启动", "1");
 
         await script.ExecuteCommand.ExecuteAsync(null);
@@ -403,7 +418,7 @@ public sealed class PlcMonitorViewModelTests
     public async Task 脚本执行_监控中走活动连接()
     {
         var factory = new SingleStubProtocolClientFactory();
-        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
         var group = Assert.Single(viewModel.Groups);
         await group.StartAsync(new ModbusConnectionSettings { Transport = ModbusTransport.Tcp }, 50);
@@ -427,7 +442,7 @@ public sealed class PlcMonitorViewModelTests
     public async Task 脚本执行_点位缺失时不写入任何步骤()
     {
         var factory = new SingleStubProtocolClientFactory();
-        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
         var group = Assert.Single(viewModel.Groups);
         group.DeletePointCommand.Execute(Assert.Single(group.Points));
@@ -442,7 +457,7 @@ public sealed class PlcMonitorViewModelTests
     public async Task 脚本执行_步骤值非法时不写入任何点位()
     {
         var factory = new SingleStubProtocolClientFactory();
-        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory);
+        var viewModel = CreateViewModel(CreateProject(new MonitorPointConfig { Name = "Temperature" }), factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "联锁", "Temperature", "123");
         ((MonitorWriteStepViewModel)script.Steps[0]).ValueText = "bad";
 
@@ -472,7 +487,7 @@ public sealed class PlcMonitorViewModelTests
                 new MonitorGroupConfig { ConnectionName = "PLC-B", Points = [new MonitorPointConfig { Name = "B点", Address = 1 }] },
             ],
         };
-        var viewModel = CreateViewModel(project, factory);
+        var viewModel = CreateViewModel(project, factory, new NullDialogService(confirm: true));
         var script = CreateScriptWithStep(viewModel, "跨连接", "A点", "1");
         viewModel.SelectedWritePoint = viewModel.WritePointOptions.Single(p => p.PointName == "B点");
         viewModel.NewWriteStepValueText = "2";

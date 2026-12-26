@@ -636,6 +636,8 @@
   <data name="Val_CountRange" xml:space="preserve"><value>数量须为 1-65535 的整数</value></data>
   <data name="Status_WriteUnknown" xml:space="preserve"><value>写入结果未知，请读回确认：{0}</value></data>
   <data name="Status_WriteValueUnknown" xml:space="preserve"><value>写入 {0} 结果未知，请读回确认：{1}</value></data>
+  <data name="Mon_RunScriptTitle" xml:space="preserve"><value>执行写入脚本</value></data>
+  <data name="Mon_RunScriptMessage" xml:space="preserve"><value>执行脚本「{0}」？将向 {1} 写入 {2} 步。</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>只读连接，已禁止写入</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>脚本 {0} 未执行：连接 {1} 为只读</value></data>
   <data name="Conn_WriteProtection" xml:space="preserve"><value>写保护</value></data>
