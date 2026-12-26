@@ -299,6 +299,42 @@
                     </StackPanel>
                 </Grid>
         </TabItem>
+
+        <!-- 通讯记录：记录开关独立于页签，切去读写 / 轮询时照常记录 -->
+        <TabItem Header="{l:Localize {x:Static loc:StringsKeys.Trace_Tab}}">
+            <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="16">
+                <WrapPanel ItemSpacing="14" LineSpacing="8">
+                    <CheckBox IsChecked="{Binding IsTracing}" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Record}}" VerticalAlignment="Center" />
+                    <CheckBox IsChecked="{Binding TraceFailuresOnly}" Content="{l:Localize {x:Static loc:StringsKeys.Trace_FailuresOnly}}" VerticalAlignment="Center" />
+                    <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Clear}}" Command="{Binding ClearTraceCommand}" VerticalAlignment="Center" />
+                    <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Export}}" Command="{Binding ExportTraceCommand}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <DataGrid Grid.Row="1" Classes="resultGrid" ItemsSource="{Binding TraceRows}" AutoGenerateColumns="False"
+                          IsReadOnly="True" HeadersVisibility="Column"
+                          CanUserReorderColumns="False" CanUserSortColumns="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Time}}" Binding="{Binding TimeText}" Width="120" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Direction}}" Binding="{Binding DirectionText}" Width="60" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Binding="{Binding SlaveId}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Function}}" Binding="{Binding FunctionText}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="80" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_Count}}" Binding="{Binding Count}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Elapsed}}" Binding="{Binding ElapsedMilliseconds}" Width="96" />
+                        <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Result}}" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:TraceRow">
+                                    <Panel Margin="10 0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ResultText}" IsVisible="{Binding !IsFailed}" />
+                                        <TextBlock Text="{Binding ResultText}" IsVisible="{Binding IsFailed}" Foreground="{DynamicResource StatusRedBrush}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ResultText}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
     </TabControl>
 
 

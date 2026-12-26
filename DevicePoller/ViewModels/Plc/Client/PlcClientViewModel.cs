@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Logging;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
@@ -29,6 +30,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     private readonly IProtocolClientFactory _factory;
     private readonly IDialogService _dialogService;
+    private readonly CommunicationTraceHub? _traceHub;
 
     /// <summary>连接列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
@@ -39,8 +41,9 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     /// <summary>连接改名（编辑连接后名称变化）时触发，监控页据此同步分组、点位行与写入脚本步骤的连接名</summary>
     public event EventHandler<ConnectionRenamedEventArgs>? ConnectionRenamed;
 
-    public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project)
+    public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project, CommunicationTraceHub? traceHub = null)
     {
+        _traceHub = traceHub;
         _factory = factory;
         _dialogService = dialogService;
 
@@ -48,6 +51,8 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         {
             var connection = new ConnectionViewModel(factory, config.Name, config.Settings, config.Group)
             {
+                TraceHub = traceHub,
+                DialogService = dialogService,
                 IsReadOnly = config.IsReadOnly,
                 MergeReads = config.MergeReads,
                 MergeGap = config.MergeGap,
@@ -67,7 +72,11 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
                 factory,
                 LangStrings.Format("Main_DefaultConnectionName", 1),
                 new ModbusConnectionSettings(),
-                string.Empty));
+                string.Empty)
+            {
+                TraceHub = traceHub,
+                DialogService = dialogService,
+            });
         }
 
         SelectedConnection = Connections[0];
@@ -134,6 +143,8 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
         var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group)
         {
+            TraceHub = _traceHub,
+            DialogService = _dialogService,
             IsReadOnly = result.IsReadOnly,
             MergeReads = result.MergeReads,
             MergeGap = result.MergeGap,

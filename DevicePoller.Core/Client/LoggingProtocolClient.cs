@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Logging;
+using FluentModbus;
 using Microsoft.Extensions.Logging;
 
 namespace DevicePoller.Core.Client;
@@ -18,10 +19,17 @@ public sealed class LoggingProtocolClient : IProtocolClient
     private readonly ILogger _logger;
     private readonly bool _hexEnabled;
     private readonly string _connectionName;
+    private readonly CommunicationTraceHub? _traceHub;
     private readonly LogRateLimiter _failureLimiter = new();
 
-    public LoggingProtocolClient(IProtocolClient inner, ILogger logger, bool hexEnabled = false, string? connectionName = null)
+    public LoggingProtocolClient(
+        IProtocolClient inner,
+        ILogger logger,
+        bool hexEnabled = false,
+        string? connectionName = null,
+        CommunicationTraceHub? traceHub = null)
     {
+        _traceHub = traceHub;
         _inner = inner;
         _logger = logger;
         _hexEnabled = hexEnabled;
@@ -67,28 +75,28 @@ public sealed class LoggingProtocolClient : IProtocolClient
     #region 数据读写
 
     public bool[] ReadCoils(byte slaveId, ushort start, ushort count)
-        => LogRead("线圈", () => _inner.ReadCoils(slaveId, start, count), BuildHex, slaveId, start, count);
+        => LogRead("线圈", 1, () => _inner.ReadCoils(slaveId, start, count), BuildHex, slaveId, start, count);
 
     public bool[] ReadDiscreteInputs(byte slaveId, ushort start, ushort count)
-        => LogRead("离散输入", () => _inner.ReadDiscreteInputs(slaveId, start, count), BuildHex, slaveId, start, count);
+        => LogRead("离散输入", 2, () => _inner.ReadDiscreteInputs(slaveId, start, count), BuildHex, slaveId, start, count);
 
     public ushort[] ReadHoldingRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
-        => LogRead("保持寄存器", () => _inner.ReadHoldingRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
+        => LogRead("保持寄存器", 3, () => _inner.ReadHoldingRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
 
     public ushort[] ReadInputRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
-        => LogRead("输入寄存器", () => _inner.ReadInputRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
+        => LogRead("输入寄存器", 4, () => _inner.ReadInputRegisters(slaveId, start, count, blockRegisters), BuildHex, slaveId, start, count);
 
     public void WriteSingleCoil(byte slaveId, ushort start, bool value)
-        => LogWrite("单个线圈", () => _inner.WriteSingleCoil(slaveId, start, value), slaveId, start, 1, value);
+        => LogWrite("单个线圈", 5, () => _inner.WriteSingleCoil(slaveId, start, value), slaveId, start, 1, value);
 
     public void WriteMultipleCoils(byte slaveId, ushort start, bool[] values)
-        => LogWrite("多个线圈", () => _inner.WriteMultipleCoils(slaveId, start, values), slaveId, start, values.Length, null);
+        => LogWrite("多个线圈", 15, () => _inner.WriteMultipleCoils(slaveId, start, values), slaveId, start, values.Length, null);
 
     public void WriteSingleRegister(byte slaveId, ushort start, ushort value)
-        => LogWrite("单个寄存器", () => _inner.WriteSingleRegister(slaveId, start, value), slaveId, start, 1, value);
+        => LogWrite("单个寄存器", 6, () => _inner.WriteSingleRegister(slaveId, start, value), slaveId, start, 1, value);
 
     public void WriteMultipleRegisters(byte slaveId, ushort start, ushort[] values, int blockRegisters = 0)
-        => LogWrite("多个寄存器", () => _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters), slaveId, start, values.Length, null);
+        => LogWrite("多个寄存器", 16, () => _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters), slaveId, start, values.Length, null);
 
     #endregion
 
@@ -96,7 +104,7 @@ public sealed class LoggingProtocolClient : IProtocolClient
 
     public void Dispose() => _inner.Dispose();
 
-    private T LogRead<T>(string area, Func<T> read, Func<T, string> hexBuilder, byte slaveId, ushort start, ushort count)
+    private T LogRead<T>(string area, byte function, Func<T> read, Func<T, string> hexBuilder, byte slaveId, ushort start, ushort count)
     {
         var stopwatch = Stopwatch.StartNew();
         T result;
@@ -107,16 +115,18 @@ public sealed class LoggingProtocolClient : IProtocolClient
         catch (Exception ex)
         {
             LogFailure($"读{area}", ex, stopwatch, slaveId, start, count);
+            Trace(function, slaveId, start, count, stopwatch, ex);
             throw;
         }
 
         stopwatch.Stop();
+        Trace(function, slaveId, start, count, stopwatch, null);
         _logger.LogDebug("读{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms{Hex}",
             area, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds, hexBuilder(result));
         return result;
     }
 
-    private void LogWrite(string area, Action write, byte slaveId, ushort start, int count, object? value)
+    private void LogWrite(string area, byte function, Action write, byte slaveId, ushort start, int count, object? value)
     {
         var stopwatch = Stopwatch.StartNew();
         try
@@ -126,10 +136,12 @@ public sealed class LoggingProtocolClient : IProtocolClient
         catch (Exception ex)
         {
             LogFailure($"写{area}", ex, stopwatch, slaveId, start, count);
+            Trace(function, slaveId, start, count, stopwatch, ex);
             throw;
         }
 
         stopwatch.Stop();
+        Trace(function, slaveId, start, count, stopwatch, null);
         if (value is null)
         {
             _logger.LogDebug("写{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
@@ -150,6 +162,24 @@ public sealed class LoggingProtocolClient : IProtocolClient
         {
             _logger.LogWarning(ex, "{Operation}失败 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
                 operation, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds);
+        }
+    }
+
+    // 通讯记录不受日志等级与限流影响，仅在界面订阅时产生
+    private void Trace(byte function, byte slaveId, ushort start, int count, Stopwatch stopwatch, Exception? error)
+    {
+        if (_traceHub?.IsActive(_connectionName) == true)
+        {
+            _traceHub.Publish(new CommunicationRecord(
+                DateTimeOffset.Now,
+                _connectionName,
+                slaveId,
+                function,
+                start,
+                count,
+                stopwatch.ElapsedMilliseconds,
+                error?.Message,
+                error is ModbusException modbus ? (int)modbus.ExceptionCode : null));
         }
     }
 

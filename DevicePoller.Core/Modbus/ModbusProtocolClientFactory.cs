@@ -1,5 +1,6 @@
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Client;
+using DevicePoller.Core.Logging;
 using Microsoft.Extensions.Logging;
 
 namespace DevicePoller.Core.Modbus;
@@ -17,12 +18,16 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
     private readonly Func<ModbusConnectionSettings, IProtocolClient> _createTransport;
     private readonly SharedChannelRegistry _channels = new();
 
+    private readonly CommunicationTraceHub? _traceHub;
+
     /// <summary>createTransport 仅供测试替换底层传输</summary>
     public ModbusProtocolClientFactory(
         ILoggerFactory loggerFactory,
         bool hexEnabled = false,
-        Func<ModbusConnectionSettings, IProtocolClient>? createTransport = null)
+        Func<ModbusConnectionSettings, IProtocolClient>? createTransport = null,
+        CommunicationTraceHub? traceHub = null)
     {
+        _traceHub = traceHub;
         _loggerFactory = loggerFactory;
         _hexEnabled = hexEnabled;
         _createTransport = createTransport ?? (static settings => new ModbusProtocolClient(settings));
@@ -40,7 +45,7 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
             : _createTransport(settings);
         var transport = new WordOrderProtocolClient(channel, settings.RegisterWordOrder);
         return new ResilientProtocolClient(
-            new LoggingProtocolClient(transport, logger, _hexEnabled, connectionName),
+            new LoggingProtocolClient(transport, logger, _hexEnabled, connectionName, _traceHub),
             logger,
             connectionName);
     }

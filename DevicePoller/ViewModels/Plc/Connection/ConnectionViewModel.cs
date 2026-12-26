@@ -9,7 +9,9 @@ using DevicePoller.Core.Polling;
 using Avalonia.Threading;
 using DevicePoller.Localization;
 using RentADeveloper.ResXLocalization;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using DevicePoller.Core.Logging;
 using DevicePoller.Models;
 using DevicePoller.Services;
 using DevicePoller.ViewModels.Base;
@@ -904,6 +906,157 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     #endregion
 
+    #region 通讯记录
+
+    /// <summary>通讯记录保留条数</summary>
+    public const int MaxTraceRows = 1000;
+
+    private readonly ConcurrentQueue<CommunicationRecord> _pendingTrace = new();
+    private readonly List<TraceRow> _traceHistory = [];
+    private IDisposable? _traceSubscription;
+    private DispatcherTimer? _traceTimer;
+
+    /// <summary>通讯记录来源（由客户端页注入）</summary>
+    public CommunicationTraceHub? TraceHub { get; init; }
+
+    /// <summary>导出通讯记录时使用的文件选择（由客户端页注入）</summary>
+    public IDialogService? DialogService { get; init; }
+
+    /// <summary>表格展示的记录，新记录在前</summary>
+    public ObservableCollection<TraceRow> TraceRows { get; } = [];
+
+    /// <summary>是否正在记录；切换页签不影响记录</summary>
+    [ObservableProperty]
+    public partial bool IsTracing { get; set; }
+
+    [ObservableProperty]
+    public partial bool TraceFailuresOnly { get; set; }
+
+    partial void OnIsTracingChanged(bool value)
+    {
+        SubscribeTrace();
+        if (value)
+        {
+            // 请求线程只入队，界面按固定间隔批量刷新
+            _traceTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => FlushTrace());
+            _traceTimer.Start();
+        }
+        else
+        {
+            _traceTimer?.Stop();
+            FlushTrace();
+        }
+    }
+
+    partial void OnTraceFailuresOnlyChanged(bool value) => RebuildTraceRows();
+
+    partial void OnNameChanged(string value)
+    {
+        if (IsTracing)
+        {
+            SubscribeTrace();
+        }
+    }
+
+    private void SubscribeTrace()
+    {
+        _traceSubscription?.Dispose();
+        _traceSubscription = IsTracing ? TraceHub?.Subscribe(Name, _pendingTrace.Enqueue) : null;
+    }
+
+    /// <summary>把排队的记录并入列表（定时器调用）</summary>
+    public void FlushTrace()
+    {
+        while (_pendingTrace.TryDequeue(out var record))
+        {
+            var row = new TraceRow(record);
+            _traceHistory.Add(row);
+            if (!TraceFailuresOnly || row.IsFailed)
+            {
+                TraceRows.Insert(0, row);
+            }
+        }
+
+        if (_traceHistory.Count > MaxTraceRows)
+        {
+            var excess = _traceHistory.Count - MaxTraceRows;
+            var dropped = _traceHistory.GetRange(0, excess).ToHashSet();
+            _traceHistory.RemoveRange(0, excess);
+            while (TraceRows.Count > 0 && dropped.Contains(TraceRows[^1]))
+            {
+                TraceRows.RemoveAt(TraceRows.Count - 1);
+            }
+        }
+    }
+
+    private void RebuildTraceRows()
+    {
+        TraceRows.Clear();
+        for (var i = _traceHistory.Count - 1; i >= 0; i--)
+        {
+            if (!TraceFailuresOnly || _traceHistory[i].IsFailed)
+            {
+                TraceRows.Add(_traceHistory[i]);
+            }
+        }
+    }
+
+    // 语言切换后按原始记录重建行文案
+    private void RefreshTraceLocalization()
+    {
+        for (var i = 0; i < _traceHistory.Count; i++)
+        {
+            _traceHistory[i] = new TraceRow(_traceHistory[i].Record);
+        }
+
+        RebuildTraceRows();
+    }
+
+    [RelayCommand]
+    private void ClearTrace()
+    {
+        _pendingTrace.Clear();
+        _traceHistory.Clear();
+        TraceRows.Clear();
+    }
+
+    /// <summary>按时间先后导出当前显示的记录</summary>
+    [RelayCommand]
+    private async Task ExportTraceAsync()
+    {
+        if (DialogService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = await DialogService.OpenSaveFileAsync(
+                $"{Name}-{DateTime.Now:yyyyMMdd-HHmmss}.txt", "txt", LangStrings.Get("Socket_TextFileType"), ["*.txt"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            await using var writer = new StreamWriter(stream);
+            await writer.WriteLineAsync(string.Join('\t',
+                LangStrings.Get("Trace_Time"), LangStrings.Get("Trace_Direction"), LangStrings.Get("RW_SlaveId"),
+                LangStrings.Get("Trace_Function"), LangStrings.Get("RW_ColAddress"), LangStrings.Get("RW_Count"),
+                LangStrings.Get("Trace_Elapsed"), LangStrings.Get("Trace_Result")));
+            foreach (var row in TraceRows.Reverse().ToArray())
+            {
+                await writer.WriteLineAsync(string.Join('\t',
+                    row.TimeText, row.DirectionText, row.SlaveId, row.FunctionText, row.Address, row.Count, row.ElapsedMilliseconds, row.ResultText));
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "导出通讯记录失败 连接={Connection}", Name);
+        }
+    }
+
+    #endregion
+
     #region 私有方法
 
     private static bool TryParseInterval(string text, out int interval)
@@ -1073,6 +1226,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         OnPropertyChanged(nameof(GroupDisplay));
         OnPropertyChanged(nameof(WriteCountText));
         OnPropertyChanged(nameof(PollingIntervalError));
+        RefreshTraceLocalization();
         foreach (var point in PollPoints)
         {
             point.RefreshLocalization();
@@ -1081,6 +1235,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     public override void Dispose()
     {
+        IsTracing = false;
         _ = StopPollingAsync();
         _ = LogShutdownFailureAsync(ReleaseClientAsync());
         base.Dispose();

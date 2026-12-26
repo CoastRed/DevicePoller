@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Logging;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Serial;
@@ -189,6 +190,21 @@ public sealed class PageSnapshots
     }
 
     [Fact]
+    public Task 小屏窗口_通讯记录页签()
+    {
+        var hub = new CommunicationTraceHub();
+        var main = CreateMain(traceHub: hub);
+        var connection = main.Client.Connections[0];
+        connection.IsTracing = true;
+        hub.Publish(new CommunicationRecord(DateTimeOffset.Now.AddSeconds(-2), "PLC-A", 1, 3, 0, 100, 12, null, null));
+        hub.Publish(new CommunicationRecord(DateTimeOffset.Now.AddSeconds(-1), "PLC-A", 1, 6, 5, 1, 8, null, null));
+        hub.Publish(new CommunicationRecord(DateTimeOffset.Now, "PLC-A", 2, 3, 40000, 4, 1004, "The data address received in the query is not an allowable address", 2));
+        connection.FlushTrace();
+        return RenderAsync("small-connection-trace", () => new MainView { DataContext = main }, 1280, 660,
+            window => window.GetVisualDescendants().OfType<TabControl>().First(tabs => tabs.Classes.Contains("workMode")).SelectedIndex = 2);
+    }
+
+    [Fact]
     public Task 平板宽度_连接页()
     {
         var main = CreateMain();
@@ -267,12 +283,12 @@ public sealed class PageSnapshots
         },
     };
 
-    private static MainViewModel CreateMain(bool readOnly = false)
+    private static MainViewModel CreateMain(bool readOnly = false, CommunicationTraceHub? traceHub = null)
     {
         var project = CreateProject(readOnly);
         var factory = new StubProtocolClientFactory();
         var dialog = new NullDialogService();
-        var client = new PlcClientViewModel(factory, dialog, project);
+        var client = new PlcClientViewModel(factory, dialog, project, traceHub);
         var simulator = new PlcSimulatorViewModel(dialog, project, new StubSerialPortEnumerator());
         var monitor = new PlcMonitorViewModel(factory, client, project, dialog);
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService(), new StubUpdateService());

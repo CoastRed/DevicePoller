@@ -640,6 +640,20 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>Run script &quot;{0}&quot;? {2} step(s) will be written to {1}.</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>Traffic</value></data>
+  <data name="Trace_Record" xml:space="preserve"><value>Record traffic</value></data>
+  <data name="Trace_FailuresOnly" xml:space="preserve"><value>Failures only</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Trace_Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Trace_Direction" xml:space="preserve"><value>Dir.</value></data>
+  <data name="Trace_Read" xml:space="preserve"><value>Read</value></data>
+  <data name="Trace_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Trace_Function" xml:space="preserve"><value>Function</value></data>
+  <data name="Trace_Elapsed" xml:space="preserve"><value>Time(ms)</value></data>
+  <data name="Trace_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Trace_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Trace_Exception" xml:space="preserve"><value>Exception {0}: {1}</value></data>
   <data name="Config_Project" xml:space="preserve"><value>Project</value></data>
   <data name="Config_ProjectHint" xml:space="preserve"><value>Export connections, points, scripts, simulator and debug sessions to one file for use on another device</value></data>
   <data name="Config_ExportProject" xml:space="preserve"><value>Export project</value></data>

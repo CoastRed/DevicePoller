@@ -1,5 +1,6 @@
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Logging;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
@@ -48,10 +49,12 @@ public static class ServiceRegistration
         services.AddSingleton<ISerialSessionFactory>(new SystemSerialSessionFactory());
         services.AddSingleton<ISerialPortEnumerator>(_ =>
             platform.SerialPortEnumeratorFactory?.Invoke() ?? new SystemSerialPortEnumerator());
+        services.AddSingleton<CommunicationTraceHub>();
         services.AddSingleton<IProtocolClientFactory>(serviceProvider =>
             new ModbusProtocolClientFactory(
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
-                project.Log.HexValuesEnabled));
+                project.Log.HexValuesEnabled,
+                traceHub: serviceProvider.GetRequiredService<CommunicationTraceHub>()));
     }
 
     #endregion

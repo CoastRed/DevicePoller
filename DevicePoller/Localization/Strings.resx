@@ -640,6 +640,20 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>执行脚本「{0}」？将向 {1} 写入 {2} 步。</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>只读连接，已禁止写入</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>脚本 {0} 未执行：连接 {1} 为只读</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>通讯记录</value></data>
+  <data name="Trace_Record" xml:space="preserve"><value>记录通讯</value></data>
+  <data name="Trace_FailuresOnly" xml:space="preserve"><value>仅看失败</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>清空</value></data>
+  <data name="Trace_Export" xml:space="preserve"><value>导出</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>时间</value></data>
+  <data name="Trace_Direction" xml:space="preserve"><value>方向</value></data>
+  <data name="Trace_Read" xml:space="preserve"><value>读</value></data>
+  <data name="Trace_Write" xml:space="preserve"><value>写</value></data>
+  <data name="Trace_Function" xml:space="preserve"><value>功能码</value></data>
+  <data name="Trace_Elapsed" xml:space="preserve"><value>耗时(ms)</value></data>
+  <data name="Trace_Result" xml:space="preserve"><value>结果</value></data>
+  <data name="Trace_Ok" xml:space="preserve"><value>成功</value></data>
+  <data name="Trace_Exception" xml:space="preserve"><value>异常码 {0}：{1}</value></data>
   <data name="Config_Project" xml:space="preserve"><value>工程</value></data>
   <data name="Config_ProjectHint" xml:space="preserve"><value>导出连接、点位、脚本、模拟器与调试会话为一个文件，可在另一台设备导入</value></data>
   <data name="Config_ExportProject" xml:space="preserve"><value>导出工程</value></data>
