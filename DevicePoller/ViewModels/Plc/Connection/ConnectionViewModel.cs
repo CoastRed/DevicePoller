@@ -27,6 +27,14 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     // 点位表增删/排序与后台轮询快照的互斥锁
     private readonly object _pollPointsGate = new();
 
+    private const int DefaultPollingIntervalMs = 500;
+
+    // 周期输入框允许暂时为空或非法，保存时沿用最近一次有效值，避免连点位一起丢失
+    private int _lastValidIntervalMs = DefaultPollingIntervalMs;
+
+    /// <summary>轮询点位或周期发生需要持久化的变化时触发</summary>
+    public event EventHandler? ConfigChanged;
+
     public ConnectionViewModel(IProtocolClientFactory factory, string connectionName, ModbusConnectionSettings settings, string group)
     {
         _factory = factory;
@@ -521,6 +529,20 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial string PollingIntervalMs { get; set; } = "500";
 
+    /// <summary>周期行内错误文案（通过为 null）</summary>
+    public string? PollingIntervalError
+        => TryParseInterval(PollingIntervalMs, out _) ? null : LangStrings.Get("Val_IntervalRange");
+
+    partial void OnPollingIntervalMsChanged(string value)
+    {
+        OnPropertyChanged(nameof(PollingIntervalError));
+        if (TryParseInterval(value, out var interval) && interval != _lastValidIntervalMs)
+        {
+            _lastValidIntervalMs = interval;
+            RaiseConfigChanged();
+        }
+    }
+
     /// <summary>新点位：读取功能码</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewPointDataTypeOptions))]
@@ -669,6 +691,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             }
 
             SelectedPollPoint = newRows[0];
+            RaiseConfigChanged();
         }
 
         SetPollStatus("Poll_PointsAdded", added, skipped);
@@ -697,6 +720,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var index = PollPoints.IndexOf(SelectedPollPoint);
         PollPoints.Remove(SelectedPollPoint);
         SelectedPollPoint = PollPoints.Count > 0 ? PollPoints[Math.Min(index, PollPoints.Count - 1)] : null;
+        RaiseConfigChanged();
     }
 
     /// <summary>移除全部轮询点位；正在轮询时同步停止</summary>
@@ -716,6 +740,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
         SelectedPollPoint = null;
         SetPollStatus("Poll_Stopped");
+        RaiseConfigChanged();
     }
 
     /// <summary>启动轮询：校验连接与点位，启动 UI 层轮询循环</summary>
@@ -848,6 +873,12 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     #region 私有方法
 
+    private static bool TryParseInterval(string text, out int interval)
+        => int.TryParse(text, out interval) && interval > 0;
+
+    private void RaiseConfigChanged()
+        => ConfigChanged?.Invoke(this, EventArgs.Empty);
+
     private void DisconnectCore()
     {
         _client?.Disconnect();
@@ -892,14 +923,9 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return null;
         }
 
-        if (!int.TryParse(PollingIntervalMs, out var interval))
-        {
-            return null;
-        }
-
         return new PollingConfig
         {
-            IntervalMs = interval,
+            IntervalMs = _lastValidIntervalMs,
             Points = PollPoints
                 .Select(p => new PollPointConfig { SlaveId = p.SlaveId, FunctionCode = p.FunctionCode, Address = p.Address, DataType = p.DataType })
                 .ToList(),
@@ -1001,6 +1027,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         RefreshStatusLocalization();
         OnPropertyChanged(nameof(GroupDisplay));
         OnPropertyChanged(nameof(WriteCountText));
+        OnPropertyChanged(nameof(PollingIntervalError));
         foreach (var point in PollPoints)
         {
             point.RefreshLocalization();

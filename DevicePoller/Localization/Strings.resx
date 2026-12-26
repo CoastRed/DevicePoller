@@ -634,6 +634,7 @@
   <data name="Val_SlaveIdRange" xml:space="preserve"><value>从站号须为 {0}-{1} 的整数</value></data>
   <data name="Val_AddressRange" xml:space="preserve"><value>地址须为 0-65535 的整数</value></data>
   <data name="Val_CountRange" xml:space="preserve"><value>数量须为 1-65535 的整数</value></data>
+  <data name="Val_IntervalRange" xml:space="preserve"><value>周期须为正整数（毫秒）</value></data>
   <!-- 移动端监控点位编辑 -->
   <data name="Mobile_AddPoint" xml:space="preserve"><value>新增点位</value></data>
   <data name="Mobile_TagFilter" xml:space="preserve"><value>标签筛选</value></data>

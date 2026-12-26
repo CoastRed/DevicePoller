@@ -235,6 +235,8 @@
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Interval}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                         <TextBox Width="85" Text="{Binding PollingIntervalMs}" />
+                                        <TextBlock Classes="formError" Margin="0" VerticalAlignment="Center" Text="{Binding PollingIntervalError}"
+                                                   IsVisible="{Binding PollingIntervalError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                     </StackPanel>
                                 </WrapPanel>
                             </DockPanel>

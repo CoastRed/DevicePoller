@@ -51,13 +51,13 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
                 connection.ApplyPollingConfig(config.Polling);
             }
 
-            Connections.Add(connection);
+            AddTrackedConnection(connection);
         }
 
         if (Connections.Count == 0)
         {
             // 默认连接指向本机 1502 端口，可连内置模拟从站
-            Connections.Add(new ConnectionViewModel(
+            AddTrackedConnection(new ConnectionViewModel(
                 factory,
                 LangStrings.Format("Main_DefaultConnectionName", 1),
                 new ModbusConnectionSettings(),
@@ -127,7 +127,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         }
 
         var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group);
-        Connections.Add(connection);
+        AddTrackedConnection(connection);
         RefreshGroupFilters();
         SelectedConnection = connection;
         OnProjectChanged();
@@ -221,6 +221,13 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     private void OnProjectChanged()
         => ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+    // 订阅须在恢复轮询配置之后，避免加载过程触发保存
+    private void AddTrackedConnection(ConnectionViewModel connection)
+    {
+        connection.ConfigChanged += (_, _) => OnProjectChanged();
+        Connections.Add(connection);
+    }
 
     /// <summary>语言热切换后刷新未分组筛选名与计算文案</summary>
     protected override void OnCultureChangedCore()
