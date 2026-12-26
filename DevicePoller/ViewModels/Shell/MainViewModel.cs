@@ -259,6 +259,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
                 ? string.Empty
                 : Localizer.Current.CurrentCulture.Name,
             Log = { MinimumLevel = Config.LogLevel, HexValuesEnabled = Config.HexValuesEnabled },
+            Theme = { Name = Config.Theme },
             Connections = Client.ExportConnections(),
             MonitorGroups = Monitor.ExportMonitorGroups(),
             MonitorWriteScripts = Monitor.ExportMonitorWriteScripts(),

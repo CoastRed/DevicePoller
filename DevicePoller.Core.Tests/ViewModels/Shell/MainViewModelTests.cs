@@ -294,6 +294,17 @@ public sealed class MainViewModelTests
         Assert.True(store.LastSaved.Log.HexValuesEnabled);
     }
 
+    [Fact]
+    public void 切换主题_保存工程时保留主题()
+    {
+        var store = new StubProjectStore();
+        var main = CreateMain(projectStore: store);
+
+        main.Config.Theme = "Dark";
+
+        Assert.Equal("Dark", store.LastSaved?.Theme.Name);
+    }
+
     private static MainViewModel CreateMain(IUpdateService? updateService = null, IDialogService? dialogService = null, StubProjectStore? projectStore = null)
     {
         var project = new PollerProject();
