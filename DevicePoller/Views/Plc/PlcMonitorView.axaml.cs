@@ -26,15 +26,31 @@ public partial class PlcMonitorView : UserControl
     private void OnCloseScriptDialogClick(object? sender, RoutedEventArgs e)
         => ScriptManagerToggle.IsChecked = false;
 
-    /// <summary>按 Esc 收起已打开的一键写入脚本弹框</summary>
+    /// <summary>按 Esc 收起已打开的一键写入脚本或趋势曲线弹框</summary>
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && ScriptManagerToggle.IsChecked == true)
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (ScriptManagerToggle.IsChecked == true)
         {
             e.Handled = true;
             ScriptManagerToggle.IsChecked = false;
         }
+        else if (DataContext is PlcMonitorViewModel { IsTrendOpen: true } viewModel)
+        {
+            e.Handled = true;
+            viewModel.IsTrendOpen = false;
+        }
     }
+
+    private void OnTrendCursorMoved(DateTime time)
+        => (DataContext as PlcMonitorViewModel)?.SetTrendCursor(time);
+
+    private void OnTrendZoomed()
+        => (DataContext as PlcMonitorViewModel)?.HoldTrendView();
 
     /// <summary>搜索框文本变化兜底：绕过绑定时序直接驱动过滤刷新</summary>
     private void OnSearchTextChanged(object? sender, RoutedEventArgs e)

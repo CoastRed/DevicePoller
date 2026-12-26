@@ -2,7 +2,7 @@ using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
-
+using System.Text.Json.Serialization;
 
 namespace DevicePoller.Core.Configuration;
 
@@ -14,6 +14,16 @@ public sealed class LogSettings
 
     /// <summary>通讯日志是否附带值十六进制（原始帧 hex 需传输层钩子，见 PRD FR-104 说明）</summary>
     public bool HexValuesEnabled { get; set; }
+}
+
+/// <summary>历史记录保留配置（本机偏好）</summary>
+public sealed class HistorySettings
+{
+    /// <summary>保留天数</summary>
+    public int RetentionDays { get; set; } = 7;
+
+    /// <summary>历史库容量上限（MB）</summary>
+    public int MaxSizeMb { get; set; } = 500;
 }
 
 /// <summary>自动更新配置（持久化于工程文件）</summary>
@@ -34,6 +44,15 @@ public sealed class ConnectionConfig
 
     /// <summary>连接参数</summary>
     public ModbusConnectionSettings Settings { get; set; } = new();
+
+    /// <summary>只读模式：禁止对该连接发出任何写请求</summary>
+    public bool IsReadOnly { get; set; }
+
+    /// <summary>轮询时是否合并相邻点位为一个请求（连接页与监控页共用）</summary>
+    public bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的未配置地址数</summary>
+    public int MergeGap { get; set; }
 
     /// <summary>轮询定义；null 表示未配置</summary>
     public PollingConfig? Polling { get; set; }
@@ -59,6 +78,59 @@ public sealed class MonitorPointConfig
 
     /// <summary>用户标签（不含连接名标签；逗号分隔展示）</summary>
     public List<string> Tags { get; set; } = [];
+
+    /// <summary>倍率：显示值 = 原始值 × 倍率 + 偏移</summary>
+    public decimal Scale { get; set; } = 1m;
+
+    /// <summary>偏移</summary>
+    public decimal Offset { get; set; }
+
+    /// <summary>单位</summary>
+    public string Unit { get; set; } = string.Empty;
+
+    /// <summary>显示小数位；null 表示按数值本身显示</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Decimals { get; set; }
+
+    /// <summary>位号 0～15（仅 16 位寄存器）；null 表示按整个值解析</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BitIndex { get; set; }
+
+    /// <summary>枚举映射文本，如 "0=停止, 1=运行"</summary>
+    public string EnumMap { get; set; } = string.Empty;
+
+    /// <summary>监控运行时是否录制该点位</summary>
+    public bool IsRecorded { get; set; }
+
+    /// <summary>下限（工程值）；null 表示不检查</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LowLimit { get; set; }
+
+    /// <summary>上限（工程值）；null 表示不检查</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? HighLimit { get; set; }
+
+    /// <summary>按点位的区与类型整理后的换算配置</summary>
+    public PointValueTransform ToTransform() => new PointValueTransform
+    {
+        Scale = Scale,
+        Offset = Offset,
+        Unit = Unit,
+        Decimals = Decimals,
+        BitIndex = BitIndex,
+        EnumMap = EnumMap,
+    }.Normalize(FunctionCode, DataType);
+
+    /// <summary>写入换算配置（工程导出用）</summary>
+    public void SetTransform(PointValueTransform transform)
+    {
+        Scale = transform.Scale;
+        Offset = transform.Offset;
+        Unit = transform.Unit;
+        Decimals = transform.Decimals;
+        BitIndex = transform.BitIndex;
+        EnumMap = transform.EnumMap;
+    }
 }
 
 /// <summary>监控点位分组（绑定一个已保存连接，点位为一次性复制的独立副本）</summary>
@@ -131,6 +203,9 @@ public sealed class PollerProject
 
     /// <summary>自动更新配置</summary>
     public UpdateSettings Update { get; set; } = new();
+
+    /// <summary>历史记录保留配置</summary>
+    public HistorySettings History { get; set; } = new();
 
     /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
     public List<SocketSessionConfig> SocketSessions { get; set; } = [];

@@ -634,6 +634,51 @@
   <data name="Val_SlaveIdRange" xml:space="preserve"><value>Slave ID must be an integer from {0} to {1}</value></data>
   <data name="Val_AddressRange" xml:space="preserve"><value>Address must be an integer from 0 to 65535</value></data>
   <data name="Val_CountRange" xml:space="preserve"><value>Count must be an integer from 1 to 65535</value></data>
+  <data name="Status_WriteUnknown" xml:space="preserve"><value>Write outcome unknown, read back to confirm: {0}</value></data>
+  <data name="Status_WriteValueUnknown" xml:space="preserve"><value>Outcome of writing {0} is unknown, read back to confirm: {1}</value></data>
+  <data name="Mon_RunScriptTitle" xml:space="preserve"><value>Run write script</value></data>
+  <data name="Mon_RunScriptMessage" xml:space="preserve"><value>Run script &quot;{0}&quot;? {2} step(s) will be written to {1}.</value></data>
+  <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
+  <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>Traffic</value></data>
+  <data name="Trace_Record" xml:space="preserve"><value>Record traffic</value></data>
+  <data name="Trace_FailuresOnly" xml:space="preserve"><value>Failures only</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Trace_Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Trace_Direction" xml:space="preserve"><value>Dir.</value></data>
+  <data name="Trace_Read" xml:space="preserve"><value>Read</value></data>
+  <data name="Trace_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Trace_Function" xml:space="preserve"><value>Function</value></data>
+  <data name="Trace_Elapsed" xml:space="preserve"><value>Time(ms)</value></data>
+  <data name="Trace_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Trace_Frames" xml:space="preserve"><value>Raw frames (serial RTU)</value></data>
+  <data name="Trace_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Trace_Exception" xml:space="preserve"><value>Exception {0}: {1}</value></data>
+  <data name="Config_Project" xml:space="preserve"><value>Project</value></data>
+  <data name="Config_ProjectHint" xml:space="preserve"><value>Export connections, points, scripts, simulator and debug sessions to one file for use on another device</value></data>
+  <data name="Config_ExportProject" xml:space="preserve"><value>Export project</value></data>
+  <data name="Config_ImportProject" xml:space="preserve"><value>Import project</value></data>
+  <data name="Config_ProjectFileType" xml:space="preserve"><value>Project file</value></data>
+  <data name="Config_ExportConfirm" xml:space="preserve"><value>The exported file contains device addresses, points and other site information. Continue?</value></data>
+  <data name="Config_Exported" xml:space="preserve"><value>Project exported</value></data>
+  <data name="Config_ExportFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="Config_ImportConfirm" xml:space="preserve"><value>Replace the current project with &quot;{0}&quot;? The current project is backed up to {1} first</value></data>
+  <data name="Config_Imported" xml:space="preserve"><value>Project imported. Restart the app to apply; changes made before restarting are not saved</value></data>
+  <data name="Config_ImportExit" xml:space="preserve"><value>Import finished. Close the app now? The new project loads on next start</value></data>
+  <data name="Config_ImportFailed" xml:space="preserve"><value>Import failed: {0}</value></data>
+  <data name="Import_ErrInvalid" xml:space="preserve"><value>Not a valid project file</value></data>
+  <data name="Import_ErrNewerVersion" xml:space="preserve"><value>This project was created by a newer DevicePoller. Please update first</value></data>
+  <data name="Project_NewerTitle" xml:space="preserve"><value>Newer project version</value></data>
+  <data name="Project_NewerMessage" xml:space="preserve"><value>This project was saved by a newer DevicePoller. To avoid data loss, changes in this session are not saved. Please update.</value></data>
+  <data name="Conn_Polling" xml:space="preserve"><value>Polling</value></data>
+  <data name="Conn_MergeReads" xml:space="preserve"><value>Merge adjacent points</value></data>
+  <data name="Conn_MergeGap" xml:space="preserve"><value>Merge gap</value></data>
+  <data name="Conn_WriteProtection" xml:space="preserve"><value>Write protection</value></data>
+  <data name="Conn_ReadOnly" xml:space="preserve"><value>Read-only (block writes)</value></data>
+  <data name="Conn_ReadOnlyBadge" xml:space="preserve"><value>Read-only</value></data>
+  <data name="Status_PortBusy" xml:space="preserve"><value>Serial port {0} is in use (serial debug session or another program)</value></data>
+  <data name="Val_IntervalRange" xml:space="preserve"><value>Interval must be a positive integer (ms)</value></data>
   <!-- Mobile monitor point editing -->
   <data name="Mobile_AddPoint" xml:space="preserve"><value>Add point</value></data>
   <data name="Mobile_TagFilter" xml:space="preserve"><value>Tag filter</value></data>
@@ -665,4 +710,98 @@
   <data name="Mobile_Options" xml:space="preserve"><value>Options</value></data>
   <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>Suffix {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>No sessions yet. Tap "New session" below to start debugging</value></data>
+  <data name="Mon_Transform" xml:space="preserve"><value>Scaling</value></data>
+  <data name="Mon_TransformAndBit" xml:space="preserve"><value>Scaling / bit</value></data>
+  <data name="Mon_Scale" xml:space="preserve"><value>Scale</value></data>
+  <data name="Mon_Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Mon_Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mon_Decimals" xml:space="preserve"><value>Decimals</value></data>
+  <data name="Mon_BitIndex" xml:space="preserve"><value>Bit</value></data>
+  <data name="Mon_BitIndexHint" xml:space="preserve"><value>0-15, 16-bit registers only</value></data>
+  <data name="Mon_EnumMap" xml:space="preserve"><value>Value labels</value></data>
+  <data name="Mon_EnumMapHint" xml:space="preserve"><value>e.g. 0=Stop, 1=Run</value></data>
+  <data name="Mon_TransformFormula" xml:space="preserve"><value>Shown value = raw × scale + offset</value></data>
+  <data name="Mon_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Mon_RawValue" xml:space="preserve"><value>Raw value {0}</value></data>
+  <data name="Mon_ScaleChangeTitle" xml:space="preserve"><value>Script values will use the new scaling</value></data>
+  <data name="Mon_ScaleChangeMessage" xml:space="preserve"><value>Write scripts use this point. Their values are not rewritten and will be converted with the new scale and offset when run. Apply anyway?</value></data>
+  <data name="Val_Scale" xml:space="preserve"><value>Scale must be a non-zero number</value></data>
+  <data name="Val_Offset" xml:space="preserve"><value>Offset must be a number</value></data>
+  <data name="Val_Decimals" xml:space="preserve"><value>Decimals must be an integer from 0 to 10</value></data>
+  <data name="Val_BitIndex" xml:space="preserve"><value>Bit must be an integer from 0 to 15</value></data>
+  <data name="Val_BitType" xml:space="preserve"><value>Bit applies only to 16-bit register types</value></data>
+  <data name="Val_EnumMap" xml:space="preserve"><value>Use value=label pairs separated by commas, without repeated values</value></data>
+  <data name="Csv_Menu" xml:space="preserve"><value>Point list</value></data>
+  <data name="Csv_Import" xml:space="preserve"><value>Import points</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Export points</value></data>
+  <data name="Csv_Template" xml:space="preserve"><value>Download template</value></data>
+  <data name="Csv_ImportAction" xml:space="preserve"><value>Import</value></data>
+  <data name="Csv_Exported" xml:space="preserve"><value>Points exported</value></data>
+  <data name="Csv_TemplateSaved" xml:space="preserve"><value>Template saved</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>Could not read the file: {0}</value></data>
+  <data name="Csv_WriteFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="Csv_MissingColumns" xml:space="preserve"><value>Cannot import, missing columns: {0}</value></data>
+  <data name="Csv_Preview" xml:space="preserve"><value>{0} to import, {1} duplicates, {2} invalid rows.</value></data>
+  <data name="Csv_ErrorLine" xml:space="preserve"><value>Line {0}: {1}</value></data>
+  <data name="Csv_MoreErrors" xml:space="preserve"><value>{0} more invalid rows not listed</value></data>
+  <data name="Csv_Imported" xml:space="preserve"><value>Imported {0} points, skipped {1} duplicates and {2} invalid rows</value></data>
+  <data name="Csv_ErrConnection" xml:space="preserve"><value>Unknown connection</value></data>
+  <data name="Csv_ErrSlaveId" xml:space="preserve"><value>Slave ID must be 0-255</value></data>
+  <data name="Csv_ErrFunction" xml:space="preserve"><value>Function code must be 1-4</value></data>
+  <data name="Csv_ErrAddress" xml:space="preserve"><value>Address out of range</value></data>
+  <data name="Csv_ErrDataType" xml:space="preserve"><value>Invalid data type for the function code</value></data>
+  <data name="Csv_ErrQuote" xml:space="preserve"><value>Unterminated quote</value></data>
+  <data name="Scan_Tab" xml:space="preserve"><value>Scan</value></data>
+  <data name="Scan_Timeout" xml:space="preserve"><value>Timeout (ms)</value></data>
+  <data name="Scan_FirstSlave" xml:space="preserve"><value>First slave ID</value></data>
+  <data name="Scan_LastSlave" xml:space="preserve"><value>Last slave ID</value></data>
+  <data name="Scan_EndAddress" xml:space="preserve"><value>End address</value></data>
+  <data name="Scan_Slaves" xml:space="preserve"><value>Scan slaves</value></data>
+  <data name="Scan_Addresses" xml:space="preserve"><value>Scan addresses</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>Cancel scan</value></data>
+  <data name="Scan_ToPolling" xml:space="preserve"><value>Add to polling</value></data>
+  <data name="Scan_ToMonitor" xml:space="preserve"><value>Add to monitor</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="Scan_SlavesDone" xml:space="preserve"><value>Done, {0} slaves found</value></data>
+  <data name="Scan_AddressesDone" xml:space="preserve"><value>Done, {0} readable addresses</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>Scan cancelled, results kept</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>Scan failed: {0}</value></data>
+  <data name="Scan_NoResponse" xml:space="preserve"><value>No response from the slave, scan stopped</value></data>
+  <data name="Scan_IllegalFunction" xml:space="preserve"><value>Function code not supported by the slave, scan stopped</value></data>
+  <data name="Scan_Readable" xml:space="preserve"><value>Readable</value></data>
+  <data name="Scan_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Scan_OnlineException" xml:space="preserve"><value>Online (exception {0})</value></data>
+  <data name="Scan_AddedPolling" xml:space="preserve"><value>Added {0} polling points, skipped {1} duplicates</value></data>
+  <data name="Scan_AddedMonitor" xml:space="preserve"><value>Added {0} monitor points, skipped {1} duplicates</value></data>
+  <data name="Scan_TooManyPoints" xml:space="preserve"><value>This would create {0} points (limit {1}). Narrow the scan range.</value></data>
+  <data name="Mon_PointSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Hist_Menu" xml:space="preserve"><value>History</value></data>
+  <data name="Hist_Record" xml:space="preserve"><value>Record this point</value></data>
+  <data name="Hist_Recording" xml:space="preserve"><value>Recording</value></data>
+  <data name="Hist_RecordedCount" xml:space="preserve"><value>{0} points set to record while monitoring. Turn it on in a point's Settings.</value></data>
+  <data name="Hist_From" xml:space="preserve"><value>From</value></data>
+  <data name="Hist_To" xml:space="preserve"><value>To</value></data>
+  <data name="Hist_Export" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Hist_Exporting" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="Hist_Exported" xml:space="preserve"><value>Exported {0} records</value></data>
+  <data name="Hist_InvalidRange" xml:space="preserve"><value>Use yyyy-MM-dd HH:mm:ss, with From not after To</value></data>
+  <data name="Hist_RetentionDays" xml:space="preserve"><value>Keep (days)</value></data>
+  <data name="Hist_MaxSize" xml:space="preserve"><value>Size limit (MB)</value></data>
+  <data name="Mon_LowLimit" xml:space="preserve"><value>Low limit</value></data>
+  <data name="Mon_HighLimit" xml:space="preserve"><value>High limit</value></data>
+  <data name="Val_Limit" xml:space="preserve"><value>Limits must be numbers or empty</value></data>
+  <data name="Val_LimitOrder" xml:space="preserve"><value>Low limit cannot exceed high limit</value></data>
+  <data name="Trend_Menu" xml:space="preserve"><value>Trend</value></data>
+  <data name="Trend_Title" xml:space="preserve"><value>Trend chart</value></data>
+  <data name="Trend_Subtitle" xml:space="preserve"><value>Up to 8 lines. Live data comes from monitoring; history covers recorded points only</value></data>
+  <data name="Trend_Live" xml:space="preserve"><value>Live</value></data>
+  <data name="Trend_History" xml:space="preserve"><value>History</value></data>
+  <data name="Trend_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Trend_Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Trend_Load" xml:space="preserve"><value>Load</value></data>
+  <data name="Trend_Loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="Trend_Loaded" xml:space="preserve"><value>Loaded {0} samples</value></data>
+  <data name="Trend_NoHistory" xml:space="preserve"><value>No records for the selected points in this range (only recorded points have history)</value></data>
+  <data name="Trend_LoadFailed" xml:space="preserve"><value>Load failed: {0}</value></data>
+  <data name="Trend_TooMany" xml:space="preserve"><value>At most {0} lines can be shown</value></data>
 </root>

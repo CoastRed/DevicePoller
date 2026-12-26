@@ -1,4 +1,5 @@
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 
 namespace DevicePoller.Models;
 
@@ -91,6 +92,29 @@ internal static class RegisterPanelParse
 /// </summary>
 internal static class RegisterRowFormat
 {
+    /// <summary>轮询结果 → 展示行；寄存器区的 Bool 为历史无效组合，按 Int16 解释</summary>
+    public static RegisterRow From(PollPointSpec spec, PointValue value)
+    {
+        if (spec.IsBit)
+        {
+            return new RegisterRow(spec.Address, value.Bit ? "True" : "False", string.Empty);
+        }
+
+        var start = spec.Address;
+        ReadOnlySpan<ushort> regs = value.Registers;
+        return (spec.DataType switch
+        {
+            RegisterDataType.UInt16 => FromUInt16s(start, ModbusValueCodec.ToUInt16s(regs)),
+            RegisterDataType.Int32 => FromInt32s(start, ModbusValueCodec.ToInt32s(regs)),
+            RegisterDataType.UInt32 => FromUInt32s(start, ModbusValueCodec.ToUInt32s(regs)),
+            RegisterDataType.Int64 => FromInt64s(start, ModbusValueCodec.ToInt64s(regs)),
+            RegisterDataType.UInt64 => FromUInt64s(start, ModbusValueCodec.ToUInt64s(regs)),
+            RegisterDataType.Float32 => FromFloat32s(start, ModbusValueCodec.ToFloat32s(regs)),
+            RegisterDataType.Float64 => FromFloat64s(start, ModbusValueCodec.ToFloat64s(regs)),
+            _ => FromInt16s(start, ModbusValueCodec.ToInt16s(regs)),
+        })[0];
+    }
+
     public static RegisterRow[] FromInt16s(ushort start, short[] values)
         => Build(start, values, 1, v => v.ToString(), ModbusValueCodec.FromInt16);
 

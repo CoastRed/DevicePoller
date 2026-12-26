@@ -1,13 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Dialogs;
 
 /// <summary>对话框结果：连接名、分组与参数</summary>
-public sealed record ConnectionDialogResult(string Name, string Group, ModbusConnectionSettings Settings);
+public sealed record ConnectionDialogResult(
+    string Name,
+    string Group,
+    ModbusConnectionSettings Settings,
+    bool IsReadOnly = false,
+    bool MergeReads = true,
+    int MergeGap = 0);
 
 /// <summary>
 /// 新建/编辑连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
@@ -83,7 +90,7 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>传输类型显示名（分段切换，默认 Modbus Tcp）</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Transport))]
-    [NotifyPropertyChangedFor(nameof(IsTcp))]
+    [NotifyPropertyChangedFor(nameof(UsesNetwork))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
     public partial string TransportDisplay { get; set; }
 
@@ -110,6 +117,24 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>多寄存器排列方式（默认 ABCD 标准大端）</summary>
     [ObservableProperty]
     public partial RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
+
+    /// <summary>轮询时合并相邻点位</summary>
+    [ObservableProperty]
+    public partial bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的地址数</summary>
+    [ObservableProperty]
+    public partial string MergeGap { get; set; } = "0";
+
+    /// <summary>合并间隙输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasMergeGapError { get; set; }
+
+    partial void OnMergeGapChanged(string value) => HasMergeGapError = false;
+
+    /// <summary>只读模式（禁止写入）</summary>
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
 
     /// <summary>超时（毫秒，默认 1000）</summary>
     [ObservableProperty]
@@ -157,8 +182,8 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>传输类型枚举（由显示名映射）</summary>
     public ModbusTransport Transport => ModbusTransportDisplay.ToTransport(TransportDisplay);
 
-    /// <summary>TCP 参数区显隐</summary>
-    public bool IsTcp => Transport == ModbusTransport.Tcp;
+    /// <summary>地址 / 端口参数区显隐（Tcp 与 Rtu over Tcp）</summary>
+    public bool UsesNetwork => Transport != ModbusTransport.Rtu;
 
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;
@@ -194,6 +219,14 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
             return;
         }
 
+        var mergeGap = 0;
+        if (MergeReads && (!int.TryParse(MergeGap, out mergeGap) || mergeGap is < 0 or >= PollPlanner.MaxRegistersPerRequest))
+        {
+            HasMergeGapError = true;
+            ErrorMessage = LangStrings.Get("Status_InvalidParams");
+            return;
+        }
+
         Result = new ConnectionDialogResult(
             Name.Trim(),
             string.IsNullOrWhiteSpace(Group) ? string.Empty : Group.Trim(),
@@ -208,7 +241,10 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
                 StopBits = StopBits,
                 TimeoutMilliseconds = timeoutValue,
                 RegisterWordOrder = WordOrder,
-            });
+            },
+            IsReadOnly,
+            MergeReads,
+            mergeGap);
         ConfirmRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -227,6 +263,7 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
         HasPortError = false;
         HasBaudRateError = false;
         HasTimeoutError = false;
+        HasMergeGapError = false;
     }
 
     partial void OnNameChanged(string value) => HasNameError = false;

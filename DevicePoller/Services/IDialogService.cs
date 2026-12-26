@@ -11,6 +11,10 @@ public interface IDialogService
     /// <summary>显示删除确认对话框；返回 true 表示确认执行</summary>
     Task<bool> ShowConfirmAsync(string title, string message);
 
+    /// <summary>显示非破坏性操作的确认框（按钮用指定文案、不带删除提示）；默认实现退回删除样式</summary>
+    Task<bool> ShowActionConfirmAsync(string title, string message, string confirmText)
+        => ShowConfirmAsync(title, message);
+
     /// <summary>显示新版本提示对话框；返回 true 表示立即更新，false 表示稍后</summary>
     Task<bool> ShowUpdatePromptAsync(string title, string message)
         => Task.FromResult(false);

@@ -24,6 +24,12 @@ public partial class MonitorPointFormView : UserControl
         nameof(PlcMonitorViewModel.NewPointName),
         nameof(PlcMonitorViewModel.NewPointTags),
         nameof(PlcMonitorViewModel.SelectedTagSuggestion),
+        nameof(PlcMonitorViewModel.NewPointScale),
+        nameof(PlcMonitorViewModel.NewPointOffset),
+        nameof(PlcMonitorViewModel.NewPointUnit),
+        nameof(PlcMonitorViewModel.NewPointDecimals),
+        nameof(PlcMonitorViewModel.NewPointBitIndex),
+        nameof(PlcMonitorViewModel.NewPointEnumMap),
     ];
 
     /// <summary>源连接是否锁定：从分组页进入时隐藏选择器、只显示分组名</summary>
@@ -116,7 +122,13 @@ public partial class MonitorPointFormView : UserControl
         string Count,
         RegisterDataType DataType,
         string Name,
-        string Tags)
+        string Tags,
+        string Scale,
+        string Offset,
+        string Unit,
+        string Decimals,
+        string BitIndex,
+        string EnumMap)
     {
         public static MonitorPointDraft Capture(PlcMonitorViewModel viewModel)
             => new(
@@ -127,7 +139,13 @@ public partial class MonitorPointFormView : UserControl
                 viewModel.NewPointCount,
                 viewModel.NewPointDataType,
                 viewModel.NewPointName,
-                viewModel.NewPointTags);
+                viewModel.NewPointTags,
+                viewModel.NewPointScale,
+                viewModel.NewPointOffset,
+                viewModel.NewPointUnit,
+                viewModel.NewPointDecimals,
+                viewModel.NewPointBitIndex,
+                viewModel.NewPointEnumMap);
 
         public void Restore(PlcMonitorViewModel viewModel)
         {
@@ -140,6 +158,12 @@ public partial class MonitorPointFormView : UserControl
             viewModel.NewPointName = Name;
             viewModel.NewPointTags = Tags;
             viewModel.SelectedTagSuggestion = null;
+            viewModel.NewPointScale = Scale;
+            viewModel.NewPointOffset = Offset;
+            viewModel.NewPointUnit = Unit;
+            viewModel.NewPointDecimals = Decimals;
+            viewModel.NewPointBitIndex = BitIndex;
+            viewModel.NewPointEnumMap = EnumMap;
         }
     }
 

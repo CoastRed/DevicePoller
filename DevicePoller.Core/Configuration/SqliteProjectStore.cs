@@ -22,6 +22,7 @@ public sealed class SqliteProjectStore : IProjectStore
     private const string LogKey = "log";
     private const string ThemeKey = "theme";
     private const string UpdateKey = "update";
+    private const string HistoryKey = "history";
 
     private readonly object _sync = new();
     private readonly string _legacyProjectFilePath;
@@ -214,6 +215,7 @@ public sealed class SqliteProjectStore : IProjectStore
             Log = Deserialize(info, LogKey, PollerProjectJsonContext.Default.LogSettings) ?? new LogSettings(),
             Theme = Deserialize(info, ThemeKey, PollerProjectJsonContext.Default.ThemeSettings) ?? new ThemeSettings(),
             Update = Deserialize(info, UpdateKey, PollerProjectJsonContext.Default.UpdateSettings) ?? new UpdateSettings(),
+            History = Deserialize(info, HistoryKey, PollerProjectJsonContext.Default.HistorySettings) ?? new HistorySettings(),
             Connections = ReadRows("connections", PollerProjectJsonContext.Default.ConnectionConfig),
             MonitorGroups = ReadRows("monitor_groups", PollerProjectJsonContext.Default.MonitorGroupConfig),
             MonitorWriteScripts = ReadRows("monitor_write_scripts", PollerProjectJsonContext.Default.MonitorWriteScriptConfig),
@@ -258,6 +260,7 @@ public sealed class SqliteProjectStore : IProjectStore
             [LogKey, Serialize(project.Log, PollerProjectJsonContext.Default.LogSettings)],
             [ThemeKey, Serialize(project.Theme, PollerProjectJsonContext.Default.ThemeSettings)],
             [UpdateKey, Serialize(project.Update, PollerProjectJsonContext.Default.UpdateSettings)],
+            [HistoryKey, Serialize(project.History, PollerProjectJsonContext.Default.HistorySettings)],
         ]);
         ReplaceRows(transaction, "connections", ["sort_order", "name", "group_name", "payload"],
             project.Connections.Select((item, index) => new object?[]

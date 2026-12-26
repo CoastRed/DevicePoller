@@ -11,7 +11,7 @@
         x:DataType="vm:ConnectionDialogViewModel"
         Classes="dialogWindow"
         Title="{Binding DialogTitle}"
-        Width="528">
+        Width="528" MaxHeight="660">
     <Border Margin="24" Classes="modalDialog">
         <Grid RowDefinitions="Auto,*,Auto">
             <!-- 顶部色带（可按住拖动，无右上角关闭按钮） -->
@@ -26,8 +26,10 @@
                 </Grid>
             </Border>
 
-            <!-- 字段区：与移动端覆盖层共用同一控件 -->
-            <views:ConnectionFormView Grid.Row="1" x:Name="Form" />
+            <!-- 字段区：与移动端覆盖层共用同一控件；字段多时（RTU）超出高度上限则滚动，底栏固定可见 -->
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <views:ConnectionFormView x:Name="Form" />
+            </ScrollViewer>
 
             <!-- 统一底栏：主操作在左、取消在右 -->
             <Border Grid.Row="2" Classes="dialogFooter">

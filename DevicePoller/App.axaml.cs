@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using DevicePoller.ViewModels.Shell;
@@ -79,11 +80,18 @@ public partial class App : Application
             // 退出前刷新日志并释放数据库连接（ShutdownRequested 已先完成工程保存）
             desktop.Exit += (_, _) =>
             {
+                services.GetService<HistoryRecorder>()?.Dispose();
                 Log.CloseAndFlush();
                 projectStore.Dispose();
             };
+            mainViewModel.Config.ExitApplication = async () =>
+            {
+                await mainViewModel.CleanupSessionsForExitAsync();
+                desktop.Shutdown();
+            };
             // 主窗口就绪后延迟检查一次更新，不阻塞启动
             _ = mainViewModel.RunStartupUpdateCheckAsync();
+            _ = mainViewModel.WarnIfProjectIsNewerAsync();
             desktop.ShutdownRequested += (s, e) =>
             {
                 // 退出前保存工程并在存在活动串口或落盘任务时异步安全收尾，避免阻塞 UI 或锁死端口
@@ -110,6 +118,20 @@ public partial class App : Application
             var mainView = new MainView { DataContext = mainViewModel };
             singleViewPlatform.MainView = mainView;
             ConfigureMainView(mainView);
+        }
+
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+        {
+            if (Platform.ExitProcess is { } exitProcess)
+            {
+                mainViewModel.Config.ExitApplication = async () =>
+                {
+                    await mainViewModel.CleanupSessionsForExitAsync();
+                    exitProcess();
+                };
+            }
+
+            _ = mainViewModel.WarnIfProjectIsNewerAsync();
         }
 
         base.OnFrameworkInitializationCompleted();

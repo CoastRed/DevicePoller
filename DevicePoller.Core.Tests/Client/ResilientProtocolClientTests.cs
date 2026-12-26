@@ -145,6 +145,37 @@ public sealed class ResilientProtocolClientTests : IDisposable
         Assert.Contains("连接=PLC-C", entry.Message);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 写操作超时或断线_不重发并报告结果未知(bool timeout)
+    {
+        client.Connect();
+        stub.FailWriteTimes = 1;
+        stub.WriteException = timeout ? new TimeoutException() : new IOException("连接已断开");
+
+        var error = Assert.Throws<WriteOutcomeUnknownException>(() => client.WriteSingleRegister(1, 0, 1));
+
+        Assert.Same(stub.WriteException, error.InnerException);
+        Assert.Equal(1, stub.TotalOperations);
+        // 连接立即重建，界面的已连接状态保持可信
+        Assert.True(client.IsConnected);
+        client.ReadHoldingRegisters(1, 0, 1);
+        Assert.Equal(2, stub.ConnectCount);
+    }
+
+    [Fact]
+    public void 写操作发出前连接失败_按原异常抛出()
+    {
+        client.Connect();
+        stub.IsConnectedValue = false;
+        stub.FailConnectTimes = 1;
+
+        Assert.Throws<IOException>(() => client.WriteSingleCoil(1, 0, true));
+
+        Assert.Equal(0, stub.TotalOperations);
+    }
+
     public void Dispose()
     {
         client.Dispose();

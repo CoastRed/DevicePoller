@@ -96,6 +96,10 @@
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="12,10" />
     </Style>
+    <!-- 超限点位卡片；须声明在卡片底色之后才能覆盖 -->
+    <Style Selector="Border.mobileCard.overLimit">
+        <Setter Property="Background" Value="{DynamicResource OverLimitBrush}" />
+    </Style>
     <Style Selector="Border.mobileChip">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         <Setter Property="CornerRadius" Value="999" />

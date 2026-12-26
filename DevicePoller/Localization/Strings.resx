@@ -634,6 +634,51 @@
   <data name="Val_SlaveIdRange" xml:space="preserve"><value>从站号须为 {0}-{1} 的整数</value></data>
   <data name="Val_AddressRange" xml:space="preserve"><value>地址须为 0-65535 的整数</value></data>
   <data name="Val_CountRange" xml:space="preserve"><value>数量须为 1-65535 的整数</value></data>
+  <data name="Status_WriteUnknown" xml:space="preserve"><value>写入结果未知，请读回确认：{0}</value></data>
+  <data name="Status_WriteValueUnknown" xml:space="preserve"><value>写入 {0} 结果未知，请读回确认：{1}</value></data>
+  <data name="Mon_RunScriptTitle" xml:space="preserve"><value>执行写入脚本</value></data>
+  <data name="Mon_RunScriptMessage" xml:space="preserve"><value>执行脚本「{0}」？将向 {1} 写入 {2} 步。</value></data>
+  <data name="Status_ReadOnly" xml:space="preserve"><value>只读连接，已禁止写入</value></data>
+  <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>脚本 {0} 未执行：连接 {1} 为只读</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>通讯记录</value></data>
+  <data name="Trace_Record" xml:space="preserve"><value>记录通讯</value></data>
+  <data name="Trace_FailuresOnly" xml:space="preserve"><value>仅看失败</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>清空</value></data>
+  <data name="Trace_Export" xml:space="preserve"><value>导出</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>时间</value></data>
+  <data name="Trace_Direction" xml:space="preserve"><value>方向</value></data>
+  <data name="Trace_Read" xml:space="preserve"><value>读</value></data>
+  <data name="Trace_Write" xml:space="preserve"><value>写</value></data>
+  <data name="Trace_Function" xml:space="preserve"><value>功能码</value></data>
+  <data name="Trace_Elapsed" xml:space="preserve"><value>耗时(ms)</value></data>
+  <data name="Trace_Result" xml:space="preserve"><value>结果</value></data>
+  <data name="Trace_Frames" xml:space="preserve"><value>原始帧（仅串口 RTU）</value></data>
+  <data name="Trace_Ok" xml:space="preserve"><value>成功</value></data>
+  <data name="Trace_Exception" xml:space="preserve"><value>异常码 {0}：{1}</value></data>
+  <data name="Config_Project" xml:space="preserve"><value>工程</value></data>
+  <data name="Config_ProjectHint" xml:space="preserve"><value>导出连接、点位、脚本、模拟器与调试会话为一个文件，可在另一台设备导入</value></data>
+  <data name="Config_ExportProject" xml:space="preserve"><value>导出工程</value></data>
+  <data name="Config_ImportProject" xml:space="preserve"><value>导入工程</value></data>
+  <data name="Config_ProjectFileType" xml:space="preserve"><value>工程文件</value></data>
+  <data name="Config_ExportConfirm" xml:space="preserve"><value>导出文件包含设备地址、点位等现场信息，请妥善保管。是否继续？</value></data>
+  <data name="Config_Exported" xml:space="preserve"><value>工程已导出</value></data>
+  <data name="Config_ExportFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
+  <data name="Config_ImportConfirm" xml:space="preserve"><value>用「{0}」覆盖当前工程？当前工程会先备份到 {1}</value></data>
+  <data name="Config_Imported" xml:space="preserve"><value>工程已导入，重启应用后生效；重启前的修改不会保存</value></data>
+  <data name="Config_ImportExit" xml:space="preserve"><value>导入完成。现在关闭应用吗？重新打开后生效</value></data>
+  <data name="Config_ImportFailed" xml:space="preserve"><value>导入失败：{0}</value></data>
+  <data name="Import_ErrInvalid" xml:space="preserve"><value>不是有效的工程文件</value></data>
+  <data name="Import_ErrNewerVersion" xml:space="preserve"><value>工程文件来自更新版本的 DevicePoller，请先升级</value></data>
+  <data name="Project_NewerTitle" xml:space="preserve"><value>工程版本较新</value></data>
+  <data name="Project_NewerMessage" xml:space="preserve"><value>当前工程来自更新版本的 DevicePoller。为避免丢失数据，本次运行的修改不会保存，请升级程序。</value></data>
+  <data name="Conn_Polling" xml:space="preserve"><value>轮询</value></data>
+  <data name="Conn_MergeReads" xml:space="preserve"><value>合并相邻点位读取</value></data>
+  <data name="Conn_MergeGap" xml:space="preserve"><value>合并间隙</value></data>
+  <data name="Conn_WriteProtection" xml:space="preserve"><value>写保护</value></data>
+  <data name="Conn_ReadOnly" xml:space="preserve"><value>只读（禁止写入）</value></data>
+  <data name="Conn_ReadOnlyBadge" xml:space="preserve"><value>只读</value></data>
+  <data name="Status_PortBusy" xml:space="preserve"><value>串口 {0} 被占用（串口调试会话或其它程序）</value></data>
+  <data name="Val_IntervalRange" xml:space="preserve"><value>周期须为正整数（毫秒）</value></data>
   <!-- 移动端监控点位编辑 -->
   <data name="Mobile_AddPoint" xml:space="preserve"><value>新增点位</value></data>
   <data name="Mobile_TagFilter" xml:space="preserve"><value>标签筛选</value></data>
@@ -665,4 +710,98 @@
   <data name="Mobile_Options" xml:space="preserve"><value>选项</value></data>
   <data name="Mobile_CustomSuffixSummary" xml:space="preserve"><value>尾串 {0}</value></data>
   <data name="Mobile_SocketEmptyHint" xml:space="preserve"><value>暂无会话，点击下方「新建会话」开始调试</value></data>
+  <data name="Mon_Transform" xml:space="preserve"><value>换算</value></data>
+  <data name="Mon_TransformAndBit" xml:space="preserve"><value>换算 / 位</value></data>
+  <data name="Mon_Scale" xml:space="preserve"><value>倍率</value></data>
+  <data name="Mon_Offset" xml:space="preserve"><value>偏移</value></data>
+  <data name="Mon_Unit" xml:space="preserve"><value>单位</value></data>
+  <data name="Mon_Decimals" xml:space="preserve"><value>小数位</value></data>
+  <data name="Mon_BitIndex" xml:space="preserve"><value>位号</value></data>
+  <data name="Mon_BitIndexHint" xml:space="preserve"><value>0-15，仅 16 位寄存器</value></data>
+  <data name="Mon_EnumMap" xml:space="preserve"><value>枚举映射</value></data>
+  <data name="Mon_EnumMapHint" xml:space="preserve"><value>如 0=停止, 1=运行</value></data>
+  <data name="Mon_TransformFormula" xml:space="preserve"><value>显示值 = 原始值 × 倍率 + 偏移</value></data>
+  <data name="Mon_Apply" xml:space="preserve"><value>应用</value></data>
+  <data name="Mon_RawValue" xml:space="preserve"><value>原始值 {0}</value></data>
+  <data name="Mon_ScaleChangeTitle" xml:space="preserve"><value>脚本写入值将按新倍率换算</value></data>
+  <data name="Mon_ScaleChangeMessage" xml:space="preserve"><value>该点位被写入脚本引用。脚本里的数值不会改写，执行时将按新的倍率和偏移换算后写入设备。确认应用？</value></data>
+  <data name="Val_Scale" xml:space="preserve"><value>倍率须为非零数值</value></data>
+  <data name="Val_Offset" xml:space="preserve"><value>偏移须为数值</value></data>
+  <data name="Val_Decimals" xml:space="preserve"><value>小数位须为 0-10 的整数</value></data>
+  <data name="Val_BitIndex" xml:space="preserve"><value>位号须为 0-15 的整数</value></data>
+  <data name="Val_BitType" xml:space="preserve"><value>位号仅用于寄存器区的 16 位类型</value></data>
+  <data name="Val_EnumMap" xml:space="preserve"><value>枚举映射格式应为 值=文字，多项用逗号分隔且值不重复</value></data>
+  <data name="Csv_Menu" xml:space="preserve"><value>点表</value></data>
+  <data name="Csv_Import" xml:space="preserve"><value>导入点位表</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>导出点位表</value></data>
+  <data name="Csv_Template" xml:space="preserve"><value>下载模板</value></data>
+  <data name="Csv_ImportAction" xml:space="preserve"><value>导入</value></data>
+  <data name="Csv_Exported" xml:space="preserve"><value>点位表已导出</value></data>
+  <data name="Csv_TemplateSaved" xml:space="preserve"><value>模板已保存</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>读取文件失败：{0}</value></data>
+  <data name="Csv_WriteFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
+  <data name="Csv_MissingColumns" xml:space="preserve"><value>无法导入，缺少列：{0}</value></data>
+  <data name="Csv_Preview" xml:space="preserve"><value>可导入 {0} 个，重复 {1} 个，错误 {2} 行。</value></data>
+  <data name="Csv_ErrorLine" xml:space="preserve"><value>第 {0} 行：{1}</value></data>
+  <data name="Csv_MoreErrors" xml:space="preserve"><value>另有 {0} 行错误未列出</value></data>
+  <data name="Csv_Imported" xml:space="preserve"><value>已导入 {0} 个点位，跳过重复 {1} 个、错误 {2} 行</value></data>
+  <data name="Csv_ErrConnection" xml:space="preserve"><value>连接名不存在</value></data>
+  <data name="Csv_ErrSlaveId" xml:space="preserve"><value>从站号须为 0-255</value></data>
+  <data name="Csv_ErrFunction" xml:space="preserve"><value>功能码须为 1-4</value></data>
+  <data name="Csv_ErrAddress" xml:space="preserve"><value>地址超出范围</value></data>
+  <data name="Csv_ErrDataType" xml:space="preserve"><value>数据类型无效或与功能码不匹配</value></data>
+  <data name="Csv_ErrQuote" xml:space="preserve"><value>引号未闭合</value></data>
+  <data name="Scan_Tab" xml:space="preserve"><value>扫描</value></data>
+  <data name="Scan_Timeout" xml:space="preserve"><value>超时 (ms)</value></data>
+  <data name="Scan_FirstSlave" xml:space="preserve"><value>起始从站号</value></data>
+  <data name="Scan_LastSlave" xml:space="preserve"><value>结束从站号</value></data>
+  <data name="Scan_EndAddress" xml:space="preserve"><value>结束地址</value></data>
+  <data name="Scan_Slaves" xml:space="preserve"><value>扫描从站</value></data>
+  <data name="Scan_Addresses" xml:space="preserve"><value>扫描地址</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>取消扫描</value></data>
+  <data name="Scan_ToPolling" xml:space="preserve"><value>加入轮询点位</value></data>
+  <data name="Scan_ToMonitor" xml:space="preserve"><value>加入监控点位</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>扫描中…</value></data>
+  <data name="Scan_SlavesDone" xml:space="preserve"><value>扫描完成，发现 {0} 个从站</value></data>
+  <data name="Scan_AddressesDone" xml:space="preserve"><value>扫描完成，可读地址 {0} 个</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>扫描已取消，已发现的结果保留</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>扫描失败：{0}</value></data>
+  <data name="Scan_NoResponse" xml:space="preserve"><value>从站无应答，扫描已停止</value></data>
+  <data name="Scan_IllegalFunction" xml:space="preserve"><value>从站不支持该功能码，扫描已停止</value></data>
+  <data name="Scan_Readable" xml:space="preserve"><value>可读</value></data>
+  <data name="Scan_Online" xml:space="preserve"><value>在线</value></data>
+  <data name="Scan_OnlineException" xml:space="preserve"><value>在线（异常码 {0}）</value></data>
+  <data name="Scan_AddedPolling" xml:space="preserve"><value>已加入轮询点位 {0} 个，跳过重复 {1} 个</value></data>
+  <data name="Scan_AddedMonitor" xml:space="preserve"><value>已加入监控点位 {0} 个，跳过重复 {1} 个</value></data>
+  <data name="Scan_TooManyPoints" xml:space="preserve"><value>结果会生成 {0} 个点位，超过上限 {1}，请缩小扫描范围</value></data>
+  <data name="Mon_PointSettings" xml:space="preserve"><value>设置</value></data>
+  <data name="Hist_Menu" xml:space="preserve"><value>历史</value></data>
+  <data name="Hist_Record" xml:space="preserve"><value>录制该点位</value></data>
+  <data name="Hist_Recording" xml:space="preserve"><value>录制中</value></data>
+  <data name="Hist_RecordedCount" xml:space="preserve"><value>已开启录制 {0} 个点位，监控运行时写入。在点位的“设置”里开启。</value></data>
+  <data name="Hist_From" xml:space="preserve"><value>开始时间</value></data>
+  <data name="Hist_To" xml:space="preserve"><value>结束时间</value></data>
+  <data name="Hist_Export" xml:space="preserve"><value>导出 CSV</value></data>
+  <data name="Hist_Exporting" xml:space="preserve"><value>正在导出…</value></data>
+  <data name="Hist_Exported" xml:space="preserve"><value>已导出 {0} 条记录</value></data>
+  <data name="Hist_InvalidRange" xml:space="preserve"><value>时间格式应为 yyyy-MM-dd HH:mm:ss，且开始不晚于结束</value></data>
+  <data name="Hist_RetentionDays" xml:space="preserve"><value>保留天数</value></data>
+  <data name="Hist_MaxSize" xml:space="preserve"><value>容量上限 (MB)</value></data>
+  <data name="Mon_LowLimit" xml:space="preserve"><value>下限</value></data>
+  <data name="Mon_HighLimit" xml:space="preserve"><value>上限</value></data>
+  <data name="Val_Limit" xml:space="preserve"><value>上下限须为数值或留空</value></data>
+  <data name="Val_LimitOrder" xml:space="preserve"><value>下限不能大于上限</value></data>
+  <data name="Trend_Menu" xml:space="preserve"><value>趋势</value></data>
+  <data name="Trend_Title" xml:space="preserve"><value>趋势曲线</value></data>
+  <data name="Trend_Subtitle" xml:space="preserve"><value>最多 8 条。实时曲线来自监控读数，历史曲线仅含开启录制的点位</value></data>
+  <data name="Trend_Live" xml:space="preserve"><value>实时</value></data>
+  <data name="Trend_History" xml:space="preserve"><value>历史</value></data>
+  <data name="Trend_Pause" xml:space="preserve"><value>暂停</value></data>
+  <data name="Trend_Fit" xml:space="preserve"><value>适应范围</value></data>
+  <data name="Trend_Load" xml:space="preserve"><value>载入</value></data>
+  <data name="Trend_Loading" xml:space="preserve"><value>正在载入…</value></data>
+  <data name="Trend_Loaded" xml:space="preserve"><value>已载入 {0} 个采样</value></data>
+  <data name="Trend_NoHistory" xml:space="preserve"><value>该时间段没有所选点位的记录（只有开启录制的点位有历史）</value></data>
+  <data name="Trend_LoadFailed" xml:space="preserve"><value>载入失败：{0}</value></data>
+  <data name="Trend_TooMany" xml:space="preserve"><value>最多同时显示 {0} 条曲线</value></data>
 </root>

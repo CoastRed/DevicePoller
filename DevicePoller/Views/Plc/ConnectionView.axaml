@@ -123,76 +123,81 @@
                     </Border>
 
                     <Border Classes="operationCard writeColumn">
-                        <!-- 卡片随工作区撑满时空白留在底部，按钮紧跟安全确认提示 -->
-                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <Border Classes="operationBadge write"><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" /></Border>
-                                    <TextBlock Classes="cardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                        <!-- 卡片随工作区撑满时空白留在底部，按钮紧跟安全确认提示；窗口较矮时卡片内滚动，写入按钮始终可达 -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                        <Border Classes="operationBadge write"><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" /></Border>
+                                        <TextBlock Classes="cardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                                        <Border Classes="statusChip amber" IsVisible="{Binding IsReadOnly}" VerticalAlignment="Center">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnlyBadge}}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Classes="statusChip amber">
+                                        <TextBlock Text="{Binding WriteStatusText}" />
+                                    </Border>
+                                </Grid>
+
+                                <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
+                                        <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteOptions}"
+                                                  SelectedItem="{Binding WriteFunctionCode}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" />
+                                        <TextBox Text="{Binding WriteSlaveId}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
+                                        <TextBox Text="{Binding WriteStartAddress}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Classes="field">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
+                                        <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteDataTypeOptions}"
+                                                  SelectedItem="{Binding WriteDataType}" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Grid.Row="3" Classes="field">
+                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteValues}}" FontSize="14" />
+                                    <TextBox Text="{Binding WriteValues}" MinHeight="64" AcceptsReturn="False" PlaceholderText="{Binding WriteValuesPlaceholder}" FontSize="18"/>
                                 </StackPanel>
-                                <Border Grid.Column="2" Classes="statusChip amber">
-                                    <TextBlock Text="{Binding WriteStatusText}" />
+
+                                <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Border Grid.Column="0" Classes="metric"><StackPanel><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteCountLabel}}" /><TextBlock Classes="metricValue" Text="{Binding WriteCountText}" /></StackPanel></Border>
+                                    <Border Grid.Column="1" Classes="metric"><StackPanel><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_TargetAddress}}" /><TextBlock Classes="metricValue" Text="{Binding WriteTargetAddress}" /></StackPanel></Border>
+                                </Grid>
+
+                                <Border Grid.Row="5" Classes="notice">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="noticeTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_SafetyTitle}}" />
+                                        <TextBlock Classes="noticeText" Text="{l:Localize {x:Static loc:StringsKeys.RW_SafetyMessage}}" TextWrapping="Wrap" />
+                                    </StackPanel>
                                 </Border>
+
+                                <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Bottom">
+                                    <Button Grid.Column="0" Classes="violetAction" Content="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" Command="{Binding WriteCommand}" />
+
+                                </Grid>
                             </Grid>
-
-                            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
-                                <StackPanel Grid.Column="0" Classes="field">
-                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" />
-                                    <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteOptions}"
-                                              SelectedItem="{Binding WriteFunctionCode}" HorizontalAlignment="Stretch">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{l:LocalizeEnum {Binding}}" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Classes="field">
-                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" />
-                                    <TextBox Text="{Binding WriteSlaveId}" />
-                                </StackPanel>
-                            </Grid>
-
-                            <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12">
-                                <StackPanel Grid.Column="0" Classes="field">
-                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" />
-                                    <TextBox Text="{Binding WriteStartAddress}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Classes="field">
-                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" />
-                                    <ComboBox ItemsSource="{x:Static vm:ConnectionViewModel.WriteDataTypeOptions}"
-                                              SelectedItem="{Binding WriteDataType}" HorizontalAlignment="Stretch">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{l:LocalizeEnum {Binding}}" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-
-                            <StackPanel Grid.Row="3" Classes="field">
-                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteValues}}" FontSize="14" />
-                                <TextBox Text="{Binding WriteValues}" MinHeight="64" AcceptsReturn="False" PlaceholderText="{Binding WriteValuesPlaceholder}" FontSize="18"/>
-                            </StackPanel>
-
-                            <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <Border Grid.Column="0" Classes="metric"><StackPanel><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_WriteCountLabel}}" /><TextBlock Classes="metricValue" Text="{Binding WriteCountText}" /></StackPanel></Border>
-                                <Border Grid.Column="1" Classes="metric"><StackPanel><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_TargetAddress}}" /><TextBlock Classes="metricValue" Text="{Binding WriteTargetAddress}" /></StackPanel></Border>
-                            </Grid>
-
-                            <Border Grid.Row="5" Classes="notice">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Classes="noticeTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_SafetyTitle}}" />
-                                    <TextBlock Classes="noticeText" Text="{l:Localize {x:Static loc:StringsKeys.RW_SafetyMessage}}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-
-                            <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Bottom">
-                                <Button Grid.Column="0" Classes="violetAction" Content="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" Command="{Binding WriteCommand}" />
-
-                            </Grid>
-                        </Grid>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
             </ScrollViewer>
@@ -235,6 +240,8 @@
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Poll_Interval}}" Classes="fieldLabel" VerticalAlignment="Center" />
                                         <TextBox Width="85" Text="{Binding PollingIntervalMs}" />
+                                        <TextBlock Classes="formError" Margin="0" VerticalAlignment="Center" Text="{Binding PollingIntervalError}"
+                                                   IsVisible="{Binding PollingIntervalError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                     </StackPanel>
                                 </WrapPanel>
                             </DockPanel>
@@ -291,6 +298,124 @@
                         <TextBlock Classes="footText" Text="{Binding PollStatusText}" />
                     </StackPanel>
                 </Grid>
+        </TabItem>
+
+        <!-- 扫描：只发读请求，与连接是否已建立无关 -->
+        <TabItem Header="{l:Localize {x:Static loc:StringsKeys.Scan_Tab}}">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="16">
+                <Border Classes="controlPanel">
+                    <StackPanel Spacing="12" IsEnabled="{Binding !IsScanning}">
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_FunctionCode}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <ComboBox Width="180" ItemsSource="{x:Static vm:ConnectionViewModel.PollingOptions}"
+                                          SelectedItem="{Binding ScanFunctionCode}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{l:LocalizeEnum {Binding}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Scan_Timeout}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="80" Text="{Binding ScanTimeoutMs}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Scan_FirstSlave}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="70" Text="{Binding ScanFirstSlaveId}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Scan_LastSlave}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="70" Text="{Binding ScanLastSlaveId}" />
+                            </StackPanel>
+                            <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Scan_Slaves}}" Command="{Binding ScanSlavesCommand}" />
+                        </WrapPanel>
+                        <WrapPanel ItemSpacing="16" LineSpacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="70" Text="{Binding ScanSlaveId}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="80" Text="{Binding ScanStartAddress}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Scan_EndAddress}}" Classes="fieldLabel" VerticalAlignment="Center" />
+                                <TextBox Width="80" Text="{Binding ScanEndAddress}" />
+                            </StackPanel>
+                            <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Scan_Addresses}}" Command="{Binding ScanAddressesCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="1" Spacing="8">
+                    <ProgressBar Maximum="100" Value="{Binding ScanProgress}" IsVisible="{Binding IsScanning}" />
+                    <WrapPanel ItemSpacing="10" LineSpacing="8">
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Scan_Cancel}}" Command="{Binding CancelScanCommand}" />
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Scan_ToPolling}}" Command="{Binding AddScanToPollingCommand}" />
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Scan_ToMonitor}}" Command="{Binding AddScanToMonitorCommand}" />
+                        <TextBlock Text="{Binding ScanStatusText}" Classes="mutedText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <DataGrid Grid.Row="2" Classes="resultGrid" ItemsSource="{Binding ScanResults}" AutoGenerateColumns="False"
+                          IsReadOnly="True" HeadersVisibility="Column" CanUserReorderColumns="False" CanUserSortColumns="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Binding="{Binding SlaveId}" Width="90*" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_StartAddress}}" Binding="{Binding Start}" Width="110*" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Scan_EndAddress}}" Binding="{Binding End}" Width="110*" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_Count}}" Binding="{Binding Count}" Width="90*" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Result}}" Binding="{Binding Note}" Width="200*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
+
+        <!-- 通讯记录：记录开关独立于页签，切去读写 / 轮询时照常记录 -->
+        <TabItem Header="{l:Localize {x:Static loc:StringsKeys.Trace_Tab}}">
+            <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="16">
+                <WrapPanel ItemSpacing="14" LineSpacing="8">
+                    <CheckBox IsChecked="{Binding IsTracing}" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Record}}" VerticalAlignment="Center" />
+                    <CheckBox IsChecked="{Binding TraceFailuresOnly}" Content="{l:Localize {x:Static loc:StringsKeys.Trace_FailuresOnly}}" VerticalAlignment="Center" />
+                    <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Clear}}" Command="{Binding ClearTraceCommand}" VerticalAlignment="Center" />
+                    <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Export}}" Command="{Binding ExportTraceCommand}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <DataGrid Grid.Row="1" Classes="resultGrid" ItemsSource="{Binding TraceRows}" AutoGenerateColumns="False"
+                          IsReadOnly="True" HeadersVisibility="Column" RowDetailsVisibilityMode="Visible"
+                          CanUserReorderColumns="False" CanUserSortColumns="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Time}}" Binding="{Binding TimeText}" Width="120" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Direction}}" Binding="{Binding DirectionText}" Width="60" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_SlaveId}}" Binding="{Binding SlaveId}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Function}}" Binding="{Binding FunctionText}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="80" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_Count}}" Binding="{Binding Count}" Width="70" />
+                        <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Elapsed}}" Binding="{Binding ElapsedMilliseconds}" Width="96" />
+                        <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Result}}" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:TraceRow">
+                                    <Panel Margin="10 0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ResultText}" IsVisible="{Binding !IsFailed}" />
+                                        <TextBlock Text="{Binding ResultText}" IsVisible="{Binding IsFailed}" Foreground="{DynamicResource StatusRedBrush}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ResultText}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                    <!-- 原始帧在行下方整宽显示（仅串口 RTU 有，其余行不占高度）；长帧最多三行，悬停看全部 -->
+                    <DataGrid.RowDetailsTemplate>
+                        <DataTemplate x:DataType="vm:TraceRow">
+                            <TextBlock Margin="12,0,12,6" FontFamily="Consolas, Menlo, monospace" FontSize="12" Opacity="0.75"
+                                       Text="{Binding FramesText}" IsVisible="{Binding HasFrames}" TextWrapping="Wrap" MaxLines="4"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FramesText}" />
+                        </DataTemplate>
+                    </DataGrid.RowDetailsTemplate>
+                </DataGrid>
+            </Grid>
         </TabItem>
     </TabControl>
 
@@ -425,6 +550,9 @@
         </Style>
         <Style Selector="Button.violetAction:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SecondaryGradientBrush}" />
+        </Style>
+        <Style Selector="Button.violetAction:disabled">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <Style Selector="Button.violetAction:pressed">
             <Setter Property="RenderTransform" Value="scale(0.96)" />

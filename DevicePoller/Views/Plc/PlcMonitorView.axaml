@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels.Plc"
              xmlns:loc="using:DevicePoller.Localization"
+             xmlns:behaviors="using:DevicePoller.Behaviors"
+             xmlns:controls="using:DevicePoller.Controls"
              xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,6 +22,46 @@
                                 IsEnabled="{Binding IsAnyRunning}" />
                         <ToggleButton x:Name="ScriptManagerToggle" Classes="scriptManagerToggle" MinWidth="112"
                                       IsCheckedChanged="OnScriptManagerToggleChanged" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ScriptManager}}" />
+                        <Button Classes="softAction" Height="40" Content="{l:Localize {x:Static loc:StringsKeys.Csv_Menu}}">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Import}}" Command="{Binding ImportPointsCommand}" />
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Export}}" Command="{Binding ExportPointsCommand}" />
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Template}}" Command="{Binding ExportPointTemplateCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <ToggleButton Classes="scriptManagerToggle" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Menu}}" IsChecked="{Binding IsTrendOpen}" />
+                        <Button Classes="softAction" Height="40" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Menu}}" IsVisible="{Binding CanRecord}"
+                                Command="{Binding BeginHistoryExportCommand}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="280" Spacing="10">
+                                        <TextBlock Text="{Binding RecordedCountText}" Classes="footText" TextWrapping="Wrap" />
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_From}}" Classes="fieldLabel" />
+                                            <TextBox Text="{Binding ExportFromText}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_To}}" Classes="fieldLabel" />
+                                            <TextBox Text="{Binding ExportToText}" />
+                                        </StackPanel>
+                                        <Button Classes="softAction" HorizontalAlignment="Right" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Export}}" Command="{Binding ExportHistoryCommand}" />
+                                        <TextBlock Text="{Binding HistoryStatusText}" Classes="footText" TextWrapping="Wrap" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_RetentionDays}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding RetentionDaysText, UpdateSourceTrigger=LostFocus}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_MaxSize}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding MaxHistorySizeText, UpdateSourceTrigger=LostFocus}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding MonStatusText}" Classes="mutedText toolbarStatus" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
                     <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger"
@@ -99,7 +141,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <ComboBox Width="220" ItemsSource="{Binding NewPointDataTypeOptions}"
+                                <ComboBox Width="212" ItemsSource="{Binding NewPointDataTypeOptions}"
                                           SelectedIndex="{Binding NewPointDataTypeIndex}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
@@ -110,16 +152,55 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_PointName}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="200" Text="{Binding NewPointName}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_PointNameOptional}}" />
+                                <TextBox Width="150" Text="{Binding NewPointName}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_PointNameOptional}}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Tags}}" Classes="fieldLabel" VerticalAlignment="Center" />
-                                <TextBox Width="200" Text="{Binding NewPointTags}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagsOptional}}" />
-                                <ComboBox Width="140"
+                                <TextBox Width="140" Text="{Binding NewPointTags}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagsOptional}}" />
+                                <ComboBox Width="142"
                                           ItemsSource="{Binding TagSuggestions}"
                                           SelectedItem="{Binding SelectedTagSuggestion}"
                                           PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_TagPick}}" />
                             </StackPanel>
+                            <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_TransformAndBit}}">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Width="260" Spacing="10">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_TransformFormula}}" Classes="footText" TextWrapping="Wrap" />
+                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Scale}}" Classes="fieldLabel" />
+                                                    <TextBox Text="{Binding NewPointScale}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Spacing="4">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Offset}}" Classes="fieldLabel" />
+                                                    <TextBox Text="{Binding NewPointOffset}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Unit}}" Classes="fieldLabel" />
+                                                    <TextBox Text="{Binding NewPointUnit}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Spacing="4">
+                                                    <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Decimals}}" Classes="fieldLabel" />
+                                                    <TextBox Text="{Binding NewPointDecimals}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_BitIndex}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding NewPointBitIndex}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_BitIndexHint}}" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMap}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding NewPointEnumMap}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMapHint}}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="formError" Text="{Binding NewPointTransformError}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding NewPointTransformError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                             <Button Grid.Column="0" Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Poll_AddPoint}}" Command="{Binding AddPointCommand}" />
                         </WrapPanel>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
@@ -149,6 +230,9 @@
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding ConnectionName}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="footText" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="3" Foreground="{DynamicResource StatusAmberBrush}" FontSize="13" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" IsVisible="{Binding IsReadOnly}"
+                                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnlyBadge}}" />
                                         <TextBlock Grid.Column="4" Text="{Binding LastWriteStatusText}" Classes="footText" VerticalAlignment="Center"
                                                   HorizontalAlignment="Right" MaxWidth="320" TextTrimming="CharacterEllipsis" />
                                     </Grid>
@@ -164,27 +248,30 @@
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Poll_Area}}" Binding="{Binding AreaDisplay}" Width="110*"/>
-                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" Binding="{Binding SlaveId}" Width="60*" />
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_SlaveId}}" Binding="{Binding SlaveId}" Width="60*" MinWidth="68" />
                                             <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColAddress}}" Binding="{Binding Address}" Width="80*" />
-                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}" Width="90*" />
-                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColTags}}" Width="200">
+                                            <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_DataType}}" Binding="{Binding TypeDisplay}" Width="90*" MinWidth="86" />
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColTags}}" Width="130">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
                                                         <TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColValue}}" Width="120*">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.RW_ColValue}}" Width="120*" MinWidth="92">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
-                                                        <Panel Margin="10 0">
+                                                        <Panel Margin="10 0" Background="Transparent" ToolTip.Tip="{Binding RawValueHint}">
                                                             <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" />
                                                             <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_ReadFailed}}" Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                                            <!-- 录制标记 -->
+                                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsRecorded}"
+                                                                     HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Hist_Recording}}" />
                                                         </Panel>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColWrite}}" Width="320">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColWrite}}" Width="290">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
                                                         <Grid Margin="10 0">
@@ -200,9 +287,9 @@
                                                                 <TextBox Width="80" Text="{Binding WriteValue}" />
                                                                 <Button Classes="softAction writeAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Write}}"
                                                                         Command="{Binding WriteCommand}" CommandParameter="{Binding}" />
-                                                                <Button Classes="softAction writeAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetOne}}"
+                                                                <Button Classes="softAction writeAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetOne}}" IsVisible="{Binding CanQuickWrite}"
                                                                         Command="{Binding WriteRegisterOneCommand}" CommandParameter="{Binding}" />
-                                                                <Button Classes="softAction writeAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetZero}}"
+                                                                <Button Classes="softAction writeAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_SetZero}}" IsVisible="{Binding CanQuickWrite}"
                                                                         Command="{Binding WriteRegisterZeroCommand}" CommandParameter="{Binding}" />
                                                             </StackPanel>
                                                             <!-- 只读区（离散输入/输入寄存器）：不显示写入控件 -->
@@ -210,12 +297,62 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColAction}}" Width="180">
+                                            <DataGridTemplateColumn Header="{l:Localize {x:Static loc:StringsKeys.Mon_ColAction}}" Width="240">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate x:DataType="vm:MonitorPointRow">
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <Button Classes="softAction readOnceAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ReadOnce}}"
                                                                     Command="{Binding ReadOnceCommand}" CommandParameter="{Binding}" />
+                                                            <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_PointSettings}}" Command="{Binding BeginTransformEditCommand}">
+                                                                <Button.Flyout>
+                                                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                                                        <StackPanel Width="260" Spacing="10">
+                                                                            <StackPanel Spacing="10" IsVisible="{Binding IsScalable}">
+                                                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_TransformFormula}}" Classes="footText" TextWrapping="Wrap" />
+                                                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                                                    <StackPanel Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Scale}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding ScaleText}" />
+                                                                                    </StackPanel>
+                                                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Offset}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding OffsetText}" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
+                                                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                                                    <StackPanel Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Unit}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding UnitText}" />
+                                                                                    </StackPanel>
+                                                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_Decimals}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding DecimalsText}" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
+                                                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                                                    <StackPanel Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_LowLimit}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding LowLimitText}" />
+                                                                                    </StackPanel>
+                                                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_HighLimit}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding HighLimitText}" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
+                                                                            </StackPanel>
+                                                                            <StackPanel Spacing="4">
+                                                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMap}}" Classes="fieldLabel" />
+                                                                                <TextBox Text="{Binding EnumMapText}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMapHint}}" />
+                                                                            </StackPanel>
+                                                                            <CheckBox IsChecked="{Binding IsRecordedDraft}" IsVisible="{Binding CanRecord}" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Record}}" />
+                                                                    <TextBlock Classes="formError" Text="{Binding TransformError}" TextWrapping="Wrap"
+                                                                                       IsVisible="{Binding TransformError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                            <Button Classes="softAction" HorizontalAlignment="Right" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Apply}}"
+                                                                                    Command="{Binding ApplyTransformCommand}" CommandParameter="{Binding}" />
+                                                                        </StackPanel>
+                                                                    </Flyout>
+                                                                </Button.Flyout>
+                                                            </Button>
                                                             <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Delete}}"
                                                                     Command="{Binding DeleteCommand}" CommandParameter="{Binding}" />
                                                         </StackPanel>
@@ -231,6 +368,69 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- 趋势曲线：页面级蒙版弹框，左侧选点位与读数，右侧曲线 -->
+        <Border Classes="modalOverlay" Grid.RowSpan="2" IsVisible="{Binding IsTrendOpen}">
+            <Border Classes="modalDialog" MaxWidth="1280" MaxHeight="800" Margin="24"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="dialogBand">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Trend_Title}}" Classes="dialogTitle" />
+                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Trend_Subtitle}}" Classes="dialogSubtitle" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="260,*" ColumnSpacing="14" Margin="18,12">
+                        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding TrendPoints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TrendPointItem">
+                                        <Grid ColumnDefinitions="4,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                            <Border Grid.Column="0" Grid.RowSpan="2" Background="{Binding Brush}" CornerRadius="2" />
+                                            <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected}">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                            </CheckBox>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="footText" Margin="28,0,0,0"
+                                                       Text="{Binding ValueText}" IsVisible="{Binding IsSelected}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                            <WrapPanel ItemSpacing="12" LineSpacing="8">
+                                <RadioButton Content="{l:Localize {x:Static loc:StringsKeys.Trend_Live}}" IsChecked="{Binding !IsTrendHistory}" VerticalAlignment="Center" />
+                                <RadioButton Content="{l:Localize {x:Static loc:StringsKeys.Trend_History}}" IsChecked="{Binding IsTrendHistory}" IsVisible="{Binding CanRecord}" VerticalAlignment="Center" />
+                                <ToggleButton Classes="scriptManagerToggle" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Pause}}" IsChecked="{Binding IsTrendPaused}"
+                                              IsVisible="{Binding !IsTrendHistory}" VerticalAlignment="Center" />
+                                <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Fit}}" Command="{Binding FitTrendCommand}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsTrendHistory}">
+                                    <TextBox Width="170" Text="{Binding TrendFromText}" />
+                                    <TextBlock Text="–" VerticalAlignment="Center" />
+                                    <TextBox Width="170" Text="{Binding TrendToText}" />
+                                    <Button Classes="softAction" Content="{l:Localize {x:Static loc:StringsKeys.Trend_Load}}" Command="{Binding LoadTrendHistoryCommand}" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <controls:TrendChart Grid.Row="1" Lines="{Binding TrendLines}" AutoFit="{Binding TrendAutoFit}"
+                                                 CursorMoved="OnTrendCursorMoved" UserZoomed="OnTrendZoomed" />
+                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Classes="footText" Text="{Binding TrendStatusText}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="footText" Text="{Binding TrendCursorText}" />
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <Border Grid.Row="2" Classes="dialogFooter">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Classes="dialogHint" Text="{l:Localize {x:Static loc:StringsKeys.Dialog_ShortcutEscClose}}" />
+                            <Button Grid.Column="1" Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Dialog_Close}}" Command="{Binding CloseTrendCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
 
         <!-- 一键写入脚本：页面级蒙版弹框，统一色带分段规范（无右上角关闭按钮） -->
         <Border Classes="modalOverlay" Grid.RowSpan="2" IsVisible="{Binding #ScriptManagerToggle.IsChecked}">
@@ -419,6 +619,13 @@
     <UserControl.Styles>
         <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/TableStyles.axaml" />
+        <!-- 超限行高亮：底色加在单元格上，行自身背景由 DataGrid 本地值控制 -->
+        <Style Selector="DataGridRow" x:DataType="vm:MonitorPointRow">
+            <Setter Property="behaviors:OverLimitBehavior.IsOverLimit" Value="{Binding IsOverLimit}" />
+        </Style>
+        <Style Selector="DataGridRow.overLimit DataGridCell">
+            <Setter Property="Background" Value="{DynamicResource OverLimitBrush}" />
+        </Style>
         <Style Selector="Button.writeAction">
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />

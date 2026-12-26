@@ -114,7 +114,7 @@
                                                 VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
                                                 Margin="8,0,0,0">
-                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_WordOrder}}" Classes="footText" />
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Sim_WordOrder}}" Classes="footText wordOrderLabel" />
                                                 <TextBlock Text="{Binding WordOrderDisplay, Mode=OneWay}" Classes="footText"
                                                     Margin="4,0,0,0" FontWeight="Bold" />
                                             </StackPanel>
@@ -886,6 +886,31 @@
 
         <!-- 工具栏可用宽度不足 760（按钮 + 状态文字 + 筛选 / 搜索 / 脚本管理 + 侧栏开关的单行总宽，含英文文案余量）时：
              筛选 / 搜索 / 脚本管理整组换到第二行并在组内折行，避免最右侧的侧栏开关被卡片裁切 -->
+        <!-- 小屏桌面（主栏不足 980，如 1280 / 1366 宽且配置栏展开）：PLC 卡片头部同样把从站操作换到第二行 -->
+        <ContainerQuery Name="simToolbarHost" Query="max-width:980">
+            <Style Selector="Grid.plcHeader">
+                <Setter Property="RowSpacing" Value="8" />
+            </Style>
+            <!-- 只保留字序值，给运行状态文案让出宽度 -->
+            <Style Selector="TextBlock.wordOrderLabel">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="TextBox.slaveIdInput">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+            </Style>
+            <Style Selector="Button.removeSlaveAction">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="3" />
+            </Style>
+            <Style Selector="TextBlock.slaveStatus">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="4" />
+                <Setter Property="Grid.ColumnSpan" Value="6" />
+            </Style>
+        </ContainerQuery>
+
         <ContainerQuery Name="simToolbarHost" Query="max-width:760">
             <Style Selector="Grid.simToolbar">
                 <Setter Property="RowSpacing" Value="8" />

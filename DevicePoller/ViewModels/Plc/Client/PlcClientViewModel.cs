@@ -2,7 +2,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.Logging;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
@@ -28,6 +30,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     private readonly IProtocolClientFactory _factory;
     private readonly IDialogService _dialogService;
+    private readonly CommunicationTraceHub? _traceHub;
 
     /// <summary>连接列表发生增删等需要持久化的变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
@@ -35,33 +38,48 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     /// <summary>删除连接前查询其监控点位数的提供器（由外壳注入，确认文案据此提示级联范围）；未注入视为无点位</summary>
     public Func<ConnectionViewModel, int>? DependentPointCountProvider { get; set; }
 
+    /// <summary>把点位并入监控页（由监控页注入，供连接页的扫描结果使用）</summary>
+    public Func<IReadOnlyList<ImportedPoint>, (int Added, int Skipped)>? MonitorPointImporter { get; set; }
+
     /// <summary>连接改名（编辑连接后名称变化）时触发，监控页据此同步分组、点位行与写入脚本步骤的连接名</summary>
     public event EventHandler<ConnectionRenamedEventArgs>? ConnectionRenamed;
 
-    public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project)
+    public PlcClientViewModel(IProtocolClientFactory factory, IDialogService dialogService, PollerProject project, CommunicationTraceHub? traceHub = null)
     {
+        _traceHub = traceHub;
         _factory = factory;
         _dialogService = dialogService;
 
         foreach (var config in project.Connections)
         {
-            var connection = new ConnectionViewModel(factory, config.Name, config.Settings, config.Group);
+            var connection = new ConnectionViewModel(factory, config.Name, config.Settings, config.Group)
+            {
+                TraceHub = traceHub,
+                DialogService = dialogService,
+                IsReadOnly = config.IsReadOnly,
+                MergeReads = config.MergeReads,
+                MergeGap = config.MergeGap,
+            };
             if (config.Polling is not null)
             {
                 connection.ApplyPollingConfig(config.Polling);
             }
 
-            Connections.Add(connection);
+            AddTrackedConnection(connection);
         }
 
         if (Connections.Count == 0)
         {
             // 默认连接指向本机 1502 端口，可连内置模拟从站
-            Connections.Add(new ConnectionViewModel(
+            AddTrackedConnection(new ConnectionViewModel(
                 factory,
                 LangStrings.Format("Main_DefaultConnectionName", 1),
                 new ModbusConnectionSettings(),
-                string.Empty));
+                string.Empty)
+            {
+                TraceHub = traceHub,
+                DialogService = dialogService,
+            });
         }
 
         SelectedConnection = Connections[0];
@@ -126,8 +144,15 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group);
-        Connections.Add(connection);
+        var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group)
+        {
+            TraceHub = _traceHub,
+            DialogService = _dialogService,
+            IsReadOnly = result.IsReadOnly,
+            MergeReads = result.MergeReads,
+            MergeGap = result.MergeGap,
+        };
+        AddTrackedConnection(connection);
         RefreshGroupFilters();
         SelectedConnection = connection;
         OnProjectChanged();
@@ -142,7 +167,12 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        var dialog = new ConnectionDialogViewModel(connection.Name, connection.BuildSettings(), connection.Group, GetExistingGroups());
+        var dialog = new ConnectionDialogViewModel(connection.Name, connection.BuildSettings(), connection.Group, GetExistingGroups())
+        {
+            IsReadOnly = connection.IsReadOnly,
+            MergeReads = connection.MergeReads,
+            MergeGap = connection.MergeGap.ToString(),
+        };
         var result = await _dialogService.ShowConnectionDialogAsync(dialog);
         if (result is null)
         {
@@ -150,7 +180,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         }
 
         var oldName = connection.Name;
-        await connection.ApplyConnectionSettingsAsync(result.Name, result.Group, result.Settings);
+        await connection.ApplyConnectionSettingsAsync(result.Name, result.Group, result.Settings, result.IsReadOnly, new PollReadOptions(result.MergeReads, result.MergeGap));
         if (!string.Equals(oldName, connection.Name, StringComparison.Ordinal))
         {
             ConnectionRenamed?.Invoke(this, new ConnectionRenamedEventArgs(oldName, connection.Name));
@@ -221,6 +251,15 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
     private void OnProjectChanged()
         => ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+    // 订阅须在恢复轮询配置之后，避免加载过程触发保存
+    private void AddTrackedConnection(ConnectionViewModel connection)
+    {
+        connection.ConfigChanged += (_, _) => OnProjectChanged();
+        connection.AddMonitorPoints = points => MonitorPointImporter?.Invoke(
+            points.Select(point => new ImportedPoint(connection.Name, point)).ToList()) ?? (0, points.Count);
+        Connections.Add(connection);
+    }
 
     /// <summary>语言热切换后刷新未分组筛选名与计算文案</summary>
     protected override void OnCultureChangedCore()
@@ -341,6 +380,9 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
                 Group = c.Group?.Trim() ?? string.Empty,
                 Settings = c.BuildSettings(),
                 Polling = c.ExportPollingConfig(),
+                IsReadOnly = c.IsReadOnly,
+                MergeReads = c.MergeReads,
+                MergeGap = c.MergeGap,
             })
             .ToList();
 

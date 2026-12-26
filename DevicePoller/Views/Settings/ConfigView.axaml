@@ -98,6 +98,21 @@
                 </StackPanel>
             </Border>
 
+            <Border Classes="configCard" IsVisible="{Binding CanTransferProject}">
+                <StackPanel Margin="18,16" Spacing="12">
+                    <TextBlock Classes="sectionTitle" Text="{l:Localize {x:Static loc:StringsKeys.Config_Project}}" />
+                    <TextBlock Classes="configBody" Text="{l:Localize {x:Static loc:StringsKeys.Config_ProjectHint}}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_ExportProject}}"
+                                Command="{Binding ExportProjectCommand}" />
+                        <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Config_ImportProject}}"
+                                Command="{Binding ImportProjectCommand}" />
+                    </StackPanel>
+                    <TextBlock Classes="configBody" Text="{Binding ProjectTransferStatus}" TextWrapping="Wrap"
+                               IsVisible="{Binding ProjectTransferStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Border>
+
             <Grid Classes="configColumns" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12" Classes.noUpdate="{Binding !IsUpdateSupported}">
                 <Border Classes="configCard configUpdateCard" IsVisible="{Binding IsUpdateSupported}">
                     <StackPanel Margin="18,16" Spacing="10">

@@ -7,7 +7,7 @@ namespace DevicePoller.Core.Client;
 
 /// <summary>
 /// 弹性客户端装饰器：信号量串行化所有操作，多线程调用同一实例安全，上层无感知
-/// 显式 Connect 成功后，后续操作遇断线自动重连并重试一次（对应 HslCommunication 长连接模式）
+/// 显式 Connect 成功后，读操作遇断线自动重连并重试一次（对应 HslCommunication 长连接模式）；写操作不重发
 /// 重连过程留痕：中断重连 Warning、透明重连失败 Warning、重连失败 Error（均按键限流）
 /// </summary>
 public sealed class ResilientProtocolClient : IProtocolClient
@@ -106,16 +106,16 @@ public sealed class ResilientProtocolClient : IProtocolClient
         => ExecuteWithRetry(() => _inner.ReadInputRegisters(slaveId, start, count, blockRegisters));
 
     public void WriteSingleCoil(byte slaveId, ushort start, bool value)
-        => ExecuteWithRetry(() => _inner.WriteSingleCoil(slaveId, start, value));
+        => ExecuteWrite(() => _inner.WriteSingleCoil(slaveId, start, value));
 
     public void WriteMultipleCoils(byte slaveId, ushort start, bool[] values)
-        => ExecuteWithRetry(() => _inner.WriteMultipleCoils(slaveId, start, values));
+        => ExecuteWrite(() => _inner.WriteMultipleCoils(slaveId, start, values));
 
     public void WriteSingleRegister(byte slaveId, ushort start, ushort value)
-        => ExecuteWithRetry(() => _inner.WriteSingleRegister(slaveId, start, value));
+        => ExecuteWrite(() => _inner.WriteSingleRegister(slaveId, start, value));
 
     public void WriteMultipleRegisters(byte slaveId, ushort start, ushort[] values, int blockRegisters = 0)
-        => ExecuteWithRetry(() => _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters));
+        => ExecuteWrite(() => _inner.WriteMultipleRegisters(slaveId, start, values, blockRegisters));
 
     #endregion
 
@@ -147,7 +147,8 @@ public sealed class ResilientProtocolClient : IProtocolClient
         }
     }
 
-    private void ExecuteWithRetry(Action operation)
+    // 写请求可能已经发出，重发会造成重复写入：只执行一次，通讯失败时复位连接并报告结果未知
+    private void ExecuteWrite(Action operation)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -161,9 +162,18 @@ public sealed class ResilientProtocolClient : IProtocolClient
             }
             catch (Exception ex) when (IsConnectionFailure(ex))
             {
-                LogReconnectAttempt(ex);
-                ReconnectCore();
-                operation();
+                LogWriteUnknown(ex);
+                // 只重建连接不重发请求
+                try
+                {
+                    ReconnectCore();
+                }
+                catch
+                {
+                    // 重连失败已记日志，留给下一次操作处理
+                }
+
+                throw new WriteOutcomeUnknownException(ex);
             }
         }
         finally
@@ -222,6 +232,14 @@ public sealed class ResilientProtocolClient : IProtocolClient
         if (_logger is not null && _reconnectLimiter.ShouldLog(ReconnectKey("中断", ex)))
         {
             _logger.LogWarning(ex, "连接中断，自动重连后重试 连接={Connection}", _connectionName);
+        }
+    }
+
+    private void LogWriteUnknown(Exception ex)
+    {
+        if (_logger is not null && _reconnectLimiter.ShouldLog(ReconnectKey("写入", ex)))
+        {
+            _logger.LogWarning(ex, "写入未收到确认，不自动重发 连接={Connection}", _connectionName);
         }
     }
 

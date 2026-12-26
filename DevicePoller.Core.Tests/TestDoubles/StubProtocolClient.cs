@@ -1,13 +1,22 @@
 using System.Net.Sockets;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Modbus;
 
 namespace DevicePoller.Core.Tests.TestDoubles;
 
 /// <summary>
 /// IProtocolClient 测试桩：连接计数、并发跟踪、失败注入与寄存器回放
 /// </summary>
-internal sealed class StubProtocolClient : IProtocolClient
+internal sealed class StubProtocolClient : IProtocolClient, ITimeoutAdjustable
 {
+    // 按设置顺序记录超时，供共享通道用例断言
+    public List<int> Timeouts { get; } = [];
+
+    public int TimeoutMilliseconds
+    {
+        set => Timeouts.Add(value);
+    }
+
     public int ConnectCount;
     public int DisconnectCount;
     public int DisposeCount;
@@ -20,6 +29,10 @@ internal sealed class StubProtocolClient : IProtocolClient
     // 失败注入：保持寄存器读取前 N 次抛出指定异常
     public int FailReadHoldingTimes;
     public Exception? ReadHoldingException;
+
+    // 失败注入：写操作前 N 次抛出指定异常
+    public int FailWriteTimes;
+    public Exception? WriteException;
 
     // 回放：保持寄存器读取结果队列（按次弹出，空队列返回全零寄存器）
     public Queue<ushort[]> HoldingRegisterResults = new();
@@ -64,9 +77,13 @@ internal sealed class StubProtocolClient : IProtocolClient
     public bool[] ReadDiscreteInputs(byte slaveId, ushort start, ushort count)
         => Track(() => new bool[count]);
 
+    // 读保持寄存器时在请求线程上执行的钩子
+    public Action? OnRead;
+
     public ushort[] ReadHoldingRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
     {
         LastHoldingRead = (slaveId, start, count, blockRegisters);
+        OnRead?.Invoke();
         return Track(() =>
         {
             if (FailReadHoldingTimes > 0)
@@ -139,6 +156,12 @@ internal sealed class StubProtocolClient : IProtocolClient
     private void Track(Action operation)
     {
         TotalOperations++;
+        if (FailWriteTimes > 0)
+        {
+            FailWriteTimes--;
+            throw WriteException ?? new IOException("连接已断开");
+        }
+
         var current = Interlocked.Increment(ref concurrent);
         MaxConcurrent = Math.Max(MaxConcurrent, current);
         try

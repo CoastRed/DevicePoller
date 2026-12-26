@@ -74,7 +74,14 @@ public sealed class MobileDialogService(IDialogHost host) : IDialogService
     #region 确认框
 
     /// <inheritdoc />
-    public async Task<bool> ShowConfirmAsync(string title, string message)
+    public Task<bool> ShowConfirmAsync(string title, string message)
+        => ShowConfirmCoreAsync(title, message, null);
+
+    /// <inheritdoc />
+    public Task<bool> ShowActionConfirmAsync(string title, string message, string confirmText)
+        => ShowConfirmCoreAsync(title, message, confirmText);
+
+    private async Task<bool> ShowConfirmCoreAsync(string title, string message, string? confirmText)
     {
         if (!host.IsAttached)
         {
@@ -82,7 +89,7 @@ public sealed class MobileDialogService(IDialogHost host) : IDialogService
         }
 
         var view = new ConfirmView();
-        view.SetMessage(title, message);
+        view.SetMessage(title, message, confirmText);
         var sheet = new DialogSheet { Title = title, Body = view, Presentation = DialogPresentation.Alert };
         var closing = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnConfirmed(object? sender, EventArgs e) { closing.TrySetResult(true); host.Close(); }

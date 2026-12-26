@@ -1,14 +1,20 @@
+using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Controls;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
+using RentADeveloper.ResXLocalization;
 using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using DevicePoller.Models;
 using DevicePoller.ViewModels.Base;
+using System.Globalization;
 
 namespace DevicePoller.ViewModels.Plc;
 
@@ -20,15 +26,21 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     private readonly IProtocolClientFactory _factory;
     private readonly PlcClientViewModel _client;
     private readonly IDialogService _dialogService;
+    private readonly HistoryRecorder? _history;
 
     /// <summary>监控点位发生变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project, IDialogService dialogService)
+    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project, IDialogService dialogService, HistoryRecorder? history = null)
     {
         _factory = factory;
         _client = client;
         _dialogService = dialogService;
+        _history = history;
+        _historySettings = new HistorySettings { RetentionDays = project.History.RetentionDays, MaxSizeMb = project.History.MaxSizeMb };
+        ApplyHistorySettings();
+        RetentionDaysText = _historySettings.RetentionDays.ToString(CultureInfo.InvariantCulture);
+        MaxHistorySizeText = _historySettings.MaxSizeMb.ToString(CultureInfo.InvariantCulture);
 
         foreach (var groupConfig in project.MonitorGroups)
         {
@@ -47,6 +59,14 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         // 连接删除时级联移除其监控分组
         _client.Connections.CollectionChanged += OnConnectionsChanged;
         _client.ConnectionRenamed += OnConnectionRenamed;
+        _client.MonitorPointImporter = ImportMonitorPoints;
+        _client.ProjectChanged += (_, _) =>
+        {
+            foreach (var group in Groups)
+            {
+                group.RefreshReadOnly();
+            }
+        };
         // 启动加载工程后立即重建标签候选与筛选（此时无变更事件）
         OnMonitorPointsChanged();
         RefreshRunState();
@@ -110,8 +130,9 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial string MonStatusText { get; set; } = LangStrings.Get("Mon_Idle");
 
-    /// <summary>是否有分组监控中（控制全局启停按钮可用性）</summary>
+    /// <summary>是否有分组监控中（控制全局启停按钮与点位表导入可用性）</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ImportPointsCommand))]
     public partial bool IsAnyRunning { get; set; }
 
     /// <summary>ComboBox 选项：监控功能码（决定监控区）</summary>
@@ -195,6 +216,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         OnPropertyChanged(nameof(NewPointDataTypeIndex));
         OnPropertyChanged(nameof(NewPointTypeError));
+        OnPropertyChanged(nameof(NewPointTransformError));
         OnPropertyChanged(nameof(CanSubmitNewPoint));
     }
 
@@ -273,6 +295,69 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial RegisterDataType NewPointDataType { get; set; } = RegisterDataType.Int16;
 
+    #region 换算与位解析（新点位草稿）
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointScale { get; set; } = "1";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointOffset { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string NewPointUnit { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointDecimals { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointBitIndex { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NewPointTransformError))]
+    [NotifyPropertyChangedFor(nameof(CanSubmitNewPoint))]
+    public partial string NewPointEnumMap { get; set; } = string.Empty;
+
+    /// <summary>换算配置错误文案（通过为 null）</summary>
+    public string? NewPointTransformError
+    {
+        get
+        {
+            if (!TryBuildNewPointTransform(out var transform, out var errorKey))
+            {
+                return LangStrings.Get(errorKey);
+            }
+
+            return transform.BitIndex is not null && !PointValueTransform.SupportsBit(NewPointFunctionCode, NewPointDataType)
+                ? LangStrings.Get("Val_BitType")
+                : null;
+        }
+    }
+
+    private bool TryBuildNewPointTransform(out PointValueTransform transform, out string errorKey)
+        => PointValueTransform.TryParse(
+            NewPointScale, NewPointOffset, NewPointUnit, NewPointDecimals, NewPointBitIndex, NewPointEnumMap,
+            out transform, out errorKey);
+
+    private void ResetNewPointTransform()
+    {
+        NewPointScale = "1";
+        NewPointOffset = "0";
+        NewPointUnit = string.Empty;
+        NewPointDecimals = string.Empty;
+        NewPointBitIndex = string.Empty;
+        NewPointEnumMap = string.Empty;
+    }
+
+    #endregion
+
     /// <summary>从站号行内错误文案（通过为 null）</summary>
     public string? NewPointSlaveIdError
         => byte.TryParse(NewPointSlaveId, out _) ? null : LangStrings.Format("Val_SlaveIdRange", 0, 255);
@@ -301,7 +386,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
            && NewPointSlaveIdError is null
            && NewPointAddressError is null
            && NewPointCountError is null
-           && NewPointTypeError is null;
+           && NewPointTypeError is null
+           && NewPointTransformError is null;
 
     #endregion
 
@@ -337,6 +423,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        if (NewPointTransformError is { } transformError)
+        {
+            AddPointStatusText = transformError;
+            return;
+        }
+
+        TryBuildNewPointTransform(out var transform, out _);
         byte.TryParse(NewPointSlaveId, out var slaveId);
         ushort.TryParse(NewPointAddress, out var startAddress);
         ushort.TryParse(NewPointCount, out var count);
@@ -362,7 +455,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
             // 数量大于 1 且填了名称时按序号区分，避免整批同名
             var pointName = count == 1 ? NewPointName.Trim() : string.IsNullOrWhiteSpace(NewPointName) ? string.Empty : $"{NewPointName.Trim()}{i + 1}";
-            if (group.TryAddPoint(slaveId, pointName, NewPointFunctionCode, (ushort)(startAddress + offset), NewPointDataType, userTags))
+            if (group.TryAddPoint(slaveId, pointName, NewPointFunctionCode, (ushort)(startAddress + offset), NewPointDataType, userTags, transform))
             {
                 added++;
             }
@@ -374,14 +467,61 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
         if (added > 0)
         {
-            // 添加成功后清空点位名称与标签输入，便于连续录入
+            // 添加成功后清空点位名称与标签输入，便于连续录入；换算项收在浮层里，一并复位避免误带
             NewPointName = string.Empty;
             NewPointTags = string.Empty;
+            ResetNewPointTransform();
             OnGroupChanged();
         }
 
         AddPointStatusText = LangStrings.Format("Poll_PointsAdded", added, skipped);
     }
+
+    /// <summary>应用行内编辑的换算配置；倍率或偏移变化会改变脚本写入值的含义，被脚本引用时先确认</summary>
+    [RelayCommand]
+    private async Task ApplyPointTransformAsync(MonitorPointRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        decimal? low = null;
+        decimal? high = null;
+        if (!row.TryReadTransformDraft(out var transform, out var errorKey)
+            || !row.TryReadLimitDraft(out low, out high, out errorKey))
+        {
+            row.TransformError = LangStrings.Get(errorKey);
+            return;
+        }
+
+        row.TransformError = null;
+        var recordedChanged = row.IsRecordedDraft != row.IsRecorded;
+        var scalingChanged = transform.Scale != row.Transform.Scale || transform.Offset != row.Transform.Offset;
+        if (scalingChanged
+            && IsReferencedByScript(row)
+            && !await _dialogService.ShowActionConfirmAsync(
+                LangStrings.Get("Mon_ScaleChangeTitle"),
+                LangStrings.Get("Mon_ScaleChangeMessage"),
+                LangStrings.Get("Mon_Apply")))
+        {
+            return;
+        }
+
+        row.ApplySettings(transform, row.IsRecordedDraft, low, high);
+        if (recordedChanged)
+        {
+            OnPropertyChanged(nameof(RecordedCountText));
+        }
+    }
+
+    private bool IsReferencedByScript(MonitorPointRow row)
+        => row.IsRegisterWritable && WriteScripts.Any(script => script.Config.Steps.Any(step =>
+            step.ConnectionName == row.OwnerConnectionName
+            && step.SlaveId == row.SlaveId
+            && step.FunctionCode == row.FunctionCode
+            && step.DataType == row.DataType
+            && step.Address == row.Address));
 
     /// <summary>带确认删除点位（移动端详情页入口）：确认后转调所属分组既有删除；分组监控中不执行</summary>
     [RelayCommand(CanExecute = nameof(CanRequestDeletePoint))]
@@ -435,28 +575,602 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private async Task StartAllAsync()
     {
-        if (FilteredGroups.Count == 0)
+        // 含录制点位的分组即使被筛掉也要启动
+        var targets = FilteredGroups.Union(Groups.Where(g => g.HasRecordedPoints)).ToList();
+        if (targets.Count == 0)
         {
             MonStatusText = LangStrings.Get("Mon_NoGroups");
             return;
         }
 
         MonStatusText = LangStrings.Get("Mon_Starting");
-        var results = await Task.WhenAll(FilteredGroups.Select(StartGroupAsync));
+        var results = await Task.WhenAll(targets.Select(StartGroupAsync));
         var ok = results.Count(r => r);
-        MonStatusText = ok == FilteredGroups.Count
+        MonStatusText = ok == targets.Count
             ? LangStrings.Get("Mon_Started")
-            : LangStrings.Format("Mon_PartialStart", ok, FilteredGroups.Count - ok);
+            : LangStrings.Format("Mon_PartialStart", ok, targets.Count - ok);
         RefreshRunState();
     }
 
-    /// <summary>全部停止：只针对筛选结果，停轮询并断开</summary>
+    /// <summary>全部停止：筛选结果与其余运行中的分组（运行期间筛选控件禁用，不停掉就无处可停）</summary>
     [RelayCommand]
     private async Task StopAllAsync()
     {
-        await Task.WhenAll(FilteredGroups.Select(g => g.StopAsync()));
+        await Task.WhenAll(FilteredGroups.Union(Groups.Where(g => g.IsRunning)).Select(g => g.StopAsync()));
         MonStatusText = LangStrings.Get("Mon_Stopped");
         RefreshRunState();
+    }
+
+    #endregion
+
+    #region 历史录制
+
+    private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+
+    private readonly HistorySettings _historySettings;
+
+    /// <summary>当前设备是否支持录制（浏览器与手机不支持）</summary>
+    public bool CanRecord => _history is not null;
+
+    /// <summary>已开启录制的点位数说明</summary>
+    public string RecordedCountText
+        => LangStrings.Format("Hist_RecordedCount", Groups.Sum(g => g.Points.Count(p => p.IsRecorded)));
+
+    [ObservableProperty]
+    public partial string RetentionDaysText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string MaxHistorySizeText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ExportFromText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ExportToText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string HistoryStatusText { get; set; } = " ";
+
+    partial void OnRetentionDaysTextChanged(string value) => UpdateHistorySettings();
+
+    partial void OnMaxHistorySizeTextChanged(string value) => UpdateHistorySettings();
+
+    /// <summary>导出历史记录配置（供工程保存）</summary>
+    public HistorySettings ExportHistorySettings()
+        => new() { RetentionDays = _historySettings.RetentionDays, MaxSizeMb = _historySettings.MaxSizeMb };
+
+    /// <summary>打开历史浮层时默认给出最近一小时</summary>
+    [RelayCommand]
+    private void BeginHistoryExport()
+    {
+        var now = DateTime.Now;
+        ExportFromText = now.AddHours(-1).ToString(TimeFormat, CultureInfo.InvariantCulture);
+        ExportToText = now.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        HistoryStatusText = " ";
+        OnPropertyChanged(nameof(RecordedCountText));
+    }
+
+    [RelayCommand]
+    private async Task ExportHistoryAsync()
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        if (!TryParseTime(ExportFromText, out var from) || !TryParseTime(ExportToText, out var to) || from > to)
+        {
+            HistoryStatusText = LangStrings.Get("Hist_InvalidRange");
+            return;
+        }
+
+        var english = Localizer.Current.CurrentCulture.TwoLetterISOLanguageName == "en";
+        try
+        {
+            await using var stream = await _dialogService.OpenSaveFileAsync(
+                $"history-{from:yyyyMMdd-HHmmss}.csv", "csv", "CSV", ["*.csv"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            HistoryStatusText = LangStrings.Get("Hist_Exporting");
+            await _history.FlushAsync();
+            // 结束时间按整秒输入，包含该秒内的采样
+            var count = await Task.Run(() => HistoryCsv.Write(stream, _history.Query(from, to.AddMilliseconds(999)), english));
+            HistoryStatusText = LangStrings.Format("Hist_Exported", count);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "导出历史记录失败");
+            HistoryStatusText = LangStrings.Format("Csv_WriteFailed", ex.Message);
+        }
+    }
+
+    private static bool TryParseTime(string text, out DateTimeOffset time)
+        => DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
+
+    // 输入中途的空值或非法值不覆盖当前配置
+    private void UpdateHistorySettings()
+    {
+        if (!int.TryParse(RetentionDaysText, out var days) || days < 1
+            || !int.TryParse(MaxHistorySizeText, out var size) || size < 1
+            || (days == _historySettings.RetentionDays && size == _historySettings.MaxSizeMb))
+        {
+            return;
+        }
+
+        _historySettings.RetentionDays = days;
+        _historySettings.MaxSizeMb = size;
+        ApplyHistorySettings();
+        OnGroupChanged();
+    }
+
+    private void ApplyHistorySettings()
+    {
+        if (_history is not null)
+        {
+            _history.Retention = TimeSpan.FromDays(_historySettings.RetentionDays);
+            _history.MaxBytes = _historySettings.MaxSizeMb * 1024L * 1024;
+        }
+    }
+
+    #endregion
+
+    #region 趋势曲线
+
+    /// <summary>同时显示的曲线上限</summary>
+    public const int MaxTrendLines = 8;
+
+    private const int MaxPointsPerLine = 2000;
+
+    private static readonly Color[] TrendColors =
+    [
+        Color.Parse("#2563EB"), Color.Parse("#DC2626"), Color.Parse("#059669"), Color.Parse("#D97706"),
+        Color.Parse("#7C3AED"), Color.Parse("#0891B2"), Color.Parse("#DB2777"), Color.Parse("#65A30D"),
+    ];
+
+    private readonly MonitorPointRow?[] _trendRows = new MonitorPointRow?[MaxTrendLines];
+    private readonly TrendData[] _trendData = new TrendData[MaxTrendLines];
+    private DispatcherTimer? _trendTimer;
+
+    public ObservableCollection<TrendPointItem> TrendPoints { get; } = [];
+
+    [ObservableProperty]
+    public partial bool IsTrendOpen { get; set; }
+
+    /// <summary>false 显示实时缓冲，true 显示历史库中的录制数据</summary>
+    [ObservableProperty]
+    public partial bool IsTrendHistory { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsTrendPaused { get; set; }
+
+    [ObservableProperty]
+    public partial bool TrendAutoFit { get; set; } = true;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TrendLine> TrendLines { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string TrendStatusText { get; set; } = " ";
+
+    [ObservableProperty]
+    public partial string TrendCursorText { get; set; } = " ";
+
+    [ObservableProperty]
+    public partial string TrendFromText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TrendToText { get; set; } = string.Empty;
+
+    partial void OnIsTrendOpenChanged(bool value)
+    {
+        if (!value)
+        {
+            _trendTimer?.Stop();
+            return;
+        }
+
+        RebuildTrendPoints();
+        var now = DateTime.Now;
+        TrendFromText = now.AddHours(-1).ToString(TimeFormat, CultureInfo.InvariantCulture);
+        TrendToText = now.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        TrendStatusText = " ";
+        TrendCursorText = " ";
+        IsTrendHistory = false;
+        IsTrendPaused = false;
+        TrendAutoFit = true;
+        RefreshTrend();
+        _trendTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
+        {
+            if (!IsTrendHistory && !IsTrendPaused)
+            {
+                RefreshTrend();
+            }
+        });
+        _trendTimer.Start();
+    }
+
+    async partial void OnIsTrendHistoryChanged(bool value)
+    {
+        TrendCursorText = " ";
+        TrendStatusText = " ";
+        TrendAutoFit = true;
+        if (value)
+        {
+            await LoadTrendHistoryAsync();
+        }
+        else
+        {
+            IsTrendPaused = false;
+            RefreshTrend();
+        }
+    }
+
+    // 恢复刷新时重新跟随数据
+    partial void OnIsTrendPausedChanged(bool value)
+    {
+        if (!value && !IsTrendHistory)
+        {
+            TrendAutoFit = true;
+            TrendCursorText = " ";
+            RefreshTrend();
+        }
+    }
+
+    /// <summary>用户缩放后保持其视图；实时模式同时暂停，避免新数据把视图拉走</summary>
+    public void HoldTrendView()
+    {
+        TrendAutoFit = false;
+        if (!IsTrendHistory)
+        {
+            IsTrendPaused = true;
+        }
+    }
+
+    [RelayCommand]
+    private void FitTrend()
+    {
+        // 属性未变化时不会触发重绘，先复位
+        TrendAutoFit = false;
+        TrendAutoFit = true;
+    }
+
+    [RelayCommand]
+    private void CloseTrend() => IsTrendOpen = false;
+
+    /// <summary>用实时缓冲重画曲线</summary>
+    public void RefreshTrend()
+    {
+        for (var i = 0; i < MaxTrendLines; i++)
+        {
+            _trendData[i] = _trendRows[i]?.TrendBuffer?.Snapshot().BreakGaps().Downsample(MaxPointsPerLine) ?? TrendData.Empty;
+        }
+
+        PublishTrend();
+    }
+
+    /// <summary>游标移到指定时间：列表显示各曲线在该时刻的数值</summary>
+    public void SetTrendCursor(DateTime time)
+    {
+        TrendCursorText = time.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        foreach (var item in TrendPoints.Where(item => item.IsSelected))
+        {
+            var slot = Array.IndexOf(_trendRows, item.Row);
+            item.ValueText = FormatTrendValue(item.Row, _trendData[slot].ValueAt(time));
+        }
+    }
+
+    /// <summary>按时间段载入已录制的历史数据</summary>
+    [RelayCommand]
+    private async Task LoadTrendHistoryAsync()
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        if (!TryParseTime(TrendFromText, out var from) || !TryParseTime(TrendToText, out var to) || from > to)
+        {
+            TrendStatusText = LangStrings.Get("Hist_InvalidRange");
+            return;
+        }
+
+        var keys = _trendRows.Select(row => row is null ? ((string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string)?)null : TrendKey(row)).ToArray();
+        TrendStatusText = LangStrings.Get("Trend_Loading");
+        try
+        {
+            await _history.FlushAsync();
+            var (data, count) = await Task.Run(() => ReadTrendHistory(_history, keys, from, to.AddMilliseconds(999)));
+            // 读取期间切回了实时模式
+            if (!IsTrendHistory)
+            {
+                return;
+            }
+
+            data.CopyTo(_trendData, 0);
+            TrendAutoFit = true;
+            PublishTrend();
+            TrendStatusText = count == 0 ? LangStrings.Get("Trend_NoHistory") : LangStrings.Format("Trend_Loaded", count);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "读取历史曲线失败");
+            TrendStatusText = LangStrings.Format("Trend_LoadFailed", ex.Message);
+        }
+    }
+
+    private static (TrendData[] Data, int Count) ReadTrendHistory(
+        HistoryRecorder history,
+        (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string)?[] keys,
+        DateTimeOffset from,
+        DateTimeOffset to)
+    {
+        var slots = new Dictionary<(string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string), int>();
+        for (var i = 0; i < keys.Length; i++)
+        {
+            if (keys[i] is { } key)
+            {
+                slots.TryAdd(key, i);
+            }
+        }
+
+        var times = keys.Select(_ => new List<DateTime>()).ToArray();
+        var values = keys.Select(_ => new List<double>()).ToArray();
+        var count = 0;
+        foreach (var (series, time, value) in history.Query(from, to))
+        {
+            var key = (series.ConnectionName, series.SlaveId, series.FunctionCode, series.Address, series.DataType, series.BitIndex, series.Unit);
+            if (!slots.TryGetValue(key, out var slot))
+            {
+                continue;
+            }
+
+            times[slot].Add(time.LocalDateTime);
+            values[slot].Add(value is null ? double.NaN : Convert.ToDouble(value, CultureInfo.InvariantCulture));
+            count++;
+        }
+
+        var data = keys
+            .Select((_, i) => new TrendData([.. times[i]], [.. values[i]]).BreakGaps().Downsample(MaxPointsPerLine))
+            .ToArray();
+        return (data, count);
+    }
+
+    private static (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?, string) TrendKey(MonitorPointRow row)
+        => (row.OwnerConnectionName, row.SlaveId, row.FunctionCode, row.Address, row.DataType, row.Transform.BitIndex, row.Transform.Unit);
+
+    // 打开时按当前点位重建可选列表；已删除点位让出槽位
+    private void RebuildTrendPoints()
+    {
+        var rows = Groups.SelectMany(g => g.Points).ToList();
+        for (var i = 0; i < MaxTrendLines; i++)
+        {
+            if (_trendRows[i] is { } row && !rows.Contains(row))
+            {
+                row.TrendBuffer = null;
+                _trendRows[i] = null;
+            }
+        }
+
+        TrendPoints.Clear();
+        foreach (var row in rows)
+        {
+            var slot = Array.IndexOf(_trendRows, row);
+            var item = new TrendPointItem(row) { IsSelected = slot >= 0 };
+            if (slot >= 0)
+            {
+                item.Brush = new SolidColorBrush(TrendColors[slot]);
+            }
+
+            item.PropertyChanged += OnTrendItemChanged;
+            TrendPoints.Add(item);
+        }
+    }
+
+    private async void OnTrendItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not TrendPointItem item || e.PropertyName != nameof(TrendPointItem.IsSelected))
+        {
+            return;
+        }
+
+        var slot = Array.IndexOf(_trendRows, item.Row);
+        if (item.IsSelected && slot < 0)
+        {
+            slot = Array.IndexOf(_trendRows, null);
+            if (slot < 0)
+            {
+                TrendStatusText = LangStrings.Format("Trend_TooMany", MaxTrendLines);
+                item.IsSelected = false;
+                return;
+            }
+
+            _trendRows[slot] = item.Row;
+            item.Row.TrendBuffer = new TrendBuffer();
+            item.Brush = new SolidColorBrush(TrendColors[slot]);
+        }
+        else if (!item.IsSelected && slot >= 0)
+        {
+            _trendRows[slot] = null;
+            item.Row.TrendBuffer = null;
+            item.Brush = Brushes.Transparent;
+            item.ValueText = string.Empty;
+        }
+        else
+        {
+            return;
+        }
+
+        if (IsTrendHistory)
+        {
+            await LoadTrendHistoryAsync();
+        }
+        else
+        {
+            RefreshTrend();
+        }
+    }
+
+    private void PublishTrend()
+    {
+        TrendLines = Enumerable.Range(0, MaxTrendLines)
+            .Where(i => _trendRows[i] is not null)
+            .Select(i => new TrendLine(TrendColors[i], _trendData[i]))
+            .ToList();
+
+        // 游标未放置时列表显示最新值
+        if (string.IsNullOrWhiteSpace(TrendCursorText))
+        {
+            foreach (var item in TrendPoints.Where(item => item.IsSelected))
+            {
+                var values = _trendData[Array.IndexOf(_trendRows, item.Row)].Values;
+                item.ValueText = FormatTrendValue(item.Row, values.Length == 0 || double.IsNaN(values[^1]) ? null : values[^1]);
+            }
+        }
+    }
+
+    private static string FormatTrendValue(MonitorPointRow row, double? value)
+        => value is { } number
+            ? $"{number.ToString("0.###", CultureInfo.InvariantCulture)} {row.Transform.Unit}".TrimEnd()
+            : "—";
+
+    #endregion
+
+    #region 点位表导入导出
+
+    /// <summary>预览里最多列出的错误行数</summary>
+    private const int MaxListedErrors = 10;
+
+    [RelayCommand]
+    private Task ExportPointsAsync()
+        => SaveCsvAsync($"points-{DateTime.Now:yyyyMMdd-HHmmss}.csv", ExportImportedPoints(), "Csv_Exported");
+
+    [RelayCommand]
+    private Task ExportPointTemplateAsync()
+        => SaveCsvAsync("points-template.csv", [], "Csv_TemplateSaved");
+
+    /// <summary>读取点位表，预览确认后把不重复的合法行并入监控分组</summary>
+    [RelayCommand(CanExecute = nameof(CanImportPoints))]
+    private async Task ImportPointsAsync()
+    {
+        byte[] content;
+        try
+        {
+            var file = await _dialogService.OpenReadFileAsync(LangStrings.Get("Csv_Import"), ["*.csv"]);
+            if (file is null)
+            {
+                return;
+            }
+
+            await using var stream = file.Value.Stream;
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            content = buffer.ToArray();
+        }
+        catch (Exception ex)
+        {
+            // 常见原因是文件仍被表格软件占用
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "读取点位表失败");
+            AddPointStatusText = LangStrings.Format("Csv_ReadFailed", ex.Message);
+            return;
+        }
+
+        var result = PointCsv.Parse(content, SourceConnections.Select(c => c.Name).ToHashSet(StringComparer.Ordinal));
+        if (result.MissingColumns.Count > 0)
+        {
+            AddPointStatusText = LangStrings.Format("Csv_MissingColumns", string.Join(", ", result.MissingColumns));
+            return;
+        }
+
+        var (fresh, duplicates) = SplitDuplicates(result.Points);
+        if (!await _dialogService.ShowActionConfirmAsync(
+                LangStrings.Get("Csv_Import"),
+                BuildImportPreview(fresh.Count, duplicates, result.Errors),
+                LangStrings.Get("Csv_ImportAction")))
+        {
+            return;
+        }
+
+        // 确认框等待期间可能已开始监控
+        if (IsAnyRunning)
+        {
+            return;
+        }
+
+        var (added, _) = ImportMonitorPoints(fresh);
+        AddPointStatusText = LangStrings.Format("Csv_Imported", added, duplicates, result.Errors.Count);
+    }
+
+    private bool CanImportPoints() => !IsAnyRunning;
+
+    /// <summary>把点位并入对应连接的监控分组，重复项跳过；有新增时保存一次工程</summary>
+    internal (int Added, int Skipped) ImportMonitorPoints(IReadOnlyList<ImportedPoint> points)
+    {
+        var added = 0;
+        foreach (var connection in points.GroupBy(p => p.ConnectionName, StringComparer.Ordinal))
+        {
+            added += GetOrCreateGroup(connection.Key).AddPoints(connection.Select(p => p.Point));
+        }
+
+        if (added > 0)
+        {
+            OnGroupChanged();
+        }
+
+        return (added, points.Count - added);
+    }
+
+    private (List<ImportedPoint> Fresh, int Duplicates) SplitDuplicates(List<ImportedPoint> points)
+    {
+        var keys = ExportImportedPoints().Select(IdentityOf).ToHashSet();
+        var fresh = points.Where(point => keys.Add(IdentityOf(point))).ToList();
+        return (fresh, points.Count - fresh.Count);
+    }
+
+    private static (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?) IdentityOf(ImportedPoint imported)
+        => (imported.ConnectionName, imported.Point.SlaveId, imported.Point.FunctionCode, imported.Point.Address,
+            imported.Point.DataType, imported.Point.BitIndex);
+
+    private IEnumerable<ImportedPoint> ExportImportedPoints()
+        => ExportMonitorGroups().SelectMany(group => group.Points.Select(point => new ImportedPoint(group.ConnectionName, point)));
+
+    private static string BuildImportPreview(int importable, int duplicates, List<PointCsvError> errors)
+    {
+        var lines = new List<string> { LangStrings.Format("Csv_Preview", importable, duplicates, errors.Count) };
+        lines.AddRange(errors.Take(MaxListedErrors).Select(error => LangStrings.Format(
+            "Csv_ErrorLine",
+            error.Line,
+            error.Value.Length == 0 ? LangStrings.Get(error.ReasonKey) : $"{LangStrings.Get(error.ReasonKey)} ({error.Value})")));
+        if (errors.Count > MaxListedErrors)
+        {
+            lines.Add(LangStrings.Format("Csv_MoreErrors", errors.Count - MaxListedErrors));
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private async Task SaveCsvAsync(string fileName, IEnumerable<ImportedPoint> points, string successKey)
+    {
+        var english = Localizer.Current.CurrentCulture.TwoLetterISOLanguageName == "en";
+        var content = PointCsv.Write(points, english);
+        try
+        {
+            await using var stream = await _dialogService.OpenSaveFileAsync(fileName, "csv", "CSV", ["*.csv"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            await stream.WriteAsync(content);
+            AddPointStatusText = LangStrings.Get(successKey);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "导出点位表失败");
+            AddPointStatusText = LangStrings.Format("Csv_WriteFailed", ex.Message);
+        }
     }
 
     #endregion
@@ -567,7 +1281,9 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         var group = new MonitorGroupViewModel(_factory, connectionName, OnGroupChanged);
         group.ConnectionSettingsResolver = GetConnectionSettings;
+        group.IsReadOnlyResolver = name => _client.Connections.FirstOrDefault(c => c.Name == name)?.IsReadOnly ?? false;
         group.Page = this;
+        group.History = _history;
         group.RequestDeletePointCommand = RequestDeletePointCommand;
         return group;
     }
@@ -595,7 +1311,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return false;
         }
 
-        return await group.StartAsync(connection.BuildSettings(), interval);
+        return await group.StartAsync(connection.BuildSettings(), interval, connection.PollOptions);
     }
 
 
@@ -684,7 +1400,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         {
             // 名称关键字先下发给分组过滤点位，分组自身仅按标签与匹配点位决定显隐
             group.SetPointNameFilter(keyword);
-            if (IsGroupVisible(group, selectedTags, matchAllTags, keyword))
+            group.IsInFilter = IsGroupVisible(group, selectedTags, matchAllTags, keyword);
+            if (group.IsInFilter)
             {
                 FilteredGroups.Add(group);
             }
@@ -719,18 +1436,28 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             {
                 ConnectionName = g.ConnectionName,
                 Points = g.Points
-                    .Select(p => new MonitorPointConfig
-                    {
-                        Name = p.Name,
-                        SlaveId = p.SlaveId,
-                        FunctionCode = p.FunctionCode,
-                        Address = p.Address,
-                        DataType = p.DataType,
-                        Tags = p.UserTags.ToList(),
-                    })
+                    .Select(ExportPoint)
                     .ToList(),
             })
             .ToList();
+
+    private static MonitorPointConfig ExportPoint(MonitorPointRow row)
+    {
+        var config = new MonitorPointConfig
+        {
+            Name = row.Name,
+            SlaveId = row.SlaveId,
+            FunctionCode = row.FunctionCode,
+            Address = row.Address,
+            DataType = row.DataType,
+            Tags = row.UserTags.ToList(),
+        };
+        config.SetTransform(row.Transform);
+        config.IsRecorded = row.IsRecorded;
+        config.LowLimit = row.LowLimit;
+        config.HighLimit = row.HighLimit;
+        return config;
+    }
 
     #endregion
 
@@ -881,7 +1608,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var valueText = NewWriteStepValueText.Trim();
         var isValid = point.Row.IsCoilWritable
             ? RegisterPanelParse.TryParseBool(valueText, out _)
-            : RegisterPanelParse.TryParseValues(valueText, point.Row.DataType, out var values) && values.Length == 1;
+            : point.Row.Transform.TryToRaw(valueText, point.Row.DataType, out _);
         if (!isValid)
         {
             WriteScriptStatusText = LangStrings.Get("Mon_ScriptNewValueInvalid");
@@ -969,7 +1696,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             else
             {
                 var valueText = stepVm.ValueText.Trim();
-                if (!RegisterPanelParse.TryParseValues(valueText, row.DataType, out var values) || values.Length != 1)
+                if (!row.Transform.TryToRaw(valueText, row.DataType, out _))
                 {
                     WriteScriptStatusText = LangStrings.Format("Mon_ScriptStepValueInvalid", stepVm.Sequence);
                     return;
@@ -977,6 +1704,21 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
                 prepared.Add(new PreparedMonitorWriteStep(stepVm.Sequence, point.Group, row, null, valueText));
             }
+        }
+
+        // 任一步骤指向只读连接则整体不执行，避免写一半
+        if (prepared.FirstOrDefault(static item => item.Group.IsReadOnly) is { } blocked)
+        {
+            WriteScriptStatusText = LangStrings.Format("Mon_ScriptReadOnly", script.Name, blocked.Group.ConnectionName);
+            return;
+        }
+
+        var connections = string.Join(", ", prepared.Select(static item => item.Group.ConnectionName).Distinct());
+        if (!await _dialogService.ShowConfirmAsync(
+                LangStrings.Get("Mon_RunScriptTitle"),
+                LangStrings.Format("Mon_RunScriptMessage", script.Name, connections, prepared.Count)))
+        {
+            return;
         }
 
         foreach (var item in prepared)

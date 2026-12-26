@@ -9,7 +9,7 @@
         Icon="/Assets/app.ico"
         Title="DevicePoller"
         Width="1600" Height="800"
-        MinWidth="1400" MinHeight="800"
+        MinWidth="1280" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"

@@ -5,9 +5,13 @@ using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
+using Avalonia.Threading;
 using DevicePoller.Localization;
 using RentADeveloper.ResXLocalization;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using DevicePoller.Core.Logging;
 using DevicePoller.Models;
 using DevicePoller.Services;
 using DevicePoller.ViewModels.Base;
@@ -24,8 +28,19 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     private CancellationTokenSource? _pollingCancellation;
     private Task? _pollingLoop;
 
+    // 尚在后台收尾的轮询与连接；重新连接前需等它结束，否则串口可能仍被占用
+    private Task _pendingShutdown = Task.CompletedTask;
+
     // 点位表增删/排序与后台轮询快照的互斥锁
     private readonly object _pollPointsGate = new();
+
+    private const int DefaultPollingIntervalMs = 500;
+
+    // 周期输入框允许暂时为空或非法，保存时沿用最近一次有效值，避免连点位一起丢失
+    private int _lastValidIntervalMs = DefaultPollingIntervalMs;
+
+    /// <summary>轮询点位或周期发生需要持久化的变化时触发</summary>
+    public event EventHandler? ConfigChanged;
 
     public ConnectionViewModel(IProtocolClientFactory factory, string connectionName, ModbusConnectionSettings settings, string group)
     {
@@ -62,7 +77,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public string GroupDisplay
         => string.IsNullOrWhiteSpace(Group) ? Localizer.Current.Get(StringsKeys.Group_Ungrouped) : Group.Trim();
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTcp))]
+    [NotifyPropertyChangedFor(nameof(UsesNetwork))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
     [NotifyPropertyChangedFor(nameof(TransportDisplay))]
     public partial ModbusTransport Transport { get; set; }
@@ -70,8 +85,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     /// <summary>传输类型显示名</summary>
     public string TransportDisplay => ModbusTransportDisplay.From(Transport);
 
-    /// <summary>TCP 参数区显隐</summary>
-    public bool IsTcp => Transport == ModbusTransport.Tcp;
+    /// <summary>地址 / 端口参数区显隐（Tcp 与 Rtu over Tcp）</summary>
+    public bool UsesNetwork => Transport != ModbusTransport.Rtu;
 
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;
@@ -100,6 +115,23 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     /// <summary>多寄存器数据排列方式</summary>
     [ObservableProperty]
     public partial RegisterWordOrder RegisterWordOrder { get; set; }
+
+    /// <summary>轮询时是否合并相邻点位</summary>
+    [ObservableProperty]
+    public partial bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的地址数</summary>
+    [ObservableProperty]
+    public partial int MergeGap { get; set; }
+
+    internal PollReadOptions PollOptions => new(MergeReads, MergeGap);
+
+    /// <summary>只读模式：禁止对该连接写入</summary>
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
+
+    partial void OnIsReadOnlyChanged(bool value)
+        => WriteCommand.NotifyCanExecuteChanged();
 
     #endregion
 
@@ -326,9 +358,16 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public partial string WriteStatusText { get; set; } = LangStrings.Get("Status_Ready");
 
     /// <summary>写入命令：线圈按原始 16 位值解析；寄存器按选中数据类型走类型化写入（单值/多值自动分发）</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteAsync()
     {
+        // 命令可被直接调用，可用性判定之外再拦一次
+        if (IsReadOnly)
+        {
+            SetWriteStatus("Status_ReadOnly");
+            return;
+        }
+
         if (!RegisterPanelParse.TryParseCommon(WriteSlaveId, WriteStartAddress, "1", out var slaveIdValue, out var start, out _))
         {
             SetWriteStatus("Status_ParseInvalid");
@@ -417,6 +456,12 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             Serilog.Log.ForContext<ConnectionViewModel>().Information("手动写入 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
                 Name, WriteFunctionCode, slaveIdValue, start, valueCount);
         }
+        catch (WriteOutcomeUnknownException ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入结果未知 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
+                Name, WriteFunctionCode, slaveIdValue, start);
+            SetWriteStatus("Status_WriteUnknown", ex.InnerException!.Message);
+        }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
@@ -425,6 +470,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         }
     }
 
+
+    private bool CanWrite() => !IsReadOnly;
 
     private static bool TryParseCoilValues(string text, out bool[] bits)
     {
@@ -471,7 +518,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         SetStatus("Status_Connecting");
         try
         {
-            DisconnectCore();
+            await ReleaseClientAsync();
             _client = _factory.Create(settings, Name);
             await _client.ConnectAsync();
             IsConnected = true;
@@ -480,7 +527,14 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "连接失败 连接={Connection} 传输={Transport}", Name, settings.Transport);
-            SetStatus("Status_ConnectFailed", ex.Message);
+            if (ex is UnauthorizedAccessException)
+            {
+                SetStatus("Status_PortBusy", settings.PortName);
+            }
+            else
+            {
+                SetStatus("Status_ConnectFailed", ex.Message);
+            }
         }
     }
 
@@ -492,11 +546,12 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StopPollingCore();
+        CancelScan();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
         {
-            await Task.Run(DisconnectCore);
+            await ReleaseClientAsync();
             IsConnected = false;
             SetStatus("Status_NotConnected");
         }
@@ -520,6 +575,20 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     /// <summary>轮询周期（毫秒）</summary>
     [ObservableProperty]
     public partial string PollingIntervalMs { get; set; } = "500";
+
+    /// <summary>周期行内错误文案（通过为 null）</summary>
+    public string? PollingIntervalError
+        => TryParseInterval(PollingIntervalMs, out _) ? null : LangStrings.Get("Val_IntervalRange");
+
+    partial void OnPollingIntervalMsChanged(string value)
+    {
+        OnPropertyChanged(nameof(PollingIntervalError));
+        if (TryParseInterval(value, out var interval) && interval != _lastValidIntervalMs)
+        {
+            _lastValidIntervalMs = interval;
+            RaiseConfigChanged();
+        }
+    }
 
     /// <summary>新点位：读取功能码</summary>
     [ObservableProperty]
@@ -669,6 +738,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             }
 
             SelectedPollPoint = newRows[0];
+            RaiseConfigChanged();
         }
 
         SetPollStatus("Poll_PointsAdded", added, skipped);
@@ -697,6 +767,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var index = PollPoints.IndexOf(SelectedPollPoint);
         PollPoints.Remove(SelectedPollPoint);
         SelectedPollPoint = PollPoints.Count > 0 ? PollPoints[Math.Min(index, PollPoints.Count - 1)] : null;
+        RaiseConfigChanged();
     }
 
     /// <summary>移除全部轮询点位；正在轮询时同步停止</summary>
@@ -708,7 +779,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        StopPollingCore();
+        _ = StopPollingAsync();
         lock (_pollPointsGate)
         {
             PollPoints.Clear();
@@ -716,6 +787,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
         SelectedPollPoint = null;
         SetPollStatus("Poll_Stopped");
+        RaiseConfigChanged();
     }
 
     /// <summary>启动轮询：校验连接与点位，启动 UI 层轮询循环</summary>
@@ -745,8 +817,11 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        var client = _client;
         _pollingCancellation = new CancellationTokenSource();
-        _pollingLoop = Task.Run(() => RunPollingLoopAsync(interval, _pollingCancellation.Token));
+        var token = _pollingCancellation.Token;
+        var executor = new PollExecutor(RegisterWordOrder, PollOptions);
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, executor, interval, token));
         IsPolling = true;
         SetPollStatus("Poll_Started");
     }
@@ -755,104 +830,535 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private void StopPolling()
     {
-        StopPollingCore();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_Stopped");
     }
 
-    private void StopPollingCore()
+    // 取消轮询并在后台等待循环结束，界面线程立即返回
+    private Task StopPollingAsync()
     {
-        if (_pollingCancellation is null)
-        {
-            IsPolling = false;
-            return;
-        }
-
-        _pollingCancellation.Cancel();
-        try
-        {
-            _pollingLoop?.Wait(TimeSpan.FromSeconds(5));
-        }
-        catch (AggregateException)
-        {
-            // 循环内已捕获业务异常，此处仅吞掉取消传播
-        }
-
-        _pollingCancellation.Dispose();
+        var cancellation = _pollingCancellation;
+        var loop = _pollingLoop;
         _pollingCancellation = null;
         _pollingLoop = null;
         IsPolling = false;
+        if (cancellation is null)
+        {
+            return _pendingShutdown;
+        }
+
+        cancellation.Cancel();
+        return _pendingShutdown = ChainShutdownAsync(_pendingShutdown, PollingShutdown.ReleaseAsync(loop, cancellation, null));
+    }
+
+    private async Task LogShutdownFailureAsync(Task shutdown)
+    {
+        try
+        {
+            await shutdown;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "释放连接失败 连接={Connection}", Name);
+        }
     }
 
     #endregion
 
     #region 轮询循环（UI 层调度）
 
-    // 每周期逐点位读取：单点位失败不影响其他点位，结果统一调度回 UI 线程更新
-    private Task RunPollingLoopAsync(int intervalMs, CancellationToken cancellationToken)
-        => PollingLoopRunner.RunAsync(
+    // 每周期按合并规划读取，结果调度回 UI 线程更新
+    private Task RunPollingLoopAsync(IProtocolClient client, PollExecutor executor, int intervalMs, CancellationToken cancellationToken)
+        => PollingLoop.RunAsync(
             Math.Max(50, intervalMs),
-            cancellationToken,
-            () => _client,
-            () =>
+            token => executor.ReadAsync(client, SnapshotPollPoints(), SpecOf, token),
+            (results, elapsed) =>
             {
-                // 后台线程遍历前取快照，与 UI 线程的点位增删/排序互斥
-                lock (_pollPointsGate)
+                var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
+                foreach (var result in results)
                 {
-                    return PollPoints.ToArray();
-                }
-            },
-            (client, point) => ReadPollPointAsync(client, point.SlaveId, point),
-            (updates, timestamp, elapsed) =>
-            {
-                foreach (var update in updates)
-                {
-                    if (update.IsFailed)
+                    if (result.Error is { } error)
                     {
-                        update.Point.MarkError(update.ErrorMessage!);
+                        result.Point.MarkError(error.Message);
                     }
                     else
                     {
-                        update.Point.Update(update.Result!, timestamp);
+                        result.Point.Update(RegisterRowFormat.From(SpecOf(result.Point), result.Value!), timestamp);
                     }
                 }
 
                 SetPollStatus("Poll_LastRun", timestamp, elapsed);
             },
-            new PollingCycleReporter(Name));
+            action => Dispatcher.UIThread.Post(action),
+            cancellationToken,
+            new PollingCycleReporter(Name).Report);
 
-    // 单点位读取：按功能码路由读取区，按数据类型类型化读取并格式化
-    private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, PollPointRow point)
+    // 后台线程遍历前取快照，与 UI 线程的点位增删/排序互斥
+    private PollPointRow[] SnapshotPollPoints()
     {
-        switch (point.FunctionCode)
+        lock (_pollPointsGate)
         {
-            case ModbusFunctionCode.ReadCoils:
-                return RegisterPanelParse.ToRows(point.Address, await client.ReadCoilsAsync(slaveId, point.Address, 1))[0];
-            case ModbusFunctionCode.ReadDiscreteInputs:
-                return RegisterPanelParse.ToRows(point.Address, await client.ReadDiscreteInputsAsync(slaveId, point.Address, 1))[0];
+            return PollPoints.ToArray();
         }
-        var area = point.FunctionCode == ModbusFunctionCode.ReadInputRegisters ? RegisterArea.Input : RegisterArea.Holding;
-        return point.DataType switch
+    }
+
+    private static PollPointSpec SpecOf(PollPointRow point)
+        => new(point.SlaveId, point.FunctionCode, point.Address, point.DataType);
+
+    #endregion
+
+    #region 扫描
+
+    /// <summary>一次最多由扫描结果生成的点位数</summary>
+    public const int MaxScanPoints = 2000;
+
+    private const int MinScanTimeoutMs = 20;
+
+    private CancellationTokenSource? _scanCancellation;
+    private (string Key, object[] Args) _scanStatusSource = ("Status_Ready", []);
+
+    /// <summary>把扫描出的点位加入监控页（由客户端页注入）</summary>
+    public Func<IReadOnlyList<MonitorPointConfig>, (int Added, int Skipped)>? AddMonitorPoints { get; set; }
+
+    /// <summary>扫描结果</summary>
+    public ObservableCollection<ScanResultRow> ScanResults { get; } = [];
+
+    [ObservableProperty]
+    public partial ModbusFunctionCode ScanFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
+
+    /// <summary>扫描单次请求超时（毫秒），独立于连接超时</summary>
+    [ObservableProperty]
+    public partial string ScanTimeoutMs { get; set; } = "200";
+
+    [ObservableProperty]
+    public partial string ScanFirstSlaveId { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string ScanLastSlaveId { get; set; } = "247";
+
+    [ObservableProperty]
+    public partial string ScanSlaveId { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string ScanStartAddress { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string ScanEndAddress { get; set; } = "999";
+
+    /// <summary>扫描进度 0～100</summary>
+    [ObservableProperty]
+    public partial double ScanProgress { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanSlavesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ScanAddressesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddScanToPollingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddScanToMonitorCommand))]
+    public partial bool IsScanning { get; set; }
+
+    [ObservableProperty]
+    public partial string ScanStatusText { get; set; } = LangStrings.Get("Status_Ready");
+
+    private bool CanStartScan() => !IsScanning;
+
+    private bool CanCancelScan() => IsScanning;
+
+    private bool CanUseScanResults() => !IsScanning && ScanResults.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanStartScan))]
+    private async Task ScanSlavesAsync()
+    {
+        if (!byte.TryParse(ScanFirstSlaveId, out var first) || !byte.TryParse(ScanLastSlaveId, out var last) || first > last)
         {
-            RegisterDataType.Int16 => RegisterRowFormat.FromInt16s(point.Address, await client.ReadInt16sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt16 => RegisterRowFormat.FromUInt16s(point.Address, await client.ReadUInt16sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Int32 => RegisterRowFormat.FromInt32s(point.Address, await client.ReadInt32sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt32 => RegisterRowFormat.FromUInt32s(point.Address, await client.ReadUInt32sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Int64 => RegisterRowFormat.FromInt64s(point.Address, await client.ReadInt64sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt64 => RegisterRowFormat.FromUInt64s(point.Address, await client.ReadUInt64sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Float32 => RegisterRowFormat.FromFloat32s(point.Address, await client.ReadFloatsAsync(slaveId, point.Address, 1, area))[0],
-            _ => RegisterRowFormat.FromFloat64s(point.Address, await client.ReadDoublesAsync(slaveId, point.Address, 1, area))[0],
-        };
+            SetScanStatus("Status_ParseInvalid");
+            return;
+        }
+
+        var functionCode = ScanFunctionCode;
+        await RunScanAsync(async (scanner, token) =>
+        {
+            var total = last - first + 1;
+            var done = 0;
+            SetScanStatus("Scan_Running");
+            await foreach (var step in scanner.ScanSlavesAsync(first, last, functionCode, token))
+            {
+                if (step.IsOnline)
+                {
+                    ScanResults.Add(new ScanResultRow(step.SlaveId, functionCode, null, null, step.ExceptionCode));
+                }
+
+                ScanProgress = ++done * 100d / total;
+            }
+
+            SetScanStatus("Scan_SlavesDone", ScanResults.Count);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStartScan))]
+    private async Task ScanAddressesAsync()
+    {
+        if (!byte.TryParse(ScanSlaveId, out var slaveId)
+            || !ushort.TryParse(ScanStartAddress, out var start)
+            || !ushort.TryParse(ScanEndAddress, out var end)
+            || start > end)
+        {
+            SetScanStatus("Status_ParseInvalid");
+            return;
+        }
+
+        var functionCode = ScanFunctionCode;
+        await RunScanAsync(async (scanner, token) =>
+        {
+            var total = end - start + 1;
+            var done = 0;
+            var readable = 0;
+            SetScanStatus("Scan_Running");
+            await foreach (var step in scanner.ScanAddressesAsync(slaveId, functionCode, start, end, token))
+            {
+                if (step.IsReadable)
+                {
+                    AppendReadableRange(slaveId, functionCode, step);
+                    readable += step.Count;
+                }
+
+                done += step.Count;
+                ScanProgress = done * 100d / total;
+            }
+
+            SetScanStatus("Scan_AddressesDone", readable);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelScan))]
+    private void CancelScan() => _scanCancellation?.Cancel();
+
+    /// <summary>把扫描结果加入本连接的轮询点位</summary>
+    [RelayCommand(CanExecute = nameof(CanUseScanResults))]
+    private void AddScanToPolling()
+    {
+        if (BuildScanPoints() is not { } points)
+        {
+            return;
+        }
+
+        var added = 0;
+        lock (_pollPointsGate)
+        {
+            var keys = PollPoints.Select(p => (p.SlaveId, p.FunctionCode, p.Address, p.DataType)).ToHashSet();
+            foreach (var point in points)
+            {
+                if (keys.Add((point.SlaveId, point.FunctionCode, point.Address, point.DataType)))
+                {
+                    PollPoints.Add(new PollPointRow(point.SlaveId, point.FunctionCode, point.Address, point.DataType));
+                    added++;
+                }
+            }
+
+            SortPollPointsCore();
+        }
+
+        if (added > 0)
+        {
+            RaiseConfigChanged();
+        }
+
+        SetScanStatus("Scan_AddedPolling", added, points.Count - added);
+    }
+
+    /// <summary>把扫描结果加入监控页本连接的分组</summary>
+    [RelayCommand(CanExecute = nameof(CanUseScanResults))]
+    private void AddScanToMonitor()
+    {
+        if (AddMonitorPoints is null || BuildScanPoints() is not { } points)
+        {
+            return;
+        }
+
+        var (added, skipped) = AddMonitorPoints(points);
+        SetScanStatus("Scan_AddedMonitor", added, skipped);
+    }
+
+    // 地址区间逐地址生成；从站扫描只为正常应答的从站生成探测地址 0 的点位（异常应答说明该地址不可读）
+    private List<MonitorPointConfig>? BuildScanPoints()
+    {
+        var total = ScanResults.Sum(row => row.Count ?? (row.ExceptionCode is null ? 1 : 0));
+        if (total > MaxScanPoints)
+        {
+            SetScanStatus("Scan_TooManyPoints", total, MaxScanPoints);
+            return null;
+        }
+
+        var points = new List<MonitorPointConfig>(total);
+        foreach (var row in ScanResults.Where(r => r.Start is not null || r.ExceptionCode is null))
+        {
+            var dataType = row.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+                ? RegisterDataType.Bool
+                : RegisterDataType.Int16;
+            for (int address = row.Start ?? 0; address <= (row.End ?? 0); address++)
+            {
+                points.Add(new MonitorPointConfig
+                {
+                    SlaveId = row.SlaveId,
+                    FunctionCode = row.FunctionCode,
+                    Address = (ushort)address,
+                    DataType = dataType,
+                });
+            }
+        }
+
+        return points;
+    }
+
+    private void AppendReadableRange(byte slaveId, ModbusFunctionCode functionCode, AddressScanStep step)
+    {
+        var end = (ushort)(step.Start + step.Count - 1);
+        if (ScanResults.Count > 0 && ScanResults[^1] is { End: { } previousEnd } previous && previousEnd + 1 == step.Start)
+        {
+            ScanResults[^1] = previous with { End = end };
+        }
+        else
+        {
+            ScanResults.Add(new ScanResultRow(slaveId, functionCode, step.Start, end, null));
+        }
+    }
+
+    // 扫描使用独立的探测客户端，与连接是否已建立无关；串口类端点经共享通道与轮询排队
+    private async Task RunScanAsync(Func<ModbusScanner, CancellationToken, Task> scan)
+    {
+        if (!TryBuildSettings(out var settings) || !int.TryParse(ScanTimeoutMs, out var timeout) || timeout < MinScanTimeoutMs)
+        {
+            SetScanStatus("Status_InvalidParams");
+            return;
+        }
+
+        settings = settings with { TimeoutMilliseconds = timeout };
+        using var cancellation = new CancellationTokenSource();
+        _scanCancellation = cancellation;
+        IsScanning = true;
+        ScanResults.Clear();
+        ScanProgress = 0;
+        IProtocolClient? client = null;
+        try
+        {
+            client = _factory.CreateProbe(settings, Name);
+            await scan(new ModbusScanner(client), cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            SetScanStatus("Scan_Cancelled");
+        }
+        catch (ScanAbortedException ex)
+        {
+            SetScanStatus(ex.ReasonKey);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "扫描失败 连接={Connection}", Name);
+            SetScanStatus("Scan_Failed", ex.Message);
+        }
+        finally
+        {
+            if (client is not null)
+            {
+                await Task.Run(client.Dispose);
+            }
+
+            _scanCancellation = null;
+            IsScanning = false;
+        }
+    }
+
+    private void SetScanStatus(string key, params object[] args)
+    {
+        _scanStatusSource = (key, args);
+        ScanStatusText = LangStrings.Format(key, args);
+    }
+
+    private void RefreshScanLocalization()
+    {
+        ScanStatusText = LangStrings.Format(_scanStatusSource.Key, _scanStatusSource.Args);
+        for (var i = 0; i < ScanResults.Count; i++)
+        {
+            ScanResults[i] = ScanResults[i] with { };
+        }
+    }
+
+    #endregion
+
+    #region 通讯记录
+
+    /// <summary>通讯记录保留条数</summary>
+    public const int MaxTraceRows = 1000;
+
+    private readonly ConcurrentQueue<CommunicationRecord> _pendingTrace = new();
+    private readonly List<TraceRow> _traceHistory = [];
+    private IDisposable? _traceSubscription;
+    private DispatcherTimer? _traceTimer;
+
+    /// <summary>通讯记录来源（由客户端页注入）</summary>
+    public CommunicationTraceHub? TraceHub { get; init; }
+
+    /// <summary>导出通讯记录时使用的文件选择（由客户端页注入）</summary>
+    public IDialogService? DialogService { get; init; }
+
+    /// <summary>表格展示的记录，新记录在前</summary>
+    public ObservableCollection<TraceRow> TraceRows { get; } = [];
+
+    /// <summary>是否正在记录；切换页签不影响记录</summary>
+    [ObservableProperty]
+    public partial bool IsTracing { get; set; }
+
+    [ObservableProperty]
+    public partial bool TraceFailuresOnly { get; set; }
+
+    partial void OnIsTracingChanged(bool value)
+    {
+        SubscribeTrace();
+        if (value)
+        {
+            // 请求线程只入队，界面按固定间隔批量刷新
+            _traceTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => FlushTrace());
+            _traceTimer.Start();
+        }
+        else
+        {
+            _traceTimer?.Stop();
+            FlushTrace();
+        }
+    }
+
+    partial void OnTraceFailuresOnlyChanged(bool value) => RebuildTraceRows();
+
+    partial void OnNameChanged(string value)
+    {
+        if (IsTracing)
+        {
+            SubscribeTrace();
+        }
+    }
+
+    private void SubscribeTrace()
+    {
+        _traceSubscription?.Dispose();
+        _traceSubscription = IsTracing ? TraceHub?.Subscribe(Name, _pendingTrace.Enqueue) : null;
+    }
+
+    /// <summary>把排队的记录并入列表（定时器调用）</summary>
+    public void FlushTrace()
+    {
+        while (_pendingTrace.TryDequeue(out var record))
+        {
+            var row = new TraceRow(record);
+            _traceHistory.Add(row);
+            if (!TraceFailuresOnly || row.IsFailed)
+            {
+                TraceRows.Insert(0, row);
+            }
+        }
+
+        if (_traceHistory.Count > MaxTraceRows)
+        {
+            var excess = _traceHistory.Count - MaxTraceRows;
+            var dropped = _traceHistory.GetRange(0, excess).ToHashSet();
+            _traceHistory.RemoveRange(0, excess);
+            while (TraceRows.Count > 0 && dropped.Contains(TraceRows[^1]))
+            {
+                TraceRows.RemoveAt(TraceRows.Count - 1);
+            }
+        }
+    }
+
+    private void RebuildTraceRows()
+    {
+        TraceRows.Clear();
+        for (var i = _traceHistory.Count - 1; i >= 0; i--)
+        {
+            if (!TraceFailuresOnly || _traceHistory[i].IsFailed)
+            {
+                TraceRows.Add(_traceHistory[i]);
+            }
+        }
+    }
+
+    // 语言切换后按原始记录重建行文案
+    private void RefreshTraceLocalization()
+    {
+        for (var i = 0; i < _traceHistory.Count; i++)
+        {
+            _traceHistory[i] = new TraceRow(_traceHistory[i].Record);
+        }
+
+        RebuildTraceRows();
+    }
+
+    [RelayCommand]
+    private void ClearTrace()
+    {
+        _pendingTrace.Clear();
+        _traceHistory.Clear();
+        TraceRows.Clear();
+    }
+
+    /// <summary>按时间先后导出当前显示的记录</summary>
+    [RelayCommand]
+    private async Task ExportTraceAsync()
+    {
+        if (DialogService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = await DialogService.OpenSaveFileAsync(
+                $"{Name}-{DateTime.Now:yyyyMMdd-HHmmss}.txt", "txt", LangStrings.Get("Socket_TextFileType"), ["*.txt"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            await using var writer = new StreamWriter(stream);
+            await writer.WriteLineAsync(string.Join('\t',
+                LangStrings.Get("Trace_Time"), LangStrings.Get("Trace_Direction"), LangStrings.Get("RW_SlaveId"),
+                LangStrings.Get("Trace_Function"), LangStrings.Get("RW_ColAddress"), LangStrings.Get("RW_Count"),
+                LangStrings.Get("Trace_Elapsed"), LangStrings.Get("Trace_Result"), LangStrings.Get("Trace_Frames")));
+            foreach (var row in TraceRows.Reverse().ToArray())
+            {
+                await writer.WriteLineAsync(string.Join('\t',
+                    row.TimeText, row.DirectionText, row.SlaveId, row.FunctionText, row.Address, row.Count, row.ElapsedMilliseconds, row.ResultText,
+                    row.FramesText.Replace("\n", "  ")));
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "导出通讯记录失败 连接={Connection}", Name);
+        }
     }
 
     #endregion
 
     #region 私有方法
 
-    private void DisconnectCore()
+    private static bool TryParseInterval(string text, out int interval)
+        => int.TryParse(text, out interval) && interval > 0;
+
+    private void RaiseConfigChanged()
+        => ConfigChanged?.Invoke(this, EventArgs.Empty);
+
+    // 摘除客户端引用后在后台断开释放
+    private Task ReleaseClientAsync()
     {
-        _client?.Disconnect();
-        _client?.Dispose();
+        var client = _client;
         _client = null;
+        return _pendingShutdown = ChainShutdownAsync(_pendingShutdown, PollingShutdown.ReleaseAsync(null, null, client));
+    }
+
+    // 前一次收尾的异常已由其调用方处理，这里只保证先后顺序
+    private static async Task ChainShutdownAsync(Task previous, Task next)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await next;
     }
 
     internal bool TryBuildSettings(out ModbusConnectionSettings settings)
@@ -892,14 +1398,9 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return null;
         }
 
-        if (!int.TryParse(PollingIntervalMs, out var interval))
-        {
-            return null;
-        }
-
         return new PollingConfig
         {
-            IntervalMs = interval,
+            IntervalMs = _lastValidIntervalMs,
             Points = PollPoints
                 .Select(p => new PollPointConfig { SlaveId = p.SlaveId, FunctionCode = p.FunctionCode, Address = p.Address, DataType = p.DataType })
                 .ToList(),
@@ -907,13 +1408,19 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     }
 
     /// <summary>应用编辑后的连接参数：断开原连接、刷新全部参数（排列方式与端序随新连接生效）</summary>
-    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings)
+    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings, bool isReadOnly = false, PollReadOptions? readOptions = null)
     {
-        StopPollingCore();
+        MergeReads = readOptions?.Merge ?? true;
+        MergeGap = readOptions?.MaxGap ?? 0;
+        // 只读标记先行生效，避免等待断开期间仍可写入
+        IsReadOnly = isReadOnly;
+        // 扫描用的是旧参数
+        CancelScan();
+        _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
         {
-            await Task.Run(DisconnectCore);
+            await ReleaseClientAsync();
         }
         catch (ObjectDisposedException)
         {
@@ -1001,6 +1508,9 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         RefreshStatusLocalization();
         OnPropertyChanged(nameof(GroupDisplay));
         OnPropertyChanged(nameof(WriteCountText));
+        OnPropertyChanged(nameof(PollingIntervalError));
+        RefreshTraceLocalization();
+        RefreshScanLocalization();
         foreach (var point in PollPoints)
         {
             point.RefreshLocalization();
@@ -1009,8 +1519,10 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     public override void Dispose()
     {
-        StopPollingCore();
-        DisconnectCore();
+        IsTracing = false;
+        CancelScan();
+        _ = StopPollingAsync();
+        _ = LogShutdownFailureAsync(ReleaseClientAsync());
         base.Dispose();
     }
 

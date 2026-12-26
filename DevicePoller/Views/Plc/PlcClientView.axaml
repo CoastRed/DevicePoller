@@ -109,7 +109,7 @@
                                 <!-- 用 Panel 而非横向 StackPanel 承载：StackPanel 会给子级无限宽，WrapPanel 就永远不折行 -->
                                 <Panel Classes="parameterRow">
                                     <!-- TCP 参数 -->
-                                    <WrapPanel Classes="parameterPills" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedConnection.IsTcp}">
+                                    <WrapPanel Classes="parameterPills" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedConnection.UsesNetwork}">
                                         <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Transport}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.TransportDisplay}" FontWeight="SemiBold" /></TextBlock></Border>
                                         <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Host}" FontWeight="SemiBold" /></TextBlock></Border>
                                         <Border Classes="parameterPill"><TextBlock><Run Text="{l:Localize {x:Static loc:StringsKeys.Conn_Port}}" /><Run Text="  " /><Run Text="{Binding SelectedConnection.Port}" FontWeight="SemiBold" /></TextBlock></Border>

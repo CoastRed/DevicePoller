@@ -13,6 +13,7 @@
             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
                 <TextBlock Classes="mobileCardMeta" Text="{Binding LastWriteStatusText}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Status_ReadOnly}}" IsVisible="{Binding IsReadOnly}" TextWrapping="Wrap" />
             </StackPanel>
             <!-- 从分组页进入新增点位：预选并锁定该分组连接；监控运行中禁用 -->
             <Button Grid.Column="1" Classes="softAction" MinHeight="44" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_AddPoint}}"
@@ -24,7 +25,7 @@
         <ListBox Grid.Row="2" Classes="mobileList" ItemsSource="{Binding VisiblePoints}" Tapped="OnPointTapped">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MonitorPointRow">
-                    <Border Classes="mobileCard">
+                    <Border Classes="mobileCard" Classes.overLimit="{Binding IsOverLimit}">
                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardTitle" Text="{Binding Name}" Margin="0,0,8,0" />
                             <TextBlock Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" VerticalAlignment="Center" Margin="8,0,0,0" />
