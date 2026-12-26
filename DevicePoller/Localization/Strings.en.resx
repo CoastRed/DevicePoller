@@ -751,4 +751,27 @@
   <data name="Csv_ErrAddress" xml:space="preserve"><value>Address out of range</value></data>
   <data name="Csv_ErrDataType" xml:space="preserve"><value>Invalid data type for the function code</value></data>
   <data name="Csv_ErrQuote" xml:space="preserve"><value>Unterminated quote</value></data>
+  <data name="Scan_Tab" xml:space="preserve"><value>Scan</value></data>
+  <data name="Scan_Timeout" xml:space="preserve"><value>Timeout (ms)</value></data>
+  <data name="Scan_FirstSlave" xml:space="preserve"><value>First slave ID</value></data>
+  <data name="Scan_LastSlave" xml:space="preserve"><value>Last slave ID</value></data>
+  <data name="Scan_EndAddress" xml:space="preserve"><value>End address</value></data>
+  <data name="Scan_Slaves" xml:space="preserve"><value>Scan slaves</value></data>
+  <data name="Scan_Addresses" xml:space="preserve"><value>Scan addresses</value></data>
+  <data name="Scan_Cancel" xml:space="preserve"><value>Cancel scan</value></data>
+  <data name="Scan_ToPolling" xml:space="preserve"><value>Add to polling</value></data>
+  <data name="Scan_ToMonitor" xml:space="preserve"><value>Add to monitor</value></data>
+  <data name="Scan_Running" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="Scan_SlavesDone" xml:space="preserve"><value>Done, {0} slaves found</value></data>
+  <data name="Scan_AddressesDone" xml:space="preserve"><value>Done, {0} readable addresses</value></data>
+  <data name="Scan_Cancelled" xml:space="preserve"><value>Scan cancelled, results kept</value></data>
+  <data name="Scan_Failed" xml:space="preserve"><value>Scan failed: {0}</value></data>
+  <data name="Scan_NoResponse" xml:space="preserve"><value>No response from the slave, scan stopped</value></data>
+  <data name="Scan_IllegalFunction" xml:space="preserve"><value>Function code not supported by the slave, scan stopped</value></data>
+  <data name="Scan_Readable" xml:space="preserve"><value>Readable</value></data>
+  <data name="Scan_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Scan_OnlineException" xml:space="preserve"><value>Online (exception {0})</value></data>
+  <data name="Scan_AddedPolling" xml:space="preserve"><value>Added {0} polling points, skipped {1} duplicates</value></data>
+  <data name="Scan_AddedMonitor" xml:space="preserve"><value>Added {0} monitor points, skipped {1} duplicates</value></data>
+  <data name="Scan_TooManyPoints" xml:space="preserve"><value>This would create {0} points (limit {1}). Narrow the scan range.</value></data>
 </root>

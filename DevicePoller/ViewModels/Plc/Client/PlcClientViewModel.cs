@@ -38,6 +38,9 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     /// <summary>删除连接前查询其监控点位数的提供器（由外壳注入，确认文案据此提示级联范围）；未注入视为无点位</summary>
     public Func<ConnectionViewModel, int>? DependentPointCountProvider { get; set; }
 
+    /// <summary>把点位并入监控页（由监控页注入，供连接页的扫描结果使用）</summary>
+    public Func<IReadOnlyList<ImportedPoint>, (int Added, int Skipped)>? MonitorPointImporter { get; set; }
+
     /// <summary>连接改名（编辑连接后名称变化）时触发，监控页据此同步分组、点位行与写入脚本步骤的连接名</summary>
     public event EventHandler<ConnectionRenamedEventArgs>? ConnectionRenamed;
 
@@ -253,6 +256,8 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
     private void AddTrackedConnection(ConnectionViewModel connection)
     {
         connection.ConfigChanged += (_, _) => OnProjectChanged();
+        connection.AddMonitorPoints = points => MonitorPointImporter?.Invoke(
+            points.Select(point => new ImportedPoint(connection.Name, point)).ToList()) ?? (0, points.Count);
         Connections.Add(connection);
     }
 

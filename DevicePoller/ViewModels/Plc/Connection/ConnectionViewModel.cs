@@ -546,6 +546,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             return;
         }
 
+        CancelScan();
         _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
@@ -906,6 +907,285 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     #endregion
 
+    #region 扫描
+
+    /// <summary>一次最多由扫描结果生成的点位数</summary>
+    public const int MaxScanPoints = 2000;
+
+    private const int MinScanTimeoutMs = 20;
+
+    private CancellationTokenSource? _scanCancellation;
+    private (string Key, object[] Args) _scanStatusSource = ("Status_Ready", []);
+
+    /// <summary>把扫描出的点位加入监控页（由客户端页注入）</summary>
+    public Func<IReadOnlyList<MonitorPointConfig>, (int Added, int Skipped)>? AddMonitorPoints { get; set; }
+
+    /// <summary>扫描结果</summary>
+    public ObservableCollection<ScanResultRow> ScanResults { get; } = [];
+
+    [ObservableProperty]
+    public partial ModbusFunctionCode ScanFunctionCode { get; set; } = ModbusFunctionCode.ReadHoldingRegisters;
+
+    /// <summary>扫描单次请求超时（毫秒），独立于连接超时</summary>
+    [ObservableProperty]
+    public partial string ScanTimeoutMs { get; set; } = "200";
+
+    [ObservableProperty]
+    public partial string ScanFirstSlaveId { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string ScanLastSlaveId { get; set; } = "247";
+
+    [ObservableProperty]
+    public partial string ScanSlaveId { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial string ScanStartAddress { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string ScanEndAddress { get; set; } = "999";
+
+    /// <summary>扫描进度 0～100</summary>
+    [ObservableProperty]
+    public partial double ScanProgress { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanSlavesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ScanAddressesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddScanToPollingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddScanToMonitorCommand))]
+    public partial bool IsScanning { get; set; }
+
+    [ObservableProperty]
+    public partial string ScanStatusText { get; set; } = LangStrings.Get("Status_Ready");
+
+    private bool CanStartScan() => !IsScanning;
+
+    private bool CanCancelScan() => IsScanning;
+
+    private bool CanUseScanResults() => !IsScanning && ScanResults.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanStartScan))]
+    private async Task ScanSlavesAsync()
+    {
+        if (!byte.TryParse(ScanFirstSlaveId, out var first) || !byte.TryParse(ScanLastSlaveId, out var last) || first > last)
+        {
+            SetScanStatus("Status_ParseInvalid");
+            return;
+        }
+
+        var functionCode = ScanFunctionCode;
+        await RunScanAsync(async (scanner, token) =>
+        {
+            var total = last - first + 1;
+            var done = 0;
+            SetScanStatus("Scan_Running");
+            await foreach (var step in scanner.ScanSlavesAsync(first, last, functionCode, token))
+            {
+                if (step.IsOnline)
+                {
+                    ScanResults.Add(new ScanResultRow(step.SlaveId, functionCode, null, null, step.ExceptionCode));
+                }
+
+                ScanProgress = ++done * 100d / total;
+            }
+
+            SetScanStatus("Scan_SlavesDone", ScanResults.Count);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStartScan))]
+    private async Task ScanAddressesAsync()
+    {
+        if (!byte.TryParse(ScanSlaveId, out var slaveId)
+            || !ushort.TryParse(ScanStartAddress, out var start)
+            || !ushort.TryParse(ScanEndAddress, out var end)
+            || start > end)
+        {
+            SetScanStatus("Status_ParseInvalid");
+            return;
+        }
+
+        var functionCode = ScanFunctionCode;
+        await RunScanAsync(async (scanner, token) =>
+        {
+            var total = end - start + 1;
+            var done = 0;
+            var readable = 0;
+            SetScanStatus("Scan_Running");
+            await foreach (var step in scanner.ScanAddressesAsync(slaveId, functionCode, start, end, token))
+            {
+                if (step.IsReadable)
+                {
+                    AppendReadableRange(slaveId, functionCode, step);
+                    readable += step.Count;
+                }
+
+                done += step.Count;
+                ScanProgress = done * 100d / total;
+            }
+
+            SetScanStatus("Scan_AddressesDone", readable);
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelScan))]
+    private void CancelScan() => _scanCancellation?.Cancel();
+
+    /// <summary>把扫描结果加入本连接的轮询点位</summary>
+    [RelayCommand(CanExecute = nameof(CanUseScanResults))]
+    private void AddScanToPolling()
+    {
+        if (BuildScanPoints() is not { } points)
+        {
+            return;
+        }
+
+        var added = 0;
+        lock (_pollPointsGate)
+        {
+            var keys = PollPoints.Select(p => (p.SlaveId, p.FunctionCode, p.Address, p.DataType)).ToHashSet();
+            foreach (var point in points)
+            {
+                if (keys.Add((point.SlaveId, point.FunctionCode, point.Address, point.DataType)))
+                {
+                    PollPoints.Add(new PollPointRow(point.SlaveId, point.FunctionCode, point.Address, point.DataType));
+                    added++;
+                }
+            }
+
+            SortPollPointsCore();
+        }
+
+        if (added > 0)
+        {
+            RaiseConfigChanged();
+        }
+
+        SetScanStatus("Scan_AddedPolling", added, points.Count - added);
+    }
+
+    /// <summary>把扫描结果加入监控页本连接的分组</summary>
+    [RelayCommand(CanExecute = nameof(CanUseScanResults))]
+    private void AddScanToMonitor()
+    {
+        if (AddMonitorPoints is null || BuildScanPoints() is not { } points)
+        {
+            return;
+        }
+
+        var (added, skipped) = AddMonitorPoints(points);
+        SetScanStatus("Scan_AddedMonitor", added, skipped);
+    }
+
+    // 地址区间逐地址生成；从站扫描只为正常应答的从站生成探测地址 0 的点位（异常应答说明该地址不可读）
+    private List<MonitorPointConfig>? BuildScanPoints()
+    {
+        var total = ScanResults.Sum(row => row.Count ?? (row.ExceptionCode is null ? 1 : 0));
+        if (total > MaxScanPoints)
+        {
+            SetScanStatus("Scan_TooManyPoints", total, MaxScanPoints);
+            return null;
+        }
+
+        var points = new List<MonitorPointConfig>(total);
+        foreach (var row in ScanResults.Where(r => r.Start is not null || r.ExceptionCode is null))
+        {
+            var dataType = row.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+                ? RegisterDataType.Bool
+                : RegisterDataType.Int16;
+            for (int address = row.Start ?? 0; address <= (row.End ?? 0); address++)
+            {
+                points.Add(new MonitorPointConfig
+                {
+                    SlaveId = row.SlaveId,
+                    FunctionCode = row.FunctionCode,
+                    Address = (ushort)address,
+                    DataType = dataType,
+                });
+            }
+        }
+
+        return points;
+    }
+
+    private void AppendReadableRange(byte slaveId, ModbusFunctionCode functionCode, AddressScanStep step)
+    {
+        var end = (ushort)(step.Start + step.Count - 1);
+        if (ScanResults.Count > 0 && ScanResults[^1] is { End: { } previousEnd } previous && previousEnd + 1 == step.Start)
+        {
+            ScanResults[^1] = previous with { End = end };
+        }
+        else
+        {
+            ScanResults.Add(new ScanResultRow(slaveId, functionCode, step.Start, end, null));
+        }
+    }
+
+    // 扫描使用独立的探测客户端，与连接是否已建立无关；串口类端点经共享通道与轮询排队
+    private async Task RunScanAsync(Func<ModbusScanner, CancellationToken, Task> scan)
+    {
+        if (!TryBuildSettings(out var settings) || !int.TryParse(ScanTimeoutMs, out var timeout) || timeout < MinScanTimeoutMs)
+        {
+            SetScanStatus("Status_InvalidParams");
+            return;
+        }
+
+        settings = settings with { TimeoutMilliseconds = timeout };
+        using var cancellation = new CancellationTokenSource();
+        _scanCancellation = cancellation;
+        IsScanning = true;
+        ScanResults.Clear();
+        ScanProgress = 0;
+        IProtocolClient? client = null;
+        try
+        {
+            client = _factory.CreateProbe(settings, Name);
+            await scan(new ModbusScanner(client), cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            SetScanStatus("Scan_Cancelled");
+        }
+        catch (ScanAbortedException ex)
+        {
+            SetScanStatus(ex.ReasonKey);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "扫描失败 连接={Connection}", Name);
+            SetScanStatus("Scan_Failed", ex.Message);
+        }
+        finally
+        {
+            if (client is not null)
+            {
+                await Task.Run(client.Dispose);
+            }
+
+            _scanCancellation = null;
+            IsScanning = false;
+        }
+    }
+
+    private void SetScanStatus(string key, params object[] args)
+    {
+        _scanStatusSource = (key, args);
+        ScanStatusText = LangStrings.Format(key, args);
+    }
+
+    private void RefreshScanLocalization()
+    {
+        ScanStatusText = LangStrings.Format(_scanStatusSource.Key, _scanStatusSource.Args);
+        for (var i = 0; i < ScanResults.Count; i++)
+        {
+            ScanResults[i] = ScanResults[i] with { };
+        }
+    }
+
+    #endregion
+
     #region 通讯记录
 
     /// <summary>通讯记录保留条数</summary>
@@ -1134,6 +1414,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         MergeGap = readOptions?.MaxGap ?? 0;
         // 只读标记先行生效，避免等待断开期间仍可写入
         IsReadOnly = isReadOnly;
+        // 扫描用的是旧参数
+        CancelScan();
         _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try
@@ -1228,6 +1510,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         OnPropertyChanged(nameof(WriteCountText));
         OnPropertyChanged(nameof(PollingIntervalError));
         RefreshTraceLocalization();
+        RefreshScanLocalization();
         foreach (var point in PollPoints)
         {
             point.RefreshLocalization();
@@ -1237,6 +1520,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public override void Dispose()
     {
         IsTracing = false;
+        CancelScan();
         _ = StopPollingAsync();
         _ = LogShutdownFailureAsync(ReleaseClientAsync());
         base.Dispose();

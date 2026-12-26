@@ -48,6 +48,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         // 连接删除时级联移除其监控分组
         _client.Connections.CollectionChanged += OnConnectionsChanged;
         _client.ConnectionRenamed += OnConnectionRenamed;
+        _client.MonitorPointImporter = ImportMonitorPoints;
         _client.ProjectChanged += (_, _) =>
         {
             foreach (var group in Groups)

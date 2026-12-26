@@ -10,6 +10,7 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Logging;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Core.Serial;
 using DevicePoller.Core.Socket;
 using DevicePoller.Core.Socket.TouchSocket;
@@ -211,6 +212,25 @@ public sealed class PageSnapshots
         }, 440, 300);
     }
 
+    [Fact]
+    public Task 手机_新增点位表单()
+    {
+        var main = CreateMain();
+        return RenderAsync("phone-point-form", () => new ScrollViewer { Content = new MonitorPointFormView { DataContext = main.Monitor } }, 400, 1000);
+    }
+
+    [Fact]
+    public Task 手机_换算点位详情()
+    {
+        var main = CreateMain();
+        var group = main.Monitor.Groups[0];
+        group.TryAddPoint(1, "油温", ModbusFunctionCode.ReadHoldingRegisters, 10, RegisterDataType.Int16, null,
+            new PointValueTransform { Scale = 0.1m, Unit = "℃" });
+        var row = group.Points.Single(point => point.Name == "油温");
+        row.Update(new PointValue(false, [235]));
+        return RenderAsync("phone-point-detail", () => new MonitorPointMobileView { DataContext = row }, 400, 800);
+    }
+
     // 回归守卫：RTU 模式字段最多，对话框仍须放得进最小主窗口高度，底栏按钮可见
     [Fact]
     public async Task 连接对话框_RTU模式不超过小屏高度()
@@ -249,6 +269,17 @@ public sealed class PageSnapshots
         hub.Publish(new CommunicationRecord(DateTimeOffset.Now, "PLC-A", 2, 3, 40000, 4, 1004, "The data address received in the query is not an allowable address", 2));
         connection.FlushTrace();
         return RenderAsync("small-connection-trace", () => new MainView { DataContext = main }, 1280, 660,
+            window => window.GetVisualDescendants().OfType<TabControl>().First(tabs => tabs.Classes.Contains("workMode")).SelectedIndex = 3);
+    }
+
+    [Fact]
+    public async Task 小屏窗口_扫描页签()
+    {
+        var main = CreateMain();
+        var connection = main.Client.Connections[0];
+        connection.ScanLastSlaveId = "3";
+        await connection.ScanSlavesCommand.ExecuteAsync(null);
+        await RenderAsync("small-connection-scan", () => new MainView { DataContext = main }, 1280, 660,
             window => window.GetVisualDescendants().OfType<TabControl>().First(tabs => tabs.Classes.Contains("workMode")).SelectedIndex = 2);
     }
 

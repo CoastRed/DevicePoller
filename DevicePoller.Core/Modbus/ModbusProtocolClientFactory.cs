@@ -40,15 +40,18 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
     public IProtocolClient Create(ModbusConnectionSettings settings, string? connectionName = null)
     {
         var logger = _loggerFactory.CreateLogger("DevicePoller.Modbus");
-        var channel = settings.Transport is ModbusTransport.Rtu or ModbusTransport.RtuOverTcp
-            ? new ChannelLeaseClient(_channels, settings, connectionName ?? string.Empty, _createTransport)
-            : _createTransport(settings);
-        var transport = new WordOrderProtocolClient(channel, settings.RegisterWordOrder);
+        var transport = new WordOrderProtocolClient(CreateProbe(settings, connectionName), settings.RegisterWordOrder);
         return new ResilientProtocolClient(
             new LoggingProtocolClient(transport, logger, _hexEnabled, connectionName, _traceHub),
             logger,
             connectionName);
     }
+
+    // 扫描大量空从站时，重试与失败日志只会拖慢速度并刷屏；串口端点仍走共享通道
+    public IProtocolClient CreateProbe(ModbusConnectionSettings settings, string? connectionName = null)
+        => settings.Transport is ModbusTransport.Rtu or ModbusTransport.RtuOverTcp
+            ? new ChannelLeaseClient(_channels, settings, connectionName ?? string.Empty, _createTransport)
+            : _createTransport(settings);
 
     #endregion
 }
