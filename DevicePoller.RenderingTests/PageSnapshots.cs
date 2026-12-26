@@ -196,7 +196,8 @@ public sealed class PageSnapshots
         var main = CreateMain(traceHub: hub);
         var connection = main.Client.Connections[0];
         connection.IsTracing = true;
-        hub.Publish(new CommunicationRecord(DateTimeOffset.Now.AddSeconds(-2), "PLC-A", 1, 3, 0, 100, 12, null, null));
+        hub.Publish(new CommunicationRecord(DateTimeOffset.Now.AddSeconds(-2), "PLC-A", 1, 3, 0, 100, 12, null, null,
+            [0x01, 0x03, 0x00, 0x00, 0x00, 0x64, 0x44, 0x21], [.. Enumerable.Range(0, 60).Select(i => (byte)i)]));
         hub.Publish(new CommunicationRecord(DateTimeOffset.Now.AddSeconds(-1), "PLC-A", 1, 6, 5, 1, 8, null, null));
         hub.Publish(new CommunicationRecord(DateTimeOffset.Now, "PLC-A", 2, 3, 40000, 4, 1004, "The data address received in the query is not an allowable address", 2));
         connection.FlushTrace();

@@ -310,7 +310,7 @@
                     <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Trace_Export}}" Command="{Binding ExportTraceCommand}" VerticalAlignment="Center" />
                 </WrapPanel>
                 <DataGrid Grid.Row="1" Classes="resultGrid" ItemsSource="{Binding TraceRows}" AutoGenerateColumns="False"
-                          IsReadOnly="True" HeadersVisibility="Column"
+                          IsReadOnly="True" HeadersVisibility="Column" RowDetailsVisibilityMode="Visible"
                           CanUserReorderColumns="False" CanUserSortColumns="False">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{l:Localize {x:Static loc:StringsKeys.Trace_Time}}" Binding="{Binding TimeText}" Width="120" />
@@ -332,6 +332,14 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
+                    <!-- 原始帧在行下方整宽显示（仅串口 RTU 有，其余行不占高度）；长帧最多三行，悬停看全部 -->
+                    <DataGrid.RowDetailsTemplate>
+                        <DataTemplate x:DataType="vm:TraceRow">
+                            <TextBlock Margin="12,0,12,6" FontFamily="Consolas, Menlo, monospace" FontSize="12" Opacity="0.75"
+                                       Text="{Binding FramesText}" IsVisible="{Binding HasFrames}" TextWrapping="Wrap" MaxLines="4"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FramesText}" />
+                        </DataTemplate>
+                    </DataGrid.RowDetailsTemplate>
                 </DataGrid>
             </Grid>
         </TabItem>

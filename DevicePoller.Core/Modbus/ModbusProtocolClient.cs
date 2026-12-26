@@ -258,7 +258,7 @@ public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
         try
         {
             var client = new ModbusRtuClient();
-            client.Initialize(new ModbusRtuSerialPort(serial), ModbusEndianness.BigEndian);
+            client.Initialize(new TappingRtuSerialPort(new ModbusRtuSerialPort(serial)), ModbusEndianness.BigEndian);
             _serial = serial;
             return client;
         }

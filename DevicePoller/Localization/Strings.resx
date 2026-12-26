@@ -652,6 +652,7 @@
   <data name="Trace_Function" xml:space="preserve"><value>功能码</value></data>
   <data name="Trace_Elapsed" xml:space="preserve"><value>耗时(ms)</value></data>
   <data name="Trace_Result" xml:space="preserve"><value>结果</value></data>
+  <data name="Trace_Frames" xml:space="preserve"><value>原始帧（仅串口 RTU）</value></data>
   <data name="Trace_Ok" xml:space="preserve"><value>成功</value></data>
   <data name="Trace_Exception" xml:space="preserve"><value>异常码 {0}：{1}</value></data>
   <data name="Config_Project" xml:space="preserve"><value>工程</value></data>

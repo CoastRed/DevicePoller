@@ -77,9 +77,13 @@ internal sealed class StubProtocolClient : IProtocolClient, ITimeoutAdjustable
     public bool[] ReadDiscreteInputs(byte slaveId, ushort start, ushort count)
         => Track(() => new bool[count]);
 
+    // 读保持寄存器时在请求线程上执行的钩子
+    public Action? OnRead;
+
     public ushort[] ReadHoldingRegisters(byte slaveId, ushort start, ushort count, int blockRegisters = 0)
     {
         LastHoldingRead = (slaveId, start, count, blockRegisters);
+        OnRead?.Invoke();
         return Track(() =>
         {
             if (FailReadHoldingTimes > 0)

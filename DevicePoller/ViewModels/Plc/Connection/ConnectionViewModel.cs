@@ -1042,11 +1042,12 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             await writer.WriteLineAsync(string.Join('\t',
                 LangStrings.Get("Trace_Time"), LangStrings.Get("Trace_Direction"), LangStrings.Get("RW_SlaveId"),
                 LangStrings.Get("Trace_Function"), LangStrings.Get("RW_ColAddress"), LangStrings.Get("RW_Count"),
-                LangStrings.Get("Trace_Elapsed"), LangStrings.Get("Trace_Result")));
+                LangStrings.Get("Trace_Elapsed"), LangStrings.Get("Trace_Result"), LangStrings.Get("Trace_Frames")));
             foreach (var row in TraceRows.Reverse().ToArray())
             {
                 await writer.WriteLineAsync(string.Join('\t',
-                    row.TimeText, row.DirectionText, row.SlaveId, row.FunctionText, row.Address, row.Count, row.ElapsedMilliseconds, row.ResultText));
+                    row.TimeText, row.DirectionText, row.SlaveId, row.FunctionText, row.Address, row.Count, row.ElapsedMilliseconds, row.ResultText,
+                    row.FramesText.Replace("\n", "  ")));
             }
         }
         catch (Exception ex)

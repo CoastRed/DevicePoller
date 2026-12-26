@@ -652,6 +652,7 @@
   <data name="Trace_Function" xml:space="preserve"><value>Function</value></data>
   <data name="Trace_Elapsed" xml:space="preserve"><value>Time(ms)</value></data>
   <data name="Trace_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Trace_Frames" xml:space="preserve"><value>Raw frames (serial RTU)</value></data>
   <data name="Trace_Ok" xml:space="preserve"><value>OK</value></data>
   <data name="Trace_Exception" xml:space="preserve"><value>Exception {0}: {1}</value></data>
   <data name="Config_Project" xml:space="preserve"><value>Project</value></data>

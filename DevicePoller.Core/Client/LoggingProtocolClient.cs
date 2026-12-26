@@ -106,6 +106,7 @@ public sealed class LoggingProtocolClient : IProtocolClient
 
     private T LogRead<T>(string area, byte function, Func<T> read, Func<T, string> hexBuilder, byte slaveId, ushort start, ushort count)
     {
+        using var capture = BeginCapture();
         var stopwatch = Stopwatch.StartNew();
         T result;
         try
@@ -115,12 +116,12 @@ public sealed class LoggingProtocolClient : IProtocolClient
         catch (Exception ex)
         {
             LogFailure($"读{area}", ex, stopwatch, slaveId, start, count);
-            Trace(function, slaveId, start, count, stopwatch, ex);
+            Trace(function, slaveId, start, count, stopwatch, ex, capture);
             throw;
         }
 
         stopwatch.Stop();
-        Trace(function, slaveId, start, count, stopwatch, null);
+        Trace(function, slaveId, start, count, stopwatch, null, capture);
         _logger.LogDebug("读{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms{Hex}",
             area, _connectionName, slaveId, start, count, stopwatch.ElapsedMilliseconds, hexBuilder(result));
         return result;
@@ -128,6 +129,7 @@ public sealed class LoggingProtocolClient : IProtocolClient
 
     private void LogWrite(string area, byte function, Action write, byte slaveId, ushort start, int count, object? value)
     {
+        using var capture = BeginCapture();
         var stopwatch = Stopwatch.StartNew();
         try
         {
@@ -136,12 +138,12 @@ public sealed class LoggingProtocolClient : IProtocolClient
         catch (Exception ex)
         {
             LogFailure($"写{area}", ex, stopwatch, slaveId, start, count);
-            Trace(function, slaveId, start, count, stopwatch, ex);
+            Trace(function, slaveId, start, count, stopwatch, ex, capture);
             throw;
         }
 
         stopwatch.Stop();
-        Trace(function, slaveId, start, count, stopwatch, null);
+        Trace(function, slaveId, start, count, stopwatch, null, capture);
         if (value is null)
         {
             _logger.LogDebug("写{Area} 连接={Connection} 从站={SlaveId} 地址={Start} 数量={Count} 耗时={ElapsedMs}ms",
@@ -165,12 +167,16 @@ public sealed class LoggingProtocolClient : IProtocolClient
         }
     }
 
+    private bool IsTracing => _traceHub?.IsActive(_connectionName) == true;
+
+    private FrameCapture? BeginCapture() => IsTracing ? FrameCapture.Begin() : null;
+
     // 通讯记录不受日志等级与限流影响，仅在界面订阅时产生
-    private void Trace(byte function, byte slaveId, ushort start, int count, Stopwatch stopwatch, Exception? error)
+    private void Trace(byte function, byte slaveId, ushort start, int count, Stopwatch stopwatch, Exception? error, FrameCapture? capture)
     {
-        if (_traceHub?.IsActive(_connectionName) == true)
+        if (IsTracing)
         {
-            _traceHub.Publish(new CommunicationRecord(
+            _traceHub!.Publish(new CommunicationRecord(
                 DateTimeOffset.Now,
                 _connectionName,
                 slaveId,
@@ -179,7 +185,9 @@ public sealed class LoggingProtocolClient : IProtocolClient
                 count,
                 stopwatch.ElapsedMilliseconds,
                 error?.Message,
-                error is ModbusException modbus ? (int)modbus.ExceptionCode : null));
+                error is ModbusException modbus ? (int)modbus.ExceptionCode : null,
+                capture?.Sent,
+                capture?.Received));
         }
     }
 
