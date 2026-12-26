@@ -483,7 +483,10 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        if (!row.TryReadTransformDraft(out var transform, out var errorKey))
+        decimal? low = null;
+        decimal? high = null;
+        if (!row.TryReadTransformDraft(out var transform, out var errorKey)
+            || !row.TryReadLimitDraft(out low, out high, out errorKey))
         {
             row.TransformError = LangStrings.Get(errorKey);
             return;
@@ -502,7 +505,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        row.ApplySettings(transform, row.IsRecordedDraft);
+        row.ApplySettings(transform, row.IsRecordedDraft, low, high);
         if (recordedChanged)
         {
             OnPropertyChanged(nameof(RecordedCountText));
@@ -1127,6 +1130,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         };
         config.SetTransform(row.Transform);
         config.IsRecorded = row.IsRecorded;
+        config.LowLimit = row.LowLimit;
+        config.HighLimit = row.HighLimit;
         return config;
     }
 

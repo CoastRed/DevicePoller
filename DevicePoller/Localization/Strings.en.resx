@@ -787,4 +787,8 @@
   <data name="Hist_InvalidRange" xml:space="preserve"><value>Use yyyy-MM-dd HH:mm:ss, with From not after To</value></data>
   <data name="Hist_RetentionDays" xml:space="preserve"><value>Keep (days)</value></data>
   <data name="Hist_MaxSize" xml:space="preserve"><value>Size limit (MB)</value></data>
+  <data name="Mon_LowLimit" xml:space="preserve"><value>Low limit</value></data>
+  <data name="Mon_HighLimit" xml:space="preserve"><value>High limit</value></data>
+  <data name="Val_Limit" xml:space="preserve"><value>Limits must be numbers or empty</value></data>
+  <data name="Val_LimitOrder" xml:space="preserve"><value>Low limit cannot exceed high limit</value></data>
 </root>

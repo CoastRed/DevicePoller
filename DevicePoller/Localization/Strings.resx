@@ -787,4 +787,8 @@
   <data name="Hist_InvalidRange" xml:space="preserve"><value>时间格式应为 yyyy-MM-dd HH:mm:ss，且开始不晚于结束</value></data>
   <data name="Hist_RetentionDays" xml:space="preserve"><value>保留天数</value></data>
   <data name="Hist_MaxSize" xml:space="preserve"><value>容量上限 (MB)</value></data>
+  <data name="Mon_LowLimit" xml:space="preserve"><value>下限</value></data>
+  <data name="Mon_HighLimit" xml:space="preserve"><value>上限</value></data>
+  <data name="Val_Limit" xml:space="preserve"><value>上下限须为数值或留空</value></data>
+  <data name="Val_LimitOrder" xml:space="preserve"><value>下限不能大于上限</value></data>
 </root>

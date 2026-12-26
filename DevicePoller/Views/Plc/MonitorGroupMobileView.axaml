@@ -25,7 +25,7 @@
         <ListBox Grid.Row="2" Classes="mobileList" ItemsSource="{Binding VisiblePoints}" Tapped="OnPointTapped">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MonitorPointRow">
-                    <Border Classes="mobileCard">
+                    <Border Classes="mobileCard" Classes.overLimit="{Binding IsOverLimit}">
                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="mobileCardTitle" Text="{Binding Name}" Margin="0,0,8,0" />
                             <TextBlock Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" VerticalAlignment="Center" Margin="8,0,0,0" />

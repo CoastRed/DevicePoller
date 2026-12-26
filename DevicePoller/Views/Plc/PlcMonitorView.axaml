@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DevicePoller.ViewModels.Plc"
              xmlns:loc="using:DevicePoller.Localization"
+             xmlns:behaviors="using:DevicePoller.Behaviors"
              xmlns:l="clr-namespace:RentADeveloper.ResXLocalization.Avalonia;assembly=ResXLocalization.Avalonia"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -326,6 +327,16 @@
                                                                                         <TextBox Text="{Binding DecimalsText}" />
                                                                                     </StackPanel>
                                                                                 </Grid>
+                                                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                                                    <StackPanel Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_LowLimit}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding LowLimitText}" />
+                                                                                    </StackPanel>
+                                                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_HighLimit}}" Classes="fieldLabel" />
+                                                                                        <TextBox Text="{Binding HighLimitText}" />
+                                                                                    </StackPanel>
+                                                                                </Grid>
                                                                             </StackPanel>
                                                                             <StackPanel Spacing="4">
                                                                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMap}}" Classes="fieldLabel" />
@@ -543,6 +554,13 @@
     <UserControl.Styles>
         <StyleInclude Source="avares://DevicePoller.App/Styles/ButtonStyles.axaml" />
         <StyleInclude Source="avares://DevicePoller.App/Styles/TableStyles.axaml" />
+        <!-- 超限行高亮：底色加在单元格上，行自身背景由 DataGrid 本地值控制 -->
+        <Style Selector="DataGridRow" x:DataType="vm:MonitorPointRow">
+            <Setter Property="behaviors:OverLimitBehavior.IsOverLimit" Value="{Binding IsOverLimit}" />
+        </Style>
+        <Style Selector="DataGridRow.overLimit DataGridCell">
+            <Setter Property="Background" Value="{DynamicResource OverLimitBrush}" />
+        </Style>
         <Style Selector="Button.writeAction">
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />

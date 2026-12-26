@@ -95,6 +95,16 @@ public sealed partial class MonitorPointRow : ViewModelBase
     [ObservableProperty]
     public partial bool IsRecorded { get; set; }
 
+    /// <summary>下限（工程值）</summary>
+    public decimal? LowLimit { get; private set; }
+
+    /// <summary>上限（工程值）</summary>
+    public decimal? HighLimit { get; private set; }
+
+    /// <summary>当前值超出上下限（行高亮）；读取失败时保持上一次的判定</summary>
+    [ObservableProperty]
+    public partial bool IsOverLimit { get; set; }
+
     /// <summary>应用换算配置命令（由所属页面经分组注入）</summary>
     public IAsyncRelayCommand<MonitorPointRow?>? ApplyTransformCommand { get; set; }
 
@@ -149,6 +159,12 @@ public sealed partial class MonitorPointRow : ViewModelBase
     [ObservableProperty]
     public partial bool IsRecordedDraft { get; set; }
 
+    [ObservableProperty]
+    public partial string LowLimitText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string HighLimitText { get; set; } = string.Empty;
+
     /// <summary>草稿校验失败原因（通过为 null）</summary>
     [ObservableProperty]
     public partial string? TransformError { get; set; }
@@ -163,6 +179,8 @@ public sealed partial class MonitorPointRow : ViewModelBase
         DecimalsText = Transform.Decimals?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         EnumMapText = Transform.EnumMap;
         IsRecordedDraft = IsRecorded;
+        LowLimitText = LowLimit?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        HighLimitText = HighLimit?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         TransformError = null;
     }
 
@@ -181,23 +199,59 @@ public sealed partial class MonitorPointRow : ViewModelBase
         return true;
     }
 
-    /// <summary>应用点位设置：换算变化时按新配置重显当前值；有变化才请求保存</summary>
-    internal void ApplySettings(PointValueTransform transform, bool isRecorded)
+    /// <summary>解析上下限草稿；不适用的点位一律视为未设置</summary>
+    internal bool TryReadLimitDraft(out decimal? low, out decimal? high, out string errorKey)
     {
-        var changed = transform != Transform || isRecorded != IsRecorded;
+        low = high = null;
+        errorKey = string.Empty;
+        if (!IsScalable)
+        {
+            return true;
+        }
+
+        if (!TryParseLimit(LowLimitText, out low) || !TryParseLimit(HighLimitText, out high))
+        {
+            errorKey = "Val_Limit";
+        }
+        else if (low > high)
+        {
+            errorKey = "Val_LimitOrder";
+        }
+
+        return errorKey.Length == 0;
+    }
+
+    /// <summary>应用点位设置：按新配置重显当前值并重新判定超限；有变化才请求保存</summary>
+    internal void ApplySettings(PointValueTransform transform, bool isRecorded, decimal? low, decimal? high)
+    {
+        var changed = transform != Transform || isRecorded != IsRecorded || low != LowLimit || high != HighLimit;
+        if (!changed)
+        {
+            return;
+        }
+
         IsRecorded = isRecorded;
+        SetLimits(low, high);
         if (transform != Transform)
         {
             Transform = transform;
-            ApplyLastRead();
             OnPropertyChanged(nameof(Transform));
             OnPropertyChanged(nameof(CanQuickWrite));
             OnPropertyChanged(nameof(RawValueHint));
         }
 
-        if (changed)
+        ApplyLastRead();
+        SaveRequested?.Invoke();
+    }
+
+    /// <summary>设置上下限（工程加载与导入用）</summary>
+    internal void SetLimits(decimal? low, decimal? high)
+    {
+        LowLimit = IsScalable ? low : null;
+        HighLimit = IsScalable ? high : null;
+        if (LowLimit is null && HighLimit is null)
         {
-            SaveRequested?.Invoke();
+            IsOverLimit = false;
         }
     }
 
@@ -272,6 +326,53 @@ public sealed partial class MonitorPointRow : ViewModelBase
         var raw = RegisterRowFormat.From(Spec, _lastRead).Value;
         RawValue = raw;
         Update(Transform.IsIdentity ? raw : Transform.Format(DataType, _lastRead, raw));
+        CheckLimits(_lastRead);
+    }
+
+    // 只在越限与恢复的瞬间各记一次日志
+    private void CheckLimits(PointValue read)
+    {
+        if (LowLimit is null && HighLimit is null)
+        {
+            return;
+        }
+
+        var value = Convert.ToDouble(Transform.ToHistoryValue(DataType, read), CultureInfo.InvariantCulture);
+        var over = value < (double?)LowLimit || value > (double?)HighLimit;
+        if (over == IsOverLimit)
+        {
+            return;
+        }
+
+        IsOverLimit = over;
+        var logger = Serilog.Log.ForContext<MonitorPointRow>();
+        if (over)
+        {
+            logger.Warning("点位超限 连接={Connection} 点位={Name} 从站={SlaveId} 地址={Address} 值={Value} 下限={Low} 上限={High}",
+                OwnerConnectionName, Name, SlaveId, Address, value, LowLimit, HighLimit);
+        }
+        else
+        {
+            logger.Information("点位恢复正常 连接={Connection} 点位={Name} 从站={SlaveId} 地址={Address} 值={Value}",
+                OwnerConnectionName, Name, SlaveId, Address, value);
+        }
+    }
+
+    private static bool TryParseLimit(string text, out decimal? limit)
+    {
+        limit = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return false;
+        }
+
+        limit = parsed;
+        return true;
     }
 
     /// <summary>语言热切换后刷新区名与读取失败文案</summary>

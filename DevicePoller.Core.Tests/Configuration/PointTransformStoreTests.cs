@@ -41,6 +41,30 @@ public sealed class PointTransformStoreTests
         Assert.Equal((0.1m, -40m, "℃", 1, "0=停止"), (loaded.Scale, loaded.Offset, loaded.Unit, loaded.Decimals, loaded.EnumMap));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void 录制或上下限_版本升为8且往返保留(bool recorded, bool limited)
+    {
+        var project = new PollerProject
+        {
+            MonitorGroups =
+            [
+                new MonitorGroupConfig
+                {
+                    ConnectionName = "PLC-A",
+                    Points = [new MonitorPointConfig { IsRecorded = recorded, HighLimit = limited ? 80.5m : null }],
+                },
+            ],
+        };
+
+        var json = Write(project);
+        var loaded = Assert.Single(Assert.Single(Read(json).MonitorGroups).Points);
+
+        Assert.Contains("\"SchemaVersion\": 8", json);
+        Assert.Equal((recorded, limited ? 80.5m : null), (loaded.IsRecorded, loaded.HighLimit));
+    }
+
     private static string Write(PollerProject project)
     {
         using var stream = new MemoryStream();

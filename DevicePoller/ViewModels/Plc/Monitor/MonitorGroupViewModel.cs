@@ -557,7 +557,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                 }
 
                 Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, transform));
-                Points[^1].IsRecorded = point.IsRecorded;
+                RestoreSettings(Points[^1], point);
                 added++;
             }
 
@@ -578,11 +578,18 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         lock (_pointsGate)
         {
             var row = CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, point.ToTransform());
-            row.IsRecorded = point.IsRecorded;
+            RestoreSettings(row, point);
             Points.Add(row);
             SortPointsCore();
             RebuildVisiblePoints();
         }
+    }
+
+    // 换算之外的点位设置（录制、上下限）
+    private static void RestoreSettings(MonitorPointRow row, MonitorPointConfig config)
+    {
+        row.IsRecorded = config.IsRecorded;
+        row.SetLimits(config.LowLimit, config.HighLimit);
     }
 
     // 构造点位行并注入分组命令与保存回调

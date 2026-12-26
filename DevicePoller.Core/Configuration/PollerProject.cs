@@ -102,6 +102,14 @@ public sealed class MonitorPointConfig
     /// <summary>监控运行时是否录制该点位</summary>
     public bool IsRecorded { get; set; }
 
+    /// <summary>下限（工程值）；null 表示不检查</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? LowLimit { get; set; }
+
+    /// <summary>上限（工程值）；null 表示不检查</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? HighLimit { get; set; }
+
     /// <summary>按点位的区与类型整理后的换算配置</summary>
     public PointValueTransform ToTransform() => new PointValueTransform
     {

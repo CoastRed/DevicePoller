@@ -28,7 +28,7 @@
                 </Grid>
             </Border>
 
-            <Border Classes="mobileCard">
+            <Border Classes="mobileCard" Classes.overLimit="{Binding IsOverLimit}">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Mon_ColValue}}" />
                     <TextBlock Classes="mobileCardValue" Classes.mobileCardValueFailed="{Binding IsValueFailed}" Text="{Binding Value}" TextWrapping="Wrap" />

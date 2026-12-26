@@ -37,6 +37,7 @@
     <SolidColorBrush x:Key="SuccessTextBrush" Color="#16A34A" />
     <SolidColorBrush x:Key="StatusAmberBrush" Color="#D97706" />
     <SolidColorBrush x:Key="StatusAmberSoftBrush" Color="#FFF4E6" />
+    <SolidColorBrush x:Key="OverLimitBrush" Color="#FDE2E2" />
     <SolidColorBrush x:Key="HoverSurfaceBrush" Color="#F3F6FB" />
     <SolidColorBrush x:Key="NavHoverBrush" Color="#80F1F5F9" />
     <SolidColorBrush x:Key="NavSelectedBrush" Color="#99D8E9FF" />

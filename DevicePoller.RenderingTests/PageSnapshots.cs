@@ -219,6 +219,27 @@ public sealed class PageSnapshots
     }
 
     [Fact]
+    public Task 超限点位_监控页行高亮()
+    {
+        var main = CreateMain();
+        main.Monitor.Groups[0].Points.First(point => point.Name == "温度").IsOverLimit = true;
+        return RenderAsync("monitor-over-limit", () =>
+        {
+            main.SelectedNavItem = main.NavItems[1];
+            return new MainView { DataContext = main };
+        }, 1280, 660);
+    }
+
+    [Fact]
+    public Task 手机_超限点位列表()
+    {
+        var main = CreateMain();
+        var group = main.Monitor.Groups[0];
+        group.Points.First(point => point.Name == "温度").IsOverLimit = true;
+        return RenderAsync("phone-over-limit", () => new MonitorGroupMobileView { DataContext = group }, 400, 500);
+    }
+
+    [Fact]
     public Task 手机_新增点位表单()
     {
         var main = CreateMain();

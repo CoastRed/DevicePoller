@@ -36,7 +36,7 @@ internal sealed partial class PollerProjectJsonContext : JsonSerializerContext
 /// </summary>
 public static class PollerProjectStore
 {
-    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP；7 = 监控点位使用换算、位号或枚举；8 = 监控点位开启录制</summary>
+    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP；7 = 监控点位使用换算、位号或枚举；8 = 监控点位开启录制或设置上下限</summary>
     public const int CurrentSchemaVersion = 8;
 
     private static PollerProjectJsonContext Options => PollerProjectJsonContext.Default;
@@ -135,6 +135,8 @@ public static class PollerProjectStore
         nameof(SimulatedPointScriptConfig.Triggers),
         nameof(MonitorPointConfig.Decimals),
         nameof(MonitorPointConfig.BitIndex),
+        nameof(MonitorPointConfig.LowLimit),
+        nameof(MonitorPointConfig.HighLimit),
         nameof(ThemeSettings.Mode),
         nameof(ThemeSettings.Accent),
     ];
@@ -231,7 +233,7 @@ public static class PollerProjectStore
         {
             var points = project.MonitorGroups.SelectMany(static group => group.Points).ToList();
             project.SchemaVersion =
-                points.Any(static point => point.IsRecorded) ? 8
+                points.Any(static point => point.IsRecorded || point.LowLimit is not null || point.HighLimit is not null) ? 8
                 : points.Any(static point => !point.ToTransform().IsIdentity) ? 7
                 : project.Connections.Any(static c => c.Settings.Transport == ModbusTransport.RtuOverTcp) ? 6
                 : 5;
