@@ -493,7 +493,14 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Error(ex, "连接失败 连接={Connection} 传输={Transport}", Name, settings.Transport);
-            SetStatus("Status_ConnectFailed", ex.Message);
+            if (ex is UnauthorizedAccessException)
+            {
+                SetStatus("Status_PortBusy", settings.PortName);
+            }
+            else
+            {
+                SetStatus("Status_ConnectFailed", ex.Message);
+            }
         }
     }
 

@@ -317,7 +317,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         catch (Exception ex)
         {
             Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "临时连接失败 连接={Connection}", ConnectionName);
-            SetWriteStatus(row, LangStrings.Format("Status_ConnectFailed", ex.Message));
+            SetWriteStatus(row, DescribeConnectFailure(ex, settings));
             return false;
         }
         finally
@@ -385,6 +385,11 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
 
     #region 启停与轮询循环
 
+    private static string DescribeConnectFailure(Exception error, ModbusConnectionSettings settings)
+        => error is UnauthorizedAccessException
+            ? LangStrings.Format("Status_PortBusy", settings.PortName)
+            : LangStrings.Format("Status_ConnectFailed", error.Message);
+
     // 将单点写入结果上移到分组头；名称为空时用地址定位点位
     private void SetWriteStatus(MonitorPointRow row, string status)
         => LastWriteStatusText = LangStrings.Format("Status_WritePointResult", GetPointDisplayName(row), status);
@@ -419,7 +424,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         {
             Serilog.Log.ForContext<MonitorGroupViewModel>().Error(ex, "监控组连接失败 连接={Connection}", ConnectionName);
             _ = BeginShutdown();
-            SetStatus(MonitorGroupStatus.Failed, LangStrings.Format("Status_ConnectFailed", ex.Message));
+            SetStatus(MonitorGroupStatus.Failed, DescribeConnectFailure(ex, settings));
             return false;
         }
 

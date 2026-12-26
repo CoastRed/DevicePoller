@@ -1,13 +1,22 @@
 using System.Net.Sockets;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Modbus;
 
 namespace DevicePoller.Core.Tests.TestDoubles;
 
 /// <summary>
 /// IProtocolClient 测试桩：连接计数、并发跟踪、失败注入与寄存器回放
 /// </summary>
-internal sealed class StubProtocolClient : IProtocolClient
+internal sealed class StubProtocolClient : IProtocolClient, ITimeoutAdjustable
 {
+    // 按设置顺序记录超时，供共享通道用例断言
+    public List<int> Timeouts { get; } = [];
+
+    public int TimeoutMilliseconds
+    {
+        set => Timeouts.Add(value);
+    }
+
     public int ConnectCount;
     public int DisconnectCount;
     public int DisposeCount;

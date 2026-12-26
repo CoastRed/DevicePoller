@@ -634,6 +634,7 @@
   <data name="Val_SlaveIdRange" xml:space="preserve"><value>Slave ID must be an integer from {0} to {1}</value></data>
   <data name="Val_AddressRange" xml:space="preserve"><value>Address must be an integer from 0 to 65535</value></data>
   <data name="Val_CountRange" xml:space="preserve"><value>Count must be an integer from 1 to 65535</value></data>
+  <data name="Status_PortBusy" xml:space="preserve"><value>Serial port {0} is in use (serial debug session or another program)</value></data>
   <data name="Val_IntervalRange" xml:space="preserve"><value>Interval must be a positive integer (ms)</value></data>
   <!-- Mobile monitor point editing -->
   <data name="Mobile_AddPoint" xml:space="preserve"><value>Add point</value></data>

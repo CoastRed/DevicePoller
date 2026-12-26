@@ -11,7 +11,7 @@ namespace DevicePoller.Core.Modbus;
 /// 对外只暴露 Core 自有类型，FluentModbus 类型全部隔离在本类内部。
 /// TCP 连接与串口对象由本类创建并释放（库不会关闭外部传入的对象）；寄存器固定按大端收发，字序见 WordOrderProtocolClient
 /// </summary>
-public sealed class ModbusProtocolClient : IProtocolClient
+public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
 {
     #region 字段与生命周期
 
@@ -22,11 +22,37 @@ public sealed class ModbusProtocolClient : IProtocolClient
     private ModbusClient? _client;
     private TcpClient? _tcp;
     private SerialPort? _serial;
+    private int _timeoutMilliseconds;
     private bool _disposed;
 
     public ModbusProtocolClient(ModbusConnectionSettings settings)
     {
         _settings = settings;
+        _timeoutMilliseconds = settings.TimeoutMilliseconds;
+    }
+
+    public int TimeoutMilliseconds
+    {
+        set
+        {
+            if (_timeoutMilliseconds == value)
+            {
+                return;
+            }
+
+            _timeoutMilliseconds = value;
+            if (_tcp is not null)
+            {
+                _tcp.ReceiveTimeout = value;
+                _tcp.SendTimeout = value;
+            }
+
+            if (_serial is not null)
+            {
+                _serial.ReadTimeout = value;
+                _serial.WriteTimeout = value;
+            }
+        }
     }
 
     public void Dispose()
@@ -170,8 +196,8 @@ public sealed class ModbusProtocolClient : IProtocolClient
 
             tcp.EndConnect(connecting);
             // 外部传入的连接不会套用客户端的超时设置，需直接设置在套接字上
-            tcp.ReceiveTimeout = _settings.TimeoutMilliseconds;
-            tcp.SendTimeout = _settings.TimeoutMilliseconds;
+            tcp.ReceiveTimeout = _timeoutMilliseconds;
+            tcp.SendTimeout = _timeoutMilliseconds;
             var client = new ModbusTcpClient();
             client.Initialize(tcp, ModbusEndianness.BigEndian);
             _tcp = tcp;
@@ -207,8 +233,8 @@ public sealed class ModbusProtocolClient : IProtocolClient
             Parity = MapParity(_settings.Parity),
             StopBits = MapStopBits(_settings.StopBits),
             Handshake = Handshake.None,
-            ReadTimeout = _settings.TimeoutMilliseconds,
-            WriteTimeout = _settings.TimeoutMilliseconds,
+            ReadTimeout = _timeoutMilliseconds,
+            WriteTimeout = _timeoutMilliseconds,
         };
         try
         {
