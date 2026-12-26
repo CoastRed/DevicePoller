@@ -75,7 +75,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public string GroupDisplay
         => string.IsNullOrWhiteSpace(Group) ? Localizer.Current.Get(StringsKeys.Group_Ungrouped) : Group.Trim();
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTcp))]
+    [NotifyPropertyChangedFor(nameof(UsesNetwork))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
     [NotifyPropertyChangedFor(nameof(TransportDisplay))]
     public partial ModbusTransport Transport { get; set; }
@@ -83,8 +83,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     /// <summary>传输类型显示名</summary>
     public string TransportDisplay => ModbusTransportDisplay.From(Transport);
 
-    /// <summary>TCP 参数区显隐</summary>
-    public bool IsTcp => Transport == ModbusTransport.Tcp;
+    /// <summary>地址 / 端口参数区显隐（Tcp 与 Rtu over Tcp）</summary>
+    public bool UsesNetwork => Transport != ModbusTransport.Rtu;
 
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;

@@ -263,7 +263,7 @@ public sealed partial class PlcSimulatorViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>ComboBox 选项：协议显示名</summary>
-    public static string[] ProtocolDisplayOptions { get; } = ModbusTransportDisplay.All;
+    public static string[] ProtocolDisplayOptions { get; } = [ModbusTransportDisplay.Tcp, ModbusTransportDisplay.Rtu];
 
     /// <summary>ComboBox 选项：校验位</summary>
     public static SerialParity[] ParityOptions { get; } = [SerialParity.None, SerialParity.Even, SerialParity.Odd];

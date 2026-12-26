@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using DevicePoller.Core.Modbus;
 using System.Text.Json.Serialization;
 
 namespace DevicePoller.Core.Configuration;
@@ -34,8 +35,8 @@ internal sealed partial class PollerProjectJsonContext : JsonSerializerContext
 /// </summary>
 public static class PollerProjectStore
 {
-    /// <summary>本程序写出并能完整理解的工程结构版本</summary>
-    public const int CurrentSchemaVersion = 5;
+    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP</summary>
+    public const int CurrentSchemaVersion = 6;
 
     private static PollerProjectJsonContext Options => PollerProjectJsonContext.Default;
 
@@ -217,9 +218,10 @@ public static class PollerProjectStore
             script.Triggers = null;
         }
 
-        if (project.SchemaVersion < CurrentSchemaVersion)
+        // 按内容写最低所需版本：没用到新内容的工程仍可被上一版本导入
+        if (project.SchemaVersion <= CurrentSchemaVersion)
         {
-            project.SchemaVersion = CurrentSchemaVersion;
+            project.SchemaVersion = project.Connections.Any(static c => c.Settings.Transport == ModbusTransport.RtuOverTcp) ? 6 : 5;
         }
     }
 }

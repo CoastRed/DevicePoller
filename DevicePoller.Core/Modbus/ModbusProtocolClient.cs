@@ -81,6 +81,7 @@ public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
         {
             ModbusTransport.Tcp => CreateTcpClient(),
             ModbusTransport.Rtu => CreateRtuClient(),
+            ModbusTransport.RtuOverTcp => CreateRtuOverTcpClient(),
             _ => throw new ArgumentOutOfRangeException(nameof(_settings), _settings.Transport, "未知传输类型"),
         };
     }
@@ -91,6 +92,9 @@ public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
         {
             case ModbusTcpClient tcpClient:
                 tcpClient.Dispose();
+                break;
+            case ModbusRtuOverTcpClient rtuOverTcpClient:
+                rtuOverTcpClient.Dispose();
                 break;
             case ModbusRtuClient rtuClient:
                 rtuClient.Close();
@@ -184,6 +188,23 @@ public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
 
     private ModbusClient CreateTcpClient()
     {
+        var tcp = OpenSocket();
+        var client = new ModbusTcpClient();
+        client.Initialize(tcp, ModbusEndianness.BigEndian);
+        return client;
+    }
+
+    private ModbusClient CreateRtuOverTcpClient()
+    {
+        var tcp = OpenSocket();
+        var client = new ModbusRtuOverTcpClient();
+        client.Initialize(tcp, ModbusEndianness.BigEndian);
+        return client;
+    }
+
+    // 建立带超时的套接字连接并记入 _tcp，由 Disconnect 释放
+    private TcpClient OpenSocket()
+    {
         var endPoint = ResolveEndPoint(_settings.Host, _settings.Port);
         var tcp = new TcpClient(endPoint.AddressFamily);
         try
@@ -198,10 +219,8 @@ public sealed class ModbusProtocolClient : IProtocolClient, ITimeoutAdjustable
             // 外部传入的连接不会套用客户端的超时设置，需直接设置在套接字上
             tcp.ReceiveTimeout = _timeoutMilliseconds;
             tcp.SendTimeout = _timeoutMilliseconds;
-            var client = new ModbusTcpClient();
-            client.Initialize(tcp, ModbusEndianness.BigEndian);
             _tcp = tcp;
-            return client;
+            return tcp;
         }
         catch
         {

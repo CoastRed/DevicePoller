@@ -2,7 +2,7 @@ using DevicePoller.Core.Abstractions;
 
 namespace DevicePoller.Core.Modbus;
 
-/// <summary>按串口名共享传输通道：同一串口只打开一次，按引用计数关闭</summary>
+/// <summary>按端点共享传输通道：同一串口（或 RTU over TCP 的同一地址端口）只打开一次，按引用计数关闭</summary>
 public sealed class SharedChannelRegistry
 {
     #region 字段
@@ -16,10 +16,12 @@ public sealed class SharedChannelRegistry
 
     #region 租用与归还
 
-    /// <summary>取得串口通道；串口参数与现有使用者不一致时抛出 InvalidOperationException</summary>
+    /// <summary>取得端点通道；串口参数与现有使用者不一致时抛出 InvalidOperationException</summary>
     public Channel Acquire(ModbusConnectionSettings settings, string holder, Func<ModbusConnectionSettings, IProtocolClient> createTransport)
     {
-        var key = settings.PortName.Trim();
+        var key = settings.Transport == ModbusTransport.Rtu
+            ? settings.PortName.Trim()
+            : $"{settings.Host.Trim()}:{settings.Port}";
         lock (_sync)
         {
             if (!_channels.TryGetValue(key, out var channel))

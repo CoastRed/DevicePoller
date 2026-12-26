@@ -48,8 +48,8 @@
                       PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Group_Ungrouped}}" />
         </Grid>
 
-        <!-- TCP 参数区 -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsTcp}">
+        <!-- 网络参数区（Tcp 与 Rtu over Tcp） -->
+        <StackPanel Spacing="10" IsVisible="{Binding UsesNetwork}">
             <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
                 <TextBlock Classes="dialogLabel formLabel"
                            Text="{l:Localize {x:Static loc:StringsKeys.Conn_Host}}" />

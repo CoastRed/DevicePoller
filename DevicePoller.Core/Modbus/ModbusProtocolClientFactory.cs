@@ -6,7 +6,7 @@ namespace DevicePoller.Core.Modbus;
 
 /// <summary>
 /// Modbus 客户端工厂：自外向内为弹性（串行化与自动重连）→ 日志（重连尝试均留痕）→ 字序 → 传输；
-/// RTU 经共享通道注册表复用同一串口
+/// RTU 与 RTU over TCP 经共享通道注册表复用同一端点（总线上一次只能有一个请求）
 /// </summary>
 public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
 {
@@ -35,7 +35,7 @@ public sealed class ModbusProtocolClientFactory : IProtocolClientFactory
     public IProtocolClient Create(ModbusConnectionSettings settings, string? connectionName = null)
     {
         var logger = _loggerFactory.CreateLogger("DevicePoller.Modbus");
-        var channel = settings.Transport == ModbusTransport.Rtu
+        var channel = settings.Transport is ModbusTransport.Rtu or ModbusTransport.RtuOverTcp
             ? new ChannelLeaseClient(_channels, settings, connectionName ?? string.Empty, _createTransport)
             : _createTransport(settings);
         var transport = new WordOrderProtocolClient(channel, settings.RegisterWordOrder);

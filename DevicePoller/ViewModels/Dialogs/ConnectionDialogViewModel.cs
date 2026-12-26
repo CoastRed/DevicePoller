@@ -90,7 +90,7 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>传输类型显示名（分段切换，默认 Modbus Tcp）</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Transport))]
-    [NotifyPropertyChangedFor(nameof(IsTcp))]
+    [NotifyPropertyChangedFor(nameof(UsesNetwork))]
     [NotifyPropertyChangedFor(nameof(IsRtu))]
     public partial string TransportDisplay { get; set; }
 
@@ -182,8 +182,8 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     /// <summary>传输类型枚举（由显示名映射）</summary>
     public ModbusTransport Transport => ModbusTransportDisplay.ToTransport(TransportDisplay);
 
-    /// <summary>TCP 参数区显隐</summary>
-    public bool IsTcp => Transport == ModbusTransport.Tcp;
+    /// <summary>地址 / 端口参数区显隐（Tcp 与 Rtu over Tcp）</summary>
+    public bool UsesNetwork => Transport != ModbusTransport.Rtu;
 
     /// <summary>RTU 参数区显隐</summary>
     public bool IsRtu => Transport == ModbusTransport.Rtu;

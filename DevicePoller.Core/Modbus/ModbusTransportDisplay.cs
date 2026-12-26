@@ -9,14 +9,25 @@ public static class ModbusTransportDisplay
     /// <summary>Modbus Rtu 显示名</summary>
     public const string Rtu = "Modbus Rtu";
 
+    /// <summary>Modbus Rtu over Tcp 显示名</summary>
+    public const string RtuOverTcp = "Rtu over Tcp";
+
     /// <summary>全部显示名（对话框下拉顺序）</summary>
-    public static string[] All { get; } = [Tcp, Rtu];
+    public static string[] All { get; } = [Tcp, Rtu, RtuOverTcp];
 
     /// <summary>枚举 → 显示名</summary>
-    public static string From(ModbusTransport transport)
-        => transport == ModbusTransport.Rtu ? Rtu : Tcp;
+    public static string From(ModbusTransport transport) => transport switch
+    {
+        ModbusTransport.Rtu => Rtu,
+        ModbusTransport.RtuOverTcp => RtuOverTcp,
+        _ => Tcp,
+    };
 
     /// <summary>显示名 → 枚举（未知回退 Tcp）</summary>
-    public static ModbusTransport ToTransport(string displayName)
-        => displayName == Rtu ? ModbusTransport.Rtu : ModbusTransport.Tcp;
+    public static ModbusTransport ToTransport(string displayName) => displayName switch
+    {
+        Rtu => ModbusTransport.Rtu,
+        RtuOverTcp => ModbusTransport.RtuOverTcp,
+        _ => ModbusTransport.Tcp,
+    };
 }

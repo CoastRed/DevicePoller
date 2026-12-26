@@ -17,7 +17,7 @@ public partial class ConnectionFormView : UserControl
     /// <summary>打开时把焦点放到名称输入框</summary>
     public void FocusNameInput() => NameInput.Focus();
 
-    // 移动系统没有串口能力：传输类型只提供 TCP；编辑既有 RTU 连接时保留当前值并提示不支持
+    // 移动系统没有串口能力：只提供经网络的传输类型；编辑既有 RTU 连接时保留当前值并提示不支持
     private void ApplyTransportOptions()
     {
         if (DataContext is not ConnectionDialogViewModel viewModel)
@@ -28,7 +28,7 @@ public partial class ConnectionFormView : UserControl
         var isRtu = viewModel.IsRtu;
         var mobileOnly = FormFactor.IsMobileOS;
         TransportList.ItemsSource = mobileOnly && !isRtu
-            ? [ModbusTransportDisplay.Tcp]
+            ? [ModbusTransportDisplay.Tcp, ModbusTransportDisplay.RtuOverTcp]
             : ConnectionDialogViewModel.TransportDisplayOptions;
         SerialUnsupportedHint.IsVisible = mobileOnly && isRtu;
     }
