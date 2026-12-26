@@ -46,6 +46,22 @@ public sealed class PointCsvTests
     }
 
     [Theory]
+    [InlineData("1", ModbusFunctionCode.ReadCoils)]
+    [InlineData("02", ModbusFunctionCode.ReadDiscreteInputs)]
+    [InlineData("3", ModbusFunctionCode.ReadHoldingRegisters)]
+    [InlineData("4", ModbusFunctionCode.ReadInputRegisters)]
+    public void 功能码列_按Modbus功能码号读写(string number, ModbusFunctionCode expected)
+    {
+        var text = Header + "PLC-A,a,1," + number + ",0,Int16,\r\n";
+
+        var point = Assert.Single(PointCsv.Parse(Encoding.UTF8.GetBytes(text), Connections).Points).Point;
+        var exported = Encoding.UTF8.GetString(PointCsv.Write([new("PLC-A", point)], english: false));
+
+        Assert.Equal(expected, point.FunctionCode);
+        Assert.Contains($",1,{int.Parse(number)},0,", exported);
+    }
+
+    [Theory]
     [InlineData("utf-8")]
     [InlineData("utf-8-bom")]
     [InlineData("gbk")]

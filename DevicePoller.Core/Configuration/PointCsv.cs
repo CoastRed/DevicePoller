@@ -79,7 +79,7 @@ public static class PointCsv
                 connectionName,
                 point.Name,
                 point.SlaveId.ToString(CultureInfo.InvariantCulture),
-                ((int)point.FunctionCode).ToString(CultureInfo.InvariantCulture),
+                FunctionNumber(point.FunctionCode).ToString(CultureInfo.InvariantCulture),
                 point.Address.ToString(CultureInfo.InvariantCulture),
                 point.DataType.ToString(),
                 string.Join(",", point.Tags),
@@ -228,19 +228,23 @@ public static class PointCsv
         return false;
     }
 
+    // 按下标对应 Modbus 读功能码 01～04；枚举值从 0 起，不能直接当功能码号用
+    private static readonly ModbusFunctionCode[] ReadableCodes =
+    [
+        ModbusFunctionCode.ReadCoils,
+        ModbusFunctionCode.ReadDiscreteInputs,
+        ModbusFunctionCode.ReadHoldingRegisters,
+        ModbusFunctionCode.ReadInputRegisters,
+    ];
+
+    internal static int FunctionNumber(ModbusFunctionCode code) => Array.IndexOf(ReadableCodes, code) + 1;
+
     private static ModbusFunctionCode? ParseFunctionCode(string text)
     {
-        ModbusFunctionCode[] readable =
-        [
-            ModbusFunctionCode.ReadCoils,
-            ModbusFunctionCode.ReadDiscreteInputs,
-            ModbusFunctionCode.ReadHoldingRegisters,
-            ModbusFunctionCode.ReadInputRegisters,
-        ];
         var isNumber = int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number);
-        foreach (var code in readable)
+        foreach (var code in ReadableCodes)
         {
-            if (isNumber ? (int)code == number : string.Equals(code.ToString(), text, StringComparison.OrdinalIgnoreCase))
+            if (isNumber ? FunctionNumber(code) == number : string.Equals(code.ToString(), text, StringComparison.OrdinalIgnoreCase))
             {
                 return code;
             }
