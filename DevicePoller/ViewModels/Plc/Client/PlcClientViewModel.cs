@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
@@ -45,7 +46,12 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
 
         foreach (var config in project.Connections)
         {
-            var connection = new ConnectionViewModel(factory, config.Name, config.Settings, config.Group) { IsReadOnly = config.IsReadOnly };
+            var connection = new ConnectionViewModel(factory, config.Name, config.Settings, config.Group)
+            {
+                IsReadOnly = config.IsReadOnly,
+                MergeReads = config.MergeReads,
+                MergeGap = config.MergeGap,
+            };
             if (config.Polling is not null)
             {
                 connection.ApplyPollingConfig(config.Polling);
@@ -126,7 +132,12 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group) { IsReadOnly = result.IsReadOnly };
+        var connection = new ConnectionViewModel(_factory, result.Name, result.Settings, result.Group)
+        {
+            IsReadOnly = result.IsReadOnly,
+            MergeReads = result.MergeReads,
+            MergeGap = result.MergeGap,
+        };
         AddTrackedConnection(connection);
         RefreshGroupFilters();
         SelectedConnection = connection;
@@ -145,6 +156,8 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         var dialog = new ConnectionDialogViewModel(connection.Name, connection.BuildSettings(), connection.Group, GetExistingGroups())
         {
             IsReadOnly = connection.IsReadOnly,
+            MergeReads = connection.MergeReads,
+            MergeGap = connection.MergeGap.ToString(),
         };
         var result = await _dialogService.ShowConnectionDialogAsync(dialog);
         if (result is null)
@@ -153,7 +166,7 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
         }
 
         var oldName = connection.Name;
-        await connection.ApplyConnectionSettingsAsync(result.Name, result.Group, result.Settings, result.IsReadOnly);
+        await connection.ApplyConnectionSettingsAsync(result.Name, result.Group, result.Settings, result.IsReadOnly, new PollReadOptions(result.MergeReads, result.MergeGap));
         if (!string.Equals(oldName, connection.Name, StringComparison.Ordinal))
         {
             ConnectionRenamed?.Invoke(this, new ConnectionRenamedEventArgs(oldName, connection.Name));
@@ -352,6 +365,8 @@ public partial class PlcClientViewModel : LocalizationAwareViewModelBase
                 Settings = c.BuildSettings(),
                 Polling = c.ExportPollingConfig(),
                 IsReadOnly = c.IsReadOnly,
+                MergeReads = c.MergeReads,
+                MergeGap = c.MergeGap,
             })
             .ToList();
 

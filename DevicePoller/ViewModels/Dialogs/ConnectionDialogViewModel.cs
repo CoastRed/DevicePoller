@@ -1,13 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Modbus;
+using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
 using DevicePoller.ViewModels.Base;
 
 namespace DevicePoller.ViewModels.Dialogs;
 
 /// <summary>对话框结果：连接名、分组与参数</summary>
-public sealed record ConnectionDialogResult(string Name, string Group, ModbusConnectionSettings Settings, bool IsReadOnly = false);
+public sealed record ConnectionDialogResult(
+    string Name,
+    string Group,
+    ModbusConnectionSettings Settings,
+    bool IsReadOnly = false,
+    bool MergeReads = true,
+    int MergeGap = 0);
 
 /// <summary>
 /// 新建/编辑连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
@@ -111,6 +118,20 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [ObservableProperty]
     public partial RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
 
+    /// <summary>轮询时合并相邻点位</summary>
+    [ObservableProperty]
+    public partial bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的地址数</summary>
+    [ObservableProperty]
+    public partial string MergeGap { get; set; } = "0";
+
+    /// <summary>合并间隙输入是否触发校验错误</summary>
+    [ObservableProperty]
+    public partial bool HasMergeGapError { get; set; }
+
+    partial void OnMergeGapChanged(string value) => HasMergeGapError = false;
+
     /// <summary>只读模式（禁止写入）</summary>
     [ObservableProperty]
     public partial bool IsReadOnly { get; set; }
@@ -198,6 +219,14 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
             return;
         }
 
+        var mergeGap = 0;
+        if (MergeReads && (!int.TryParse(MergeGap, out mergeGap) || mergeGap is < 0 or >= PollPlanner.MaxRegistersPerRequest))
+        {
+            HasMergeGapError = true;
+            ErrorMessage = LangStrings.Get("Status_InvalidParams");
+            return;
+        }
+
         Result = new ConnectionDialogResult(
             Name.Trim(),
             string.IsNullOrWhiteSpace(Group) ? string.Empty : Group.Trim(),
@@ -213,7 +242,9 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
                 TimeoutMilliseconds = timeoutValue,
                 RegisterWordOrder = WordOrder,
             },
-            IsReadOnly);
+            IsReadOnly,
+            MergeReads,
+            mergeGap);
         ConfirmRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -232,6 +263,7 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
         HasPortError = false;
         HasBaudRateError = false;
         HasTimeoutError = false;
+        HasMergeGapError = false;
     }
 
     partial void OnNameChanged(string value) => HasNameError = false;

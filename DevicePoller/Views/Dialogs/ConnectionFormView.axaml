@@ -120,6 +120,22 @@
             </ComboBox>
         </Grid>
 
+        <!-- 合并读取：连接页与监控页轮询共用 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Conn_Polling}}" />
+            <CheckBox Classes="formField" IsChecked="{Binding MergeReads}"
+                      Content="{l:Localize {x:Static loc:StringsKeys.Conn_MergeReads}}" />
+        </Grid>
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14"
+              IsVisible="{Binding MergeReads}">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Conn_MergeGap}}" />
+            <TextBox Classes="dialogInput mono formField"
+                     Classes.invalid="{Binding HasMergeGapError}"
+                     Text="{Binding MergeGap}" PlaceholderText="0" />
+        </Grid>
+
         <!-- 写保护 -->
         <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
             <TextBlock Classes="dialogLabel formLabel"

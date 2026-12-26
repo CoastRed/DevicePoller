@@ -114,6 +114,16 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial RegisterWordOrder RegisterWordOrder { get; set; }
 
+    /// <summary>轮询时是否合并相邻点位</summary>
+    [ObservableProperty]
+    public partial bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的地址数</summary>
+    [ObservableProperty]
+    public partial int MergeGap { get; set; }
+
+    internal PollReadOptions PollOptions => new(MergeReads, MergeGap);
+
     /// <summary>只读模式：禁止对该连接写入</summary>
     [ObservableProperty]
     public partial bool IsReadOnly { get; set; }
@@ -807,7 +817,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         var client = _client;
         _pollingCancellation = new CancellationTokenSource();
         var token = _pollingCancellation.Token;
-        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, interval, token));
+        var executor = new PollExecutor(RegisterWordOrder, PollOptions);
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, executor, interval, token));
         IsPolling = true;
         SetPollStatus("Poll_Started");
     }
@@ -853,21 +864,11 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
 
     #region 轮询循环（UI 层调度）
 
-    // 每周期逐点位读取，结果调度回 UI 线程更新
-    private Task RunPollingLoopAsync(IProtocolClient client, int intervalMs, CancellationToken cancellationToken)
+    // 每周期按合并规划读取，结果调度回 UI 线程更新
+    private Task RunPollingLoopAsync(IProtocolClient client, PollExecutor executor, int intervalMs, CancellationToken cancellationToken)
         => PollingLoop.RunAsync(
             Math.Max(50, intervalMs),
-            client,
-            () =>
-            {
-                // 后台线程遍历前取快照，与 UI 线程的点位增删/排序互斥
-                lock (_pollPointsGate)
-                {
-                    return PollPoints.ToArray();
-                }
-            },
-            point => point.SlaveId,
-            (activeClient, point) => ReadPollPointAsync(activeClient, point.SlaveId, point),
+            token => executor.ReadAsync(client, SnapshotPollPoints(), SpecOf, token),
             (results, elapsed) =>
             {
                 var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
@@ -879,7 +880,7 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
                     }
                     else
                     {
-                        result.Point.Update(result.Value!, timestamp);
+                        result.Point.Update(RegisterRowFormat.From(SpecOf(result.Point), result.Value!), timestamp);
                     }
                 }
 
@@ -889,29 +890,17 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             cancellationToken,
             new PollingCycleReporter(Name).Report);
 
-    // 单点位读取：按功能码路由读取区，按数据类型类型化读取并格式化
-    private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, PollPointRow point)
+    // 后台线程遍历前取快照，与 UI 线程的点位增删/排序互斥
+    private PollPointRow[] SnapshotPollPoints()
     {
-        switch (point.FunctionCode)
+        lock (_pollPointsGate)
         {
-            case ModbusFunctionCode.ReadCoils:
-                return RegisterPanelParse.ToRows(point.Address, await client.ReadCoilsAsync(slaveId, point.Address, 1))[0];
-            case ModbusFunctionCode.ReadDiscreteInputs:
-                return RegisterPanelParse.ToRows(point.Address, await client.ReadDiscreteInputsAsync(slaveId, point.Address, 1))[0];
+            return PollPoints.ToArray();
         }
-        var area = point.FunctionCode == ModbusFunctionCode.ReadInputRegisters ? RegisterArea.Input : RegisterArea.Holding;
-        return point.DataType switch
-        {
-            RegisterDataType.Int16 => RegisterRowFormat.FromInt16s(point.Address, await client.ReadInt16sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt16 => RegisterRowFormat.FromUInt16s(point.Address, await client.ReadUInt16sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Int32 => RegisterRowFormat.FromInt32s(point.Address, await client.ReadInt32sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt32 => RegisterRowFormat.FromUInt32s(point.Address, await client.ReadUInt32sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Int64 => RegisterRowFormat.FromInt64s(point.Address, await client.ReadInt64sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.UInt64 => RegisterRowFormat.FromUInt64s(point.Address, await client.ReadUInt64sAsync(slaveId, point.Address, 1, area))[0],
-            RegisterDataType.Float32 => RegisterRowFormat.FromFloat32s(point.Address, await client.ReadFloatsAsync(slaveId, point.Address, 1, area))[0],
-            _ => RegisterRowFormat.FromFloat64s(point.Address, await client.ReadDoublesAsync(slaveId, point.Address, 1, area))[0],
-        };
     }
+
+    private static PollPointSpec SpecOf(PollPointRow point)
+        => new(point.SlaveId, point.FunctionCode, point.Address, point.DataType);
 
     #endregion
 
@@ -985,8 +974,10 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     }
 
     /// <summary>应用编辑后的连接参数：断开原连接、刷新全部参数（排列方式与端序随新连接生效）</summary>
-    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings, bool isReadOnly = false)
+    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings, bool isReadOnly = false, PollReadOptions? readOptions = null)
     {
+        MergeReads = readOptions?.Merge ?? true;
+        MergeGap = readOptions?.MaxGap ?? 0;
         // 只读标记先行生效，避免等待断开期间仍可写入
         IsReadOnly = isReadOnly;
         _ = StopPollingAsync();

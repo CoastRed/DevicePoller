@@ -640,6 +640,9 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>Run script &quot;{0}&quot;? {2} step(s) will be written to {1}.</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
+  <data name="Conn_Polling" xml:space="preserve"><value>Polling</value></data>
+  <data name="Conn_MergeReads" xml:space="preserve"><value>Merge adjacent points</value></data>
+  <data name="Conn_MergeGap" xml:space="preserve"><value>Merge gap</value></data>
   <data name="Conn_WriteProtection" xml:space="preserve"><value>Write protection</value></data>
   <data name="Conn_ReadOnly" xml:space="preserve"><value>Read-only (block writes)</value></data>
   <data name="Conn_ReadOnlyBadge" xml:space="preserve"><value>Read-only</value></data>

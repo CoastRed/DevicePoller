@@ -14,11 +14,13 @@ using DevicePoller.Core.Socket;
 using DevicePoller.Core.Socket.TouchSocket;
 using DevicePoller.Core.Tests.TestDoubles;
 using DevicePoller.Services;
+using DevicePoller.ViewModels.Dialogs;
 using DevicePoller.ViewModels.Plc;
 using DevicePoller.ViewModels.Serial;
 using DevicePoller.ViewModels.Settings;
 using DevicePoller.ViewModels.Shell;
 using DevicePoller.ViewModels.Socket;
+using DevicePoller.Views.Dialogs;
 using DevicePoller.Views.Plc;
 using DevicePoller.Views.Serial;
 using DevicePoller.Views.Settings;
@@ -155,6 +157,35 @@ public sealed class PageSnapshots
             main.SelectedNavItem = main.NavItems[navIndex];
             return new MainView { DataContext = main };
         }, width, height);
+    }
+
+    [Fact]
+    public Task 连接对话框表单()
+        => RenderAsync("dialog-connection", () => new ConnectionFormView { DataContext = new ConnectionDialogViewModel("连接 1", []) }, 528, 720);
+
+    // 回归守卫：RTU 模式字段最多，对话框仍须放得进最小主窗口高度，底栏按钮可见
+    [Fact]
+    public async Task 连接对话框_RTU模式不超过小屏高度()
+    {
+        await Session.Dispatch(() =>
+        {
+            var viewModel = new ConnectionDialogViewModel("连接 1", []) { TransportDisplay = ModbusTransportDisplay.Rtu };
+            var window = new ConnectionDialogWindow { DataContext = viewModel };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+
+            using var frame = window.CaptureRenderedFrame();
+            Directory.CreateDirectory(OutputDir);
+            frame!.Save(Path.Combine(OutputDir, "dialog-connection-rtu.png"), PngBitmapEncoderOptions.Default);
+            var cancel = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "CancelButton");
+            var bottom = cancel.TranslatePoint(new Point(0, cancel.Bounds.Height), window)!.Value.Y;
+            Assert.True(window.Bounds.Height <= 660, $"对话框高度 {window.Bounds.Height}");
+            Assert.True(bottom <= window.Bounds.Height, $"取消按钮下缘 {bottom} 超出窗口 {window.Bounds.Height}");
+            window.Close();
+        }, CancellationToken.None);
     }
 
     [Fact]

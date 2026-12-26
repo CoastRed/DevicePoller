@@ -640,6 +640,9 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>执行脚本「{0}」？将向 {1} 写入 {2} 步。</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>只读连接，已禁止写入</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>脚本 {0} 未执行：连接 {1} 为只读</value></data>
+  <data name="Conn_Polling" xml:space="preserve"><value>轮询</value></data>
+  <data name="Conn_MergeReads" xml:space="preserve"><value>合并相邻点位读取</value></data>
+  <data name="Conn_MergeGap" xml:space="preserve"><value>合并间隙</value></data>
   <data name="Conn_WriteProtection" xml:space="preserve"><value>写保护</value></data>
   <data name="Conn_ReadOnly" xml:space="preserve"><value>只读（禁止写入）</value></data>
   <data name="Conn_ReadOnlyBadge" xml:space="preserve"><value>只读</value></data>

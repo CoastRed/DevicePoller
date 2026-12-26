@@ -101,15 +101,17 @@ public sealed class PollingLoopTests
 
         await PollingLoop.RunAsync(
             1,
-            new StubProtocolClient(),
-            () => Points,
-            point => point.SlaveId,
-            (_, _) =>
-            {
-                requested++;
-                cancellation.Cancel();
-                return Task.FromResult("值");
-            },
+            token => PollingLoop.RunCycleAsync(
+                new StubProtocolClient(),
+                Points,
+                point => point.SlaveId,
+                (_, _) =>
+                {
+                    requested++;
+                    cancellation.Cancel();
+                    return Task.FromResult("值");
+                },
+                token),
             (_, _) => delivered++,
             action => action(),
             cancellation.Token);

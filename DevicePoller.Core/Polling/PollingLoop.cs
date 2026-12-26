@@ -8,7 +8,7 @@ namespace DevicePoller.Core.Polling;
 public sealed record PollResult<TPoint, TValue>(TPoint Point, TValue? Value, Exception? Error)
     where TValue : class;
 
-/// <summary>轮询循环：按周期对点位快照逐点读取，按失败类型决定是否继续本轮</summary>
+/// <summary>轮询循环：按周期执行一轮读取；单轮内按失败类型决定是否继续</summary>
 public static class PollingLoop
 {
     /// <summary>
@@ -17,10 +17,7 @@ public static class PollingLoop
     /// </summary>
     public static async Task RunAsync<TPoint, TValue>(
         int intervalMs,
-        IProtocolClient client,
-        Func<TPoint[]> snapshotProvider,
-        Func<TPoint, byte> slaveIdOf,
-        Func<IProtocolClient, TPoint, Task<TValue>> readPoint,
+        Func<CancellationToken, Task<IReadOnlyList<PollResult<TPoint, TValue>>>> readCycle,
         Action<IReadOnlyList<PollResult<TPoint, TValue>>, long> onCycle,
         Action<Action> post,
         CancellationToken cancellationToken,
@@ -33,7 +30,7 @@ public static class PollingLoop
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
                 var stopwatch = Stopwatch.StartNew();
-                var results = await RunCycleAsync(client, snapshotProvider(), slaveIdOf, readPoint, cancellationToken);
+                var results = await readCycle(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 var elapsed = stopwatch.ElapsedMilliseconds;
                 report?.Invoke(results.Count, results.Count(static result => result.Error is not null), elapsed);

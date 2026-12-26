@@ -38,6 +38,12 @@ public sealed class ConnectionConfig
     /// <summary>只读模式：禁止对该连接发出任何写请求</summary>
     public bool IsReadOnly { get; set; }
 
+    /// <summary>轮询时是否合并相邻点位为一个请求（连接页与监控页共用）</summary>
+    public bool MergeReads { get; set; } = true;
+
+    /// <summary>合并时允许跨过的未配置地址数</summary>
+    public int MergeGap { get; set; }
+
     /// <summary>轮询定义；null 表示未配置</summary>
     public PollingConfig? Polling { get; set; }
 }

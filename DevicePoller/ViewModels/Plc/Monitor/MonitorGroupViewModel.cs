@@ -11,6 +11,7 @@ using DevicePoller.Localization;
 using DevicePoller.Services;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using DevicePoller.Models;
 using DevicePoller.ViewModels.Base;
 
@@ -192,8 +193,14 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         try
         {
             await temporaryClient.ConnectAsync();
-            var result = await ReadPollPointAsync(temporaryClient, row.SlaveId, row);
-            row.Update(result.Value);
+            var executor = new PollExecutor(settings.RegisterWordOrder, new PollReadOptions());
+            var result = (await executor.ReadAsync(temporaryClient, [row], SpecOf, CancellationToken.None))[0];
+            if (result.Error is { } error)
+            {
+                ExceptionDispatchInfo.Throw(error);
+            }
+
+            row.Update(RegisterRowFormat.From(SpecOf(row), result.Value!).Value);
         }
         catch (Exception ex)
         {
@@ -432,7 +439,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             : row.Name;
 
     /// <summary>启动监控：连接成功后启动独立轮询循环；返回是否成功</summary>
-    public async Task<bool> StartAsync(ModbusConnectionSettings settings, int intervalMs)
+    public async Task<bool> StartAsync(ModbusConnectionSettings settings, int intervalMs, PollReadOptions? readOptions = null)
     {
         if (IsRunning)
         {
@@ -464,7 +471,8 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         _pollingCancellation = new CancellationTokenSource();
         var token = _pollingCancellation.Token;
         var interval = Math.Max(50, intervalMs);
-        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, interval, token));
+        var executor = new PollExecutor(settings.RegisterWordOrder, readOptions ?? new PollReadOptions());
+        _pollingLoop = Task.Run(() => RunPollingLoopAsync(client, executor, interval, token));
         IsRunning = true;
         SetStatus(MonitorGroupStatus.Running, LangStrings.Get("Mon_GroupRunning"));
         return true;
@@ -592,21 +600,11 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         }
     }
 
-    // 每周期逐点位读取，结果调度回 UI 线程更新
-    private Task RunPollingLoopAsync(IProtocolClient client, int intervalMs, CancellationToken cancellationToken)
+    // 每周期按合并规划读取，结果调度回 UI 线程更新
+    private Task RunPollingLoopAsync(IProtocolClient client, PollExecutor executor, int intervalMs, CancellationToken cancellationToken)
         => PollingLoop.RunAsync(
             intervalMs,
-            client,
-            () =>
-            {
-                // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
-                lock (_pointsGate)
-                {
-                    return VisiblePoints.ToArray();
-                }
-            },
-            point => point.SlaveId,
-            (activeClient, point) => ReadPollPointAsync(activeClient, point.SlaveId, point),
+            token => executor.ReadAsync(client, SnapshotVisiblePoints(), SpecOf, token),
             (results, elapsed) =>
             {
                 foreach (var result in results)
@@ -617,7 +615,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                     }
                     else
                     {
-                        result.Point.Update(result.Value!.Value);
+                        result.Point.Update(RegisterRowFormat.From(SpecOf(result.Point), result.Value!).Value);
                     }
                 }
 
@@ -627,38 +625,17 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             cancellationToken,
             new PollingCycleReporter(ConnectionName).Report);
 
-    // 线圈/离散输入按位读取（True/False），寄存器区按数据类型类型化读取；输入寄存器区自动路由到只读区
-    private static async Task<RegisterRow> ReadPollPointAsync(IProtocolClient client, byte slaveId, MonitorPointRow point)
+    // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
+    private MonitorPointRow[] SnapshotVisiblePoints()
     {
-        switch (point.FunctionCode)
+        lock (_pointsGate)
         {
-            case ModbusFunctionCode.ReadCoils:
-                {
-                    var coils = await client.ReadCoilsAsync(slaveId, point.Address, 1);
-                    return new RegisterRow(point.Address, coils[0] ? "True" : "False", string.Empty);
-                }
-
-            case ModbusFunctionCode.ReadDiscreteInputs:
-                {
-                    var inputs = await client.ReadDiscreteInputsAsync(slaveId, point.Address, 1);
-                    return new RegisterRow(point.Address, inputs[0] ? "True" : "False", string.Empty);
-                }
+            return VisiblePoints.ToArray();
         }
-
-        var area = point.FunctionCode == ModbusFunctionCode.ReadInputRegisters ? RegisterArea.Input : RegisterArea.Holding;
-        RegisterRow[] rows = point.DataType switch
-        {
-            RegisterDataType.Int16 => RegisterRowFormat.FromInt16s(point.Address, await client.ReadInt16sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.UInt16 => RegisterRowFormat.FromUInt16s(point.Address, await client.ReadUInt16sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.Int32 => RegisterRowFormat.FromInt32s(point.Address, await client.ReadInt32sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.UInt32 => RegisterRowFormat.FromUInt32s(point.Address, await client.ReadUInt32sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.Int64 => RegisterRowFormat.FromInt64s(point.Address, await client.ReadInt64sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.UInt64 => RegisterRowFormat.FromUInt64s(point.Address, await client.ReadUInt64sAsync(slaveId, point.Address, 1, area)),
-            RegisterDataType.Float32 => RegisterRowFormat.FromFloat32s(point.Address, await client.ReadFloatsAsync(slaveId, point.Address, 1, area)),
-            _ => RegisterRowFormat.FromFloat64s(point.Address, await client.ReadDoublesAsync(slaveId, point.Address, 1, area)),
-        };
-        return rows[0];
     }
+
+    private static PollPointSpec SpecOf(MonitorPointRow point)
+        => new(point.SlaveId, point.FunctionCode, point.Address, point.DataType);
 
     #endregion
 }

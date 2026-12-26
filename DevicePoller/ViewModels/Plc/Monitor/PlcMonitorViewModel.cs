@@ -603,7 +603,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return false;
         }
 
-        return await group.StartAsync(connection.BuildSettings(), interval);
+        return await group.StartAsync(connection.BuildSettings(), interval, connection.PollOptions);
     }
 
 
