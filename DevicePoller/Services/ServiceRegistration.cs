@@ -1,5 +1,6 @@
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Logging;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Serial;
@@ -37,6 +38,7 @@ public static class ServiceRegistration
         });
         AddCommunicationServices(services, project, platform);
         AddShellServices(services, platform);
+        AddHistoryServices(services);
         AddViewModels(services);
         return services.BuildServiceProvider();
     }
@@ -55,6 +57,23 @@ public static class ServiceRegistration
                 serviceProvider.GetRequiredService<ILoggerFactory>(),
                 project.Log.HexValuesEnabled,
                 traceHub: serviceProvider.GetRequiredService<CommunicationTraceHub>()));
+    }
+
+    #endregion
+
+    #region 历史录制
+
+    // 浏览器端无本地数据库，手机端按需求只做超限提示；未登记时监控页按不支持录制处理
+    private static void AddHistoryServices(IServiceCollection services)
+    {
+        if (OperatingSystem.IsBrowser() || FormFactor.DeviceClass == DeviceClass.Phone)
+        {
+            return;
+        }
+
+        services.AddSingleton(serviceProvider => new HistoryRecorder(
+            new SqliteHistoryStore(AppPaths.HistoryDatabaseFilePath),
+            serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DevicePoller.History")));
     }
 
     #endregion

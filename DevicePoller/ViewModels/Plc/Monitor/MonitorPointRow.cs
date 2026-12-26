@@ -88,6 +88,13 @@ public sealed partial class MonitorPointRow : ViewModelBase
     /// <summary>所属分组（创建时注入；移动端详情页据此判断运行状态）</summary>
     public MonitorGroupViewModel? Owner { get; internal set; }
 
+    /// <summary>当前设备是否支持录制（由所属分组注入）</summary>
+    public bool CanRecord { get; init; }
+
+    /// <summary>监控运行时是否录制</summary>
+    [ObservableProperty]
+    public partial bool IsRecorded { get; set; }
+
     /// <summary>应用换算配置命令（由所属页面经分组注入）</summary>
     public IAsyncRelayCommand<MonitorPointRow?>? ApplyTransformCommand { get; set; }
 
@@ -139,6 +146,9 @@ public sealed partial class MonitorPointRow : ViewModelBase
     [ObservableProperty]
     public partial string EnumMapText { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial bool IsRecordedDraft { get; set; }
+
     /// <summary>草稿校验失败原因（通过为 null）</summary>
     [ObservableProperty]
     public partial string? TransformError { get; set; }
@@ -152,6 +162,7 @@ public sealed partial class MonitorPointRow : ViewModelBase
         UnitText = Transform.Unit;
         DecimalsText = Transform.Decimals?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         EnumMapText = Transform.EnumMap;
+        IsRecordedDraft = IsRecorded;
         TransformError = null;
     }
 
@@ -170,20 +181,24 @@ public sealed partial class MonitorPointRow : ViewModelBase
         return true;
     }
 
-    /// <summary>应用换算配置：按新配置重显当前值并请求保存</summary>
-    internal void ApplyTransform(PointValueTransform transform)
+    /// <summary>应用点位设置：换算变化时按新配置重显当前值；有变化才请求保存</summary>
+    internal void ApplySettings(PointValueTransform transform, bool isRecorded)
     {
-        if (transform == Transform)
+        var changed = transform != Transform || isRecorded != IsRecorded;
+        IsRecorded = isRecorded;
+        if (transform != Transform)
         {
-            return;
+            Transform = transform;
+            ApplyLastRead();
+            OnPropertyChanged(nameof(Transform));
+            OnPropertyChanged(nameof(CanQuickWrite));
+            OnPropertyChanged(nameof(RawValueHint));
         }
 
-        Transform = transform;
-        ApplyLastRead();
-        OnPropertyChanged(nameof(Transform));
-        OnPropertyChanged(nameof(CanQuickWrite));
-        OnPropertyChanged(nameof(RawValueHint));
-        SaveRequested?.Invoke();
+        if (changed)
+        {
+            SaveRequested?.Invoke();
+        }
     }
 
     #endregion

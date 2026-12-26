@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Localization;
 using DevicePoller.Services;
 using DevicePoller.ViewModels.Shell;
@@ -79,6 +80,7 @@ public partial class App : Application
             // 退出前刷新日志并释放数据库连接（ShutdownRequested 已先完成工程保存）
             desktop.Exit += (_, _) =>
             {
+                services.GetService<HistoryRecorder>()?.Dispose();
                 Log.CloseAndFlush();
                 projectStore.Dispose();
             };

@@ -283,9 +283,10 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             SocketSessions = SocketDebug.ExportSocketSessions(),
             SerialSessions = SerialDebug.ExportSerialSessions(),
             Update = { AutoCheckEnabled = Config.IsAutoUpdateCheckEnabled },
+            History = Monitor.ExportHistorySettings(),
         };
 
-    // 语言、主题、日志与更新设置属于本机偏好，不随导入覆盖
+    // 语言、主题、日志、更新与历史保留设置属于本机偏好，不随导入覆盖
     private void ApplyImportedProject(PollerProject imported)
     {
         var current = BuildProject();
@@ -293,6 +294,7 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         imported.Theme = current.Theme;
         imported.Log = current.Log;
         imported.Update = current.Update;
+        imported.History = current.History;
         _projectStore.Save(imported);
         _savingSuspended = true;
     }

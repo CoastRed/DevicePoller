@@ -240,6 +240,32 @@ public sealed record PointValueTransform
         return true;
     }
 
+    /// <summary>读取结果对应的数值工程值：位与线圈为 0/1；超出长整型范围的整数保留为文本</summary>
+    public object ToHistoryValue(RegisterDataType dataType, PointValue value)
+    {
+        if (BitIndex is { } bit)
+        {
+            return (long)(value.Registers[0] >> bit & 1);
+        }
+
+        if (dataType == RegisterDataType.Bool)
+        {
+            return value.Bit ? 1L : 0L;
+        }
+
+        if (ToInteger(dataType, value.Registers) is not { } integer)
+        {
+            return ToFloating(dataType, value.Registers) * (double)Scale + (double)Offset;
+        }
+
+        if (HasScaling)
+        {
+            return (double)integer * (double)Scale + (double)Offset;
+        }
+
+        return integer <= long.MaxValue ? (long)integer : integer.ToString(CultureInfo.InvariantCulture);
+    }
+
     #endregion
 
     #region 私有辅助

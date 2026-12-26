@@ -774,4 +774,17 @@
   <data name="Scan_AddedPolling" xml:space="preserve"><value>已加入轮询点位 {0} 个，跳过重复 {1} 个</value></data>
   <data name="Scan_AddedMonitor" xml:space="preserve"><value>已加入监控点位 {0} 个，跳过重复 {1} 个</value></data>
   <data name="Scan_TooManyPoints" xml:space="preserve"><value>结果会生成 {0} 个点位，超过上限 {1}，请缩小扫描范围</value></data>
+  <data name="Mon_PointSettings" xml:space="preserve"><value>设置</value></data>
+  <data name="Hist_Menu" xml:space="preserve"><value>历史</value></data>
+  <data name="Hist_Record" xml:space="preserve"><value>录制该点位</value></data>
+  <data name="Hist_Recording" xml:space="preserve"><value>录制中</value></data>
+  <data name="Hist_RecordedCount" xml:space="preserve"><value>已开启录制 {0} 个点位，监控运行时写入。在点位的“设置”里开启。</value></data>
+  <data name="Hist_From" xml:space="preserve"><value>开始时间</value></data>
+  <data name="Hist_To" xml:space="preserve"><value>结束时间</value></data>
+  <data name="Hist_Export" xml:space="preserve"><value>导出 CSV</value></data>
+  <data name="Hist_Exporting" xml:space="preserve"><value>正在导出…</value></data>
+  <data name="Hist_Exported" xml:space="preserve"><value>已导出 {0} 条记录</value></data>
+  <data name="Hist_InvalidRange" xml:space="preserve"><value>时间格式应为 yyyy-MM-dd HH:mm:ss，且开始不晚于结束</value></data>
+  <data name="Hist_RetentionDays" xml:space="preserve"><value>保留天数</value></data>
+  <data name="Hist_MaxSize" xml:space="preserve"><value>容量上限 (MB)</value></data>
 </root>

@@ -16,6 +16,16 @@ public sealed class LogSettings
     public bool HexValuesEnabled { get; set; }
 }
 
+/// <summary>历史记录保留配置（本机偏好）</summary>
+public sealed class HistorySettings
+{
+    /// <summary>保留天数</summary>
+    public int RetentionDays { get; set; } = 7;
+
+    /// <summary>历史库容量上限（MB）</summary>
+    public int MaxSizeMb { get; set; } = 500;
+}
+
 /// <summary>自动更新配置（持久化于工程文件）</summary>
 public sealed class UpdateSettings
 {
@@ -88,6 +98,9 @@ public sealed class MonitorPointConfig
 
     /// <summary>枚举映射文本，如 "0=停止, 1=运行"</summary>
     public string EnumMap { get; set; } = string.Empty;
+
+    /// <summary>监控运行时是否录制该点位</summary>
+    public bool IsRecorded { get; set; }
 
     /// <summary>按点位的区与类型整理后的换算配置</summary>
     public PointValueTransform ToTransform() => new PointValueTransform
@@ -182,6 +195,9 @@ public sealed class PollerProject
 
     /// <summary>自动更新配置</summary>
     public UpdateSettings Update { get; set; } = new();
+
+    /// <summary>历史记录保留配置</summary>
+    public HistorySettings History { get; set; } = new();
 
     /// <summary>网络调试会话列表（网络调试页，持久化会话参数与预设消息）</summary>
     public List<SocketSessionConfig> SocketSessions { get; set; } = [];

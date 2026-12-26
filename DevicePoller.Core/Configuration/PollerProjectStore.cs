@@ -18,6 +18,7 @@ namespace DevicePoller.Core.Configuration;
 [JsonSerializable(typeof(LogSettings))]
 [JsonSerializable(typeof(ThemeSettings))]
 [JsonSerializable(typeof(UpdateSettings))]
+[JsonSerializable(typeof(HistorySettings))]
 [JsonSerializable(typeof(ConnectionConfig))]
 [JsonSerializable(typeof(MonitorGroupConfig))]
 [JsonSerializable(typeof(MonitorWriteScriptConfig))]
@@ -35,8 +36,8 @@ internal sealed partial class PollerProjectJsonContext : JsonSerializerContext
 /// </summary>
 public static class PollerProjectStore
 {
-    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP；7 = 监控点位使用换算、位号或枚举</summary>
-    public const int CurrentSchemaVersion = 7;
+    /// <summary>本程序能完整理解的最高工程结构版本：6 = 连接使用 RTU over TCP；7 = 监控点位使用换算、位号或枚举；8 = 监控点位开启录制</summary>
+    public const int CurrentSchemaVersion = 8;
 
     private static PollerProjectJsonContext Options => PollerProjectJsonContext.Default;
 
@@ -127,6 +128,7 @@ public static class PollerProjectStore
     private static readonly string[] NullableProperties =
     [
         nameof(PollerProject.Update),
+        nameof(PollerProject.History),
         nameof(ConnectionConfig.Polling),
         nameof(SimulatedPointConfig.Script),
         nameof(SimulatedPointScriptConfig.RandomChange),
@@ -173,6 +175,10 @@ public static class PollerProjectStore
 
         // 工程文件中 Update 显式为 null 时回退默认配置
         project.Update ??= new UpdateSettings();
+
+        project.History ??= new HistorySettings();
+        project.History.RetentionDays = Math.Max(1, project.History.RetentionDays);
+        project.History.MaxSizeMb = Math.Max(1, project.History.MaxSizeMb);
 
         // 模拟器点位模型 v3 门禁：旧区段工程直接丢弃虚拟 PLC 数据（连接/监控/日志保留）
         if (project.SchemaVersion < 3)
@@ -223,8 +229,10 @@ public static class PollerProjectStore
         // 按内容写最低所需版本：没用到新内容的工程仍可被上一版本导入
         if (project.SchemaVersion <= CurrentSchemaVersion)
         {
+            var points = project.MonitorGroups.SelectMany(static group => group.Points).ToList();
             project.SchemaVersion =
-                project.MonitorGroups.Any(static group => group.Points.Any(static point => !point.ToTransform().IsIdentity)) ? 7
+                points.Any(static point => point.IsRecorded) ? 8
+                : points.Any(static point => !point.ToTransform().IsIdentity) ? 7
                 : project.Connections.Any(static c => c.Settings.Transport == ModbusTransport.RtuOverTcp) ? 6
                 : 5;
         }

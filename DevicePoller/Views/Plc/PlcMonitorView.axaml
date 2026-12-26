@@ -29,6 +29,36 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        <Button Classes="softAction" Height="40" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Menu}}" IsVisible="{Binding CanRecord}"
+                                Command="{Binding BeginHistoryExportCommand}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="280" Spacing="10">
+                                        <TextBlock Text="{Binding RecordedCountText}" Classes="footText" TextWrapping="Wrap" />
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_From}}" Classes="fieldLabel" />
+                                            <TextBox Text="{Binding ExportFromText}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_To}}" Classes="fieldLabel" />
+                                            <TextBox Text="{Binding ExportToText}" />
+                                        </StackPanel>
+                                        <Button Classes="softAction" HorizontalAlignment="Right" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Export}}" Command="{Binding ExportHistoryCommand}" />
+                                        <TextBlock Text="{Binding HistoryStatusText}" Classes="footText" TextWrapping="Wrap" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_RetentionDays}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding RetentionDaysText, UpdateSourceTrigger=LostFocus}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Hist_MaxSize}}" Classes="fieldLabel" />
+                                                <TextBox Text="{Binding MaxHistorySizeText, UpdateSourceTrigger=LostFocus}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding MonStatusText}" Classes="mutedText toolbarStatus" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
                     <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger"
@@ -231,6 +261,9 @@
                                                         <Panel Margin="10 0" Background="Transparent" ToolTip.Tip="{Binding RawValueHint}">
                                                             <TextBlock Text="{Binding Value}" IsVisible="{Binding !IsValueFailed}" VerticalAlignment="Center" />
                                                             <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_ReadFailed}}" Foreground="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsValueFailed}" VerticalAlignment="Center" />
+                                                            <!-- 录制标记 -->
+                                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StatusRedBrush}" IsVisible="{Binding IsRecorded}"
+                                                                     HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="{l:Localize {x:Static loc:StringsKeys.Hist_Recording}}" />
                                                         </Panel>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -267,7 +300,7 @@
                                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                                             <Button Classes="softAction readOnceAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ReadOnce}}"
                                                                     Command="{Binding ReadOnceCommand}" CommandParameter="{Binding}" />
-                                                            <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Transform}}" Command="{Binding BeginTransformEditCommand}">
+                                                            <Button Classes="ghostAction" Content="{l:Localize {x:Static loc:StringsKeys.Mon_PointSettings}}" Command="{Binding BeginTransformEditCommand}">
                                                                 <Button.Flyout>
                                                                     <Flyout Placement="BottomEdgeAlignedRight">
                                                                         <StackPanel Width="260" Spacing="10">
@@ -298,7 +331,8 @@
                                                                                 <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMap}}" Classes="fieldLabel" />
                                                                                 <TextBox Text="{Binding EnumMapText}" PlaceholderText="{l:Localize {x:Static loc:StringsKeys.Mon_EnumMapHint}}" />
                                                                             </StackPanel>
-                                                                            <TextBlock Classes="formError" Text="{Binding TransformError}" TextWrapping="Wrap"
+                                                                            <CheckBox IsChecked="{Binding IsRecordedDraft}" IsVisible="{Binding CanRecord}" Content="{l:Localize {x:Static loc:StringsKeys.Hist_Record}}" />
+                                                                    <TextBlock Classes="formError" Text="{Binding TransformError}" TextWrapping="Wrap"
                                                                                        IsVisible="{Binding TransformError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                                             <Button Classes="softAction" HorizontalAlignment="Right" Content="{l:Localize {x:Static loc:StringsKeys.Mon_Apply}}"
                                                                                     Command="{Binding ApplyTransformCommand}" CommandParameter="{Binding}" />

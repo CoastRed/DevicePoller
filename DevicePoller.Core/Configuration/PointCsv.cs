@@ -96,7 +96,11 @@ public static class PointCsv
     }
 
     private static void AppendRecord(StringBuilder builder, IEnumerable<string> fields)
-        => builder.AppendJoin(',', fields.Select(Quote)).Append("\r\n");
+        => builder.Append(JoinRecord(fields));
+
+    // 历史数据导出共用同一套转义规则
+    internal static string JoinRecord(IEnumerable<string> fields)
+        => string.Join(',', fields.Select(Quote)) + "\r\n";
 
     private static string Quote(string field)
         => field.AsSpan().IndexOfAny(",\"\r\n") < 0 ? field : $"\"{field.Replace("\"", "\"\"")}\"";

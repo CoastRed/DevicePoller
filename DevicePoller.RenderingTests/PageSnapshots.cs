@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Logging;
 using DevicePoller.Core.Messaging;
 using DevicePoller.Core.Modbus;
@@ -136,14 +137,18 @@ public sealed class PageSnapshots
 
     [Fact]
     public Task 换算点位_监控页行内浮层()
-        => RenderTransformAsync("monitor-transform-row", "换算", skip: 1);
+        => RenderTransformAsync("monitor-transform-row", "设置", skip: 1);
 
     [Fact]
     public Task 换算点位_监控页新增浮层()
         => RenderTransformAsync("monitor-transform-add", "换算 / 位");
 
+    [Fact]
+    public Task 监控页_历史浮层()
+        => RenderTransformAsync("monitor-history", "历史", record: true);
+
     // 带换算、位与枚举点位的监控页，在最小窗口尺寸下点开指定浮层按钮
-    private static Task RenderTransformAsync(string name, string buttonText, int skip = 0)
+    private static Task RenderTransformAsync(string name, string buttonText, int skip = 0, bool record = false)
     {
         var main = CreateMain();
         var group = main.Monitor.Groups[0];
@@ -156,6 +161,7 @@ public sealed class PageSnapshots
             row.Update("23.5 ℃");
         }
 
+        group.Points[1].IsRecorded = record;
         return RenderAsync(name, () =>
         {
             main.SelectedNavItem = main.NavItems[1];
@@ -362,6 +368,10 @@ public sealed class PageSnapshots
         },
     };
 
+    // 只为让录制相关控件可见；不写入时不会建库
+    private static HistoryRecorder CreateRecorder()
+        => new(new SqliteHistoryStore(Path.Combine(Path.GetTempPath(), "devicepoller-render-history.db")), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+
     private static MainViewModel CreateMain(bool readOnly = false, CommunicationTraceHub? traceHub = null)
     {
         var project = CreateProject(readOnly);
@@ -369,7 +379,7 @@ public sealed class PageSnapshots
         var dialog = new NullDialogService();
         var client = new PlcClientViewModel(factory, dialog, project, traceHub);
         var simulator = new PlcSimulatorViewModel(dialog, project, new StubSerialPortEnumerator());
-        var monitor = new PlcMonitorViewModel(factory, client, project, dialog);
+        var monitor = new PlcMonitorViewModel(factory, client, project, dialog, CreateRecorder());
         var config = new ConfigViewModel(new LoggingController(new LoggingLevelSwitch()), project, new StubThemeService(), new StubUpdateService());
         var main = new MainViewModel(client, simulator, monitor, config, project, new StubProjectStore(), dialogService: dialog);
         main.Client.SelectedConnection = client.Connections[0];

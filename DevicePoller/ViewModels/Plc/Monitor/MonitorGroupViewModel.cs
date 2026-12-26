@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Core.Polling;
 using DevicePoller.Localization;
@@ -73,6 +74,15 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     private bool CanWrite(MonitorPointRow? row) => !IsReadOnly;
+
+    /// <summary>历史录制器（由页面注入；不支持录制的设备为 null）</summary>
+    internal HistoryRecorder? History { get; set; }
+
+    /// <summary>分组是否在页面筛选结果中；被筛掉的分组只轮询录制点位</summary>
+    internal bool IsInFilter { get; set; } = true;
+
+    /// <summary>是否含需要录制的点位</summary>
+    internal bool HasRecordedPoints => History is not null && Points.Any(p => p.IsRecorded);
 
     /// <summary>所属页面（创建分组时注入；移动端分组页经它取连接列表与进入新增点位表单）</summary>
     public PlcMonitorViewModel? Page { get; internal set; }
@@ -547,6 +557,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
                 }
 
                 Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, transform));
+                Points[^1].IsRecorded = point.IsRecorded;
                 added++;
             }
 
@@ -566,7 +577,9 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             : point.DataType;
         lock (_pointsGate)
         {
-            Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, point.ToTransform()));
+            var row = CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, point.ToTransform());
+            row.IsRecorded = point.IsRecorded;
+            Points.Add(row);
             SortPointsCore();
             RebuildVisiblePoints();
         }
@@ -577,6 +590,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         => new(ConnectionName, slaveId, name, functionCode, address, dataType, userTags, transform)
         {
             Owner = this,
+            CanRecord = History is not null,
             ApplyTransformCommand = Page?.ApplyPointTransformCommand,
             RequestDeleteCommand = RequestDeletePointCommand,
             WriteCommand = WritePointCommand,
@@ -637,7 +651,12 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     private Task RunPollingLoopAsync(IProtocolClient client, PollExecutor executor, int intervalMs, CancellationToken cancellationToken)
         => PollingLoop.RunAsync(
             intervalMs,
-            token => executor.ReadAsync(client, SnapshotVisiblePoints(), SpecOf, token),
+            async token =>
+            {
+                var results = await executor.ReadAsync(client, SnapshotPolledPoints(), SpecOf, token);
+                Record(results);
+                return results;
+            },
             (results, elapsed) =>
             {
                 foreach (var result in results)
@@ -658,13 +677,37 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             cancellationToken,
             new PollingCycleReporter(ConnectionName).Report);
 
-    // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；只轮询筛选结果表格中的点位
-    private MonitorPointRow[] SnapshotVisiblePoints()
+    // 后台线程遍历前取快照，与 UI 线程的点位增删互斥；轮询筛选结果中的点位，录制点位即使被筛掉也继续采集
+    private MonitorPointRow[] SnapshotPolledPoints()
     {
         lock (_pointsGate)
         {
-            return VisiblePoints.ToArray();
+            var visible = IsInFilter ? VisiblePoints.ToHashSet() : [];
+            return Points.Where(p => visible.Contains(p) || (History is not null && p.IsRecorded)).ToArray();
         }
+    }
+
+    // 在轮询线程上入队，读取失败记空值，使记录数与周期对应
+    private void Record(IReadOnlyList<PollResult<MonitorPointRow, PointValue>> results)
+    {
+        if (History is null)
+        {
+            return;
+        }
+
+        var time = DateTimeOffset.UtcNow;
+        History.Record(results
+            .Where(result => result.Point.IsRecorded)
+            .Select(result =>
+            {
+                var row = result.Point;
+                var transform = row.Transform;
+                var series = new HistorySeries(
+                    ConnectionName, row.SlaveId, row.FunctionCode, row.Address, row.DataType, transform.BitIndex, row.Name, transform.Unit);
+                var value = result.Error is null ? transform.ToHistoryValue(row.DataType, result.Value!) : null;
+                return new HistorySample(series, time, value);
+            })
+            .ToList());
     }
 
     private static PollPointSpec SpecOf(MonitorPointRow point) => point.Spec;

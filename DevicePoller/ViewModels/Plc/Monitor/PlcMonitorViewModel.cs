@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DevicePoller.Core.Abstractions;
 using DevicePoller.Core.Configuration;
+using DevicePoller.Core.History;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
@@ -10,6 +11,7 @@ using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using DevicePoller.Models;
 using DevicePoller.ViewModels.Base;
+using System.Globalization;
 
 namespace DevicePoller.ViewModels.Plc;
 
@@ -21,15 +23,21 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     private readonly IProtocolClientFactory _factory;
     private readonly PlcClientViewModel _client;
     private readonly IDialogService _dialogService;
+    private readonly HistoryRecorder? _history;
 
     /// <summary>监控点位发生变更时触发（由外壳订阅并自动保存工程）</summary>
     public event EventHandler? ProjectChanged;
 
-    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project, IDialogService dialogService)
+    public PlcMonitorViewModel(IProtocolClientFactory factory, PlcClientViewModel client, PollerProject project, IDialogService dialogService, HistoryRecorder? history = null)
     {
         _factory = factory;
         _client = client;
         _dialogService = dialogService;
+        _history = history;
+        _historySettings = new HistorySettings { RetentionDays = project.History.RetentionDays, MaxSizeMb = project.History.MaxSizeMb };
+        ApplyHistorySettings();
+        RetentionDaysText = _historySettings.RetentionDays.ToString(CultureInfo.InvariantCulture);
+        MaxHistorySizeText = _historySettings.MaxSizeMb.ToString(CultureInfo.InvariantCulture);
 
         foreach (var groupConfig in project.MonitorGroups)
         {
@@ -482,6 +490,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         }
 
         row.TransformError = null;
+        var recordedChanged = row.IsRecordedDraft != row.IsRecorded;
         var scalingChanged = transform.Scale != row.Transform.Scale || transform.Offset != row.Transform.Offset;
         if (scalingChanged
             && IsReferencedByScript(row)
@@ -493,7 +502,11 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             return;
         }
 
-        row.ApplyTransform(transform);
+        row.ApplySettings(transform, row.IsRecordedDraft);
+        if (recordedChanged)
+        {
+            OnPropertyChanged(nameof(RecordedCountText));
+        }
     }
 
     private bool IsReferencedByScript(MonitorPointRow row)
@@ -556,28 +569,144 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private async Task StartAllAsync()
     {
-        if (FilteredGroups.Count == 0)
+        // 含录制点位的分组即使被筛掉也要启动
+        var targets = FilteredGroups.Union(Groups.Where(g => g.HasRecordedPoints)).ToList();
+        if (targets.Count == 0)
         {
             MonStatusText = LangStrings.Get("Mon_NoGroups");
             return;
         }
 
         MonStatusText = LangStrings.Get("Mon_Starting");
-        var results = await Task.WhenAll(FilteredGroups.Select(StartGroupAsync));
+        var results = await Task.WhenAll(targets.Select(StartGroupAsync));
         var ok = results.Count(r => r);
-        MonStatusText = ok == FilteredGroups.Count
+        MonStatusText = ok == targets.Count
             ? LangStrings.Get("Mon_Started")
-            : LangStrings.Format("Mon_PartialStart", ok, FilteredGroups.Count - ok);
+            : LangStrings.Format("Mon_PartialStart", ok, targets.Count - ok);
         RefreshRunState();
     }
 
-    /// <summary>全部停止：只针对筛选结果，停轮询并断开</summary>
+    /// <summary>全部停止：筛选结果与其余运行中的分组（运行期间筛选控件禁用，不停掉就无处可停）</summary>
     [RelayCommand]
     private async Task StopAllAsync()
     {
-        await Task.WhenAll(FilteredGroups.Select(g => g.StopAsync()));
+        await Task.WhenAll(FilteredGroups.Union(Groups.Where(g => g.IsRunning)).Select(g => g.StopAsync()));
         MonStatusText = LangStrings.Get("Mon_Stopped");
         RefreshRunState();
+    }
+
+    #endregion
+
+    #region 历史录制
+
+    private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+
+    private readonly HistorySettings _historySettings;
+
+    /// <summary>当前设备是否支持录制（浏览器与手机不支持）</summary>
+    public bool CanRecord => _history is not null;
+
+    /// <summary>已开启录制的点位数说明</summary>
+    public string RecordedCountText
+        => LangStrings.Format("Hist_RecordedCount", Groups.Sum(g => g.Points.Count(p => p.IsRecorded)));
+
+    [ObservableProperty]
+    public partial string RetentionDaysText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string MaxHistorySizeText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ExportFromText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ExportToText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string HistoryStatusText { get; set; } = " ";
+
+    partial void OnRetentionDaysTextChanged(string value) => UpdateHistorySettings();
+
+    partial void OnMaxHistorySizeTextChanged(string value) => UpdateHistorySettings();
+
+    /// <summary>导出历史记录配置（供工程保存）</summary>
+    public HistorySettings ExportHistorySettings()
+        => new() { RetentionDays = _historySettings.RetentionDays, MaxSizeMb = _historySettings.MaxSizeMb };
+
+    /// <summary>打开历史浮层时默认给出最近一小时</summary>
+    [RelayCommand]
+    private void BeginHistoryExport()
+    {
+        var now = DateTime.Now;
+        ExportFromText = now.AddHours(-1).ToString(TimeFormat, CultureInfo.InvariantCulture);
+        ExportToText = now.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        HistoryStatusText = " ";
+        OnPropertyChanged(nameof(RecordedCountText));
+    }
+
+    [RelayCommand]
+    private async Task ExportHistoryAsync()
+    {
+        if (_history is null)
+        {
+            return;
+        }
+
+        if (!TryParseTime(ExportFromText, out var from) || !TryParseTime(ExportToText, out var to) || from > to)
+        {
+            HistoryStatusText = LangStrings.Get("Hist_InvalidRange");
+            return;
+        }
+
+        var english = Localizer.Current.CurrentCulture.TwoLetterISOLanguageName == "en";
+        try
+        {
+            await using var stream = await _dialogService.OpenSaveFileAsync(
+                $"history-{from:yyyyMMdd-HHmmss}.csv", "csv", "CSV", ["*.csv"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            HistoryStatusText = LangStrings.Get("Hist_Exporting");
+            await _history.FlushAsync();
+            // 结束时间按整秒输入，包含该秒内的采样
+            var count = await Task.Run(() => HistoryCsv.Write(stream, _history.Query(from, to.AddMilliseconds(999)), english));
+            HistoryStatusText = LangStrings.Format("Hist_Exported", count);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "导出历史记录失败");
+            HistoryStatusText = LangStrings.Format("Csv_WriteFailed", ex.Message);
+        }
+    }
+
+    private static bool TryParseTime(string text, out DateTimeOffset time)
+        => DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out time);
+
+    // 输入中途的空值或非法值不覆盖当前配置
+    private void UpdateHistorySettings()
+    {
+        if (!int.TryParse(RetentionDaysText, out var days) || days < 1
+            || !int.TryParse(MaxHistorySizeText, out var size) || size < 1
+            || (days == _historySettings.RetentionDays && size == _historySettings.MaxSizeMb))
+        {
+            return;
+        }
+
+        _historySettings.RetentionDays = days;
+        _historySettings.MaxSizeMb = size;
+        ApplyHistorySettings();
+        OnGroupChanged();
+    }
+
+    private void ApplyHistorySettings()
+    {
+        if (_history is not null)
+        {
+            _history.Retention = TimeSpan.FromDays(_historySettings.RetentionDays);
+            _history.MaxBytes = _historySettings.MaxSizeMb * 1024L * 1024;
+        }
     }
 
     #endregion
@@ -827,6 +956,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         group.ConnectionSettingsResolver = GetConnectionSettings;
         group.IsReadOnlyResolver = name => _client.Connections.FirstOrDefault(c => c.Name == name)?.IsReadOnly ?? false;
         group.Page = this;
+        group.History = _history;
         group.RequestDeletePointCommand = RequestDeletePointCommand;
         return group;
     }
@@ -943,7 +1073,8 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         {
             // 名称关键字先下发给分组过滤点位，分组自身仅按标签与匹配点位决定显隐
             group.SetPointNameFilter(keyword);
-            if (IsGroupVisible(group, selectedTags, matchAllTags, keyword))
+            group.IsInFilter = IsGroupVisible(group, selectedTags, matchAllTags, keyword);
+            if (group.IsInFilter)
             {
                 FilteredGroups.Add(group);
             }
@@ -995,6 +1126,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
             Tags = row.UserTags.ToList(),
         };
         config.SetTransform(row.Transform);
+        config.IsRecorded = row.IsRecorded;
         return config;
     }
 

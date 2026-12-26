@@ -774,4 +774,17 @@
   <data name="Scan_AddedPolling" xml:space="preserve"><value>Added {0} polling points, skipped {1} duplicates</value></data>
   <data name="Scan_AddedMonitor" xml:space="preserve"><value>Added {0} monitor points, skipped {1} duplicates</value></data>
   <data name="Scan_TooManyPoints" xml:space="preserve"><value>This would create {0} points (limit {1}). Narrow the scan range.</value></data>
+  <data name="Mon_PointSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Hist_Menu" xml:space="preserve"><value>History</value></data>
+  <data name="Hist_Record" xml:space="preserve"><value>Record this point</value></data>
+  <data name="Hist_Recording" xml:space="preserve"><value>Recording</value></data>
+  <data name="Hist_RecordedCount" xml:space="preserve"><value>{0} points set to record while monitoring. Turn it on in a point's Settings.</value></data>
+  <data name="Hist_From" xml:space="preserve"><value>From</value></data>
+  <data name="Hist_To" xml:space="preserve"><value>To</value></data>
+  <data name="Hist_Export" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Hist_Exporting" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="Hist_Exported" xml:space="preserve"><value>Exported {0} records</value></data>
+  <data name="Hist_InvalidRange" xml:space="preserve"><value>Use yyyy-MM-dd HH:mm:ss, with From not after To</value></data>
+  <data name="Hist_RetentionDays" xml:space="preserve"><value>Keep (days)</value></data>
+  <data name="Hist_MaxSize" xml:space="preserve"><value>Size limit (MB)</value></data>
 </root>
