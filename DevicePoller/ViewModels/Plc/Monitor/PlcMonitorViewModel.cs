@@ -5,6 +5,7 @@ using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
 using DevicePoller.Services;
+using RentADeveloper.ResXLocalization;
 using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using DevicePoller.Models;
@@ -117,8 +118,9 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial string MonStatusText { get; set; } = LangStrings.Get("Mon_Idle");
 
-    /// <summary>是否有分组监控中（控制全局启停按钮可用性）</summary>
+    /// <summary>是否有分组监控中（控制全局启停按钮与点位表导入可用性）</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ImportPointsCommand))]
     public partial bool IsAnyRunning { get; set; }
 
     /// <summary>ComboBox 选项：监控功能码（决定监控区）</summary>
@@ -482,9 +484,10 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         var scalingChanged = transform.Scale != row.Transform.Scale || transform.Offset != row.Transform.Offset;
         if (scalingChanged
             && IsReferencedByScript(row)
-            && !await _dialogService.ShowConfirmAsync(
+            && !await _dialogService.ShowActionConfirmAsync(
                 LangStrings.Get("Mon_ScaleChangeTitle"),
-                LangStrings.Get("Mon_ScaleChangeMessage")))
+                LangStrings.Get("Mon_ScaleChangeMessage"),
+                LangStrings.Get("Mon_Apply")))
         {
             return;
         }
@@ -574,6 +577,143 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         await Task.WhenAll(FilteredGroups.Select(g => g.StopAsync()));
         MonStatusText = LangStrings.Get("Mon_Stopped");
         RefreshRunState();
+    }
+
+    #endregion
+
+    #region 点位表导入导出
+
+    /// <summary>预览里最多列出的错误行数</summary>
+    private const int MaxListedErrors = 10;
+
+    [RelayCommand]
+    private Task ExportPointsAsync()
+        => SaveCsvAsync($"points-{DateTime.Now:yyyyMMdd-HHmmss}.csv", ExportImportedPoints(), "Csv_Exported");
+
+    [RelayCommand]
+    private Task ExportPointTemplateAsync()
+        => SaveCsvAsync("points-template.csv", [], "Csv_TemplateSaved");
+
+    /// <summary>读取点位表，预览确认后把不重复的合法行并入监控分组</summary>
+    [RelayCommand(CanExecute = nameof(CanImportPoints))]
+    private async Task ImportPointsAsync()
+    {
+        byte[] content;
+        try
+        {
+            var file = await _dialogService.OpenReadFileAsync(LangStrings.Get("Csv_Import"), ["*.csv"]);
+            if (file is null)
+            {
+                return;
+            }
+
+            await using var stream = file.Value.Stream;
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            content = buffer.ToArray();
+        }
+        catch (Exception ex)
+        {
+            // 常见原因是文件仍被表格软件占用
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "读取点位表失败");
+            AddPointStatusText = LangStrings.Format("Csv_ReadFailed", ex.Message);
+            return;
+        }
+
+        var result = PointCsv.Parse(content, SourceConnections.Select(c => c.Name).ToHashSet(StringComparer.Ordinal));
+        if (result.MissingColumns.Count > 0)
+        {
+            AddPointStatusText = LangStrings.Format("Csv_MissingColumns", string.Join(", ", result.MissingColumns));
+            return;
+        }
+
+        var (fresh, duplicates) = SplitDuplicates(result.Points);
+        if (!await _dialogService.ShowActionConfirmAsync(
+                LangStrings.Get("Csv_Import"),
+                BuildImportPreview(fresh.Count, duplicates, result.Errors),
+                LangStrings.Get("Csv_ImportAction")))
+        {
+            return;
+        }
+
+        // 确认框等待期间可能已开始监控
+        if (IsAnyRunning)
+        {
+            return;
+        }
+
+        var (added, _) = ImportMonitorPoints(fresh);
+        AddPointStatusText = LangStrings.Format("Csv_Imported", added, duplicates, result.Errors.Count);
+    }
+
+    private bool CanImportPoints() => !IsAnyRunning;
+
+    /// <summary>把点位并入对应连接的监控分组，重复项跳过；有新增时保存一次工程</summary>
+    internal (int Added, int Skipped) ImportMonitorPoints(IReadOnlyList<ImportedPoint> points)
+    {
+        var added = 0;
+        foreach (var connection in points.GroupBy(p => p.ConnectionName, StringComparer.Ordinal))
+        {
+            added += GetOrCreateGroup(connection.Key).AddPoints(connection.Select(p => p.Point));
+        }
+
+        if (added > 0)
+        {
+            OnGroupChanged();
+        }
+
+        return (added, points.Count - added);
+    }
+
+    private (List<ImportedPoint> Fresh, int Duplicates) SplitDuplicates(List<ImportedPoint> points)
+    {
+        var keys = ExportImportedPoints().Select(IdentityOf).ToHashSet();
+        var fresh = points.Where(point => keys.Add(IdentityOf(point))).ToList();
+        return (fresh, points.Count - fresh.Count);
+    }
+
+    private static (string, byte, ModbusFunctionCode, ushort, RegisterDataType, int?) IdentityOf(ImportedPoint imported)
+        => (imported.ConnectionName, imported.Point.SlaveId, imported.Point.FunctionCode, imported.Point.Address,
+            imported.Point.DataType, imported.Point.BitIndex);
+
+    private IEnumerable<ImportedPoint> ExportImportedPoints()
+        => ExportMonitorGroups().SelectMany(group => group.Points.Select(point => new ImportedPoint(group.ConnectionName, point)));
+
+    private static string BuildImportPreview(int importable, int duplicates, List<PointCsvError> errors)
+    {
+        var lines = new List<string> { LangStrings.Format("Csv_Preview", importable, duplicates, errors.Count) };
+        lines.AddRange(errors.Take(MaxListedErrors).Select(error => LangStrings.Format(
+            "Csv_ErrorLine",
+            error.Line,
+            error.Value.Length == 0 ? LangStrings.Get(error.ReasonKey) : $"{LangStrings.Get(error.ReasonKey)} ({error.Value})")));
+        if (errors.Count > MaxListedErrors)
+        {
+            lines.Add(LangStrings.Format("Csv_MoreErrors", errors.Count - MaxListedErrors));
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private async Task SaveCsvAsync(string fileName, IEnumerable<ImportedPoint> points, string successKey)
+    {
+        var english = Localizer.Current.CurrentCulture.TwoLetterISOLanguageName == "en";
+        var content = PointCsv.Write(points, english);
+        try
+        {
+            await using var stream = await _dialogService.OpenSaveFileAsync(fileName, "csv", "CSV", ["*.csv"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            await stream.WriteAsync(content);
+            AddPointStatusText = LangStrings.Get(successKey);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<PlcMonitorViewModel>().Warning(ex, "导出点位表失败");
+            AddPointStatusText = LangStrings.Format("Csv_WriteFailed", ex.Message);
+        }
     }
 
     #endregion

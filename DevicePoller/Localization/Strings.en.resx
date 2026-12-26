@@ -731,4 +731,24 @@
   <data name="Val_BitIndex" xml:space="preserve"><value>Bit must be an integer from 0 to 15</value></data>
   <data name="Val_BitType" xml:space="preserve"><value>Bit applies only to 16-bit register types</value></data>
   <data name="Val_EnumMap" xml:space="preserve"><value>Use value=label pairs separated by commas, without repeated values</value></data>
+  <data name="Csv_Menu" xml:space="preserve"><value>Point list</value></data>
+  <data name="Csv_Import" xml:space="preserve"><value>Import points</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Export points</value></data>
+  <data name="Csv_Template" xml:space="preserve"><value>Download template</value></data>
+  <data name="Csv_ImportAction" xml:space="preserve"><value>Import</value></data>
+  <data name="Csv_Exported" xml:space="preserve"><value>Points exported</value></data>
+  <data name="Csv_TemplateSaved" xml:space="preserve"><value>Template saved</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>Could not read the file: {0}</value></data>
+  <data name="Csv_WriteFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="Csv_MissingColumns" xml:space="preserve"><value>Cannot import, missing columns: {0}</value></data>
+  <data name="Csv_Preview" xml:space="preserve"><value>{0} to import, {1} duplicates, {2} invalid rows.</value></data>
+  <data name="Csv_ErrorLine" xml:space="preserve"><value>Line {0}: {1}</value></data>
+  <data name="Csv_MoreErrors" xml:space="preserve"><value>{0} more invalid rows not listed</value></data>
+  <data name="Csv_Imported" xml:space="preserve"><value>Imported {0} points, skipped {1} duplicates and {2} invalid rows</value></data>
+  <data name="Csv_ErrConnection" xml:space="preserve"><value>Unknown connection</value></data>
+  <data name="Csv_ErrSlaveId" xml:space="preserve"><value>Slave ID must be 0-255</value></data>
+  <data name="Csv_ErrFunction" xml:space="preserve"><value>Function code must be 1-4</value></data>
+  <data name="Csv_ErrAddress" xml:space="preserve"><value>Address out of range</value></data>
+  <data name="Csv_ErrDataType" xml:space="preserve"><value>Invalid data type for the function code</value></data>
+  <data name="Csv_ErrQuote" xml:space="preserve"><value>Unterminated quote</value></data>
 </root>

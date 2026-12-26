@@ -200,6 +200,17 @@ public sealed class PageSnapshots
     public Task 连接对话框表单()
         => RenderAsync("dialog-connection", () => new ConnectionFormView { DataContext = new ConnectionDialogViewModel("连接 1", []) }, 528, 720);
 
+    [Fact]
+    public Task 确认框_非破坏性操作()
+    {
+        return RenderAsync("dialog-action-confirm", () =>
+        {
+            var view = new ConfirmView();
+            view.SetMessage("导入点位表", "可导入 12 个，重复 2 个，错误 1 行。\n第 4 行：连接名不存在 (PLC-X)", "导入");
+            return view;
+        }, 440, 300);
+    }
+
     // 回归守卫：RTU 模式字段最多，对话框仍须放得进最小主窗口高度，底栏按钮可见
     [Fact]
     public async Task 连接对话框_RTU模式不超过小屏高度()

@@ -20,11 +20,22 @@ public partial class ConfirmView : UserControl
     /// <summary>用户点击取消</summary>
     public event EventHandler? Cancelled;
 
-    /// <summary>设置标题与正文</summary>
-    public void SetMessage(string title, string message)
+    /// <summary>设置标题与正文；给出 actionText 时按非破坏性操作呈现</summary>
+    public void SetMessage(string title, string message, string? actionText = null)
     {
         TitleText.Text = title;
         MessageText.Text = message;
+        if (actionText is null)
+        {
+            return;
+        }
+
+        TitleBand.Classes.Remove("danger");
+        TitleBadge.IsVisible = false;
+        DeleteHint.IsVisible = false;
+        ConfirmButton.Classes.Remove("dangerAction");
+        ConfirmButton.Classes.Add("primaryAction");
+        ConfirmButton.Content = actionText;
     }
 
     /// <summary>焦点落到取消按钮，避免误按 Enter 触发删除</summary>

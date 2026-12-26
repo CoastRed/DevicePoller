@@ -19,10 +19,10 @@ public partial class ConfirmDialogWindow : Window
     }
 
     /// <summary>弹出确认对话框并等待用户选择</summary>
-    public static async Task<bool> ShowAsync(Window owner, string title, string message)
+    public static async Task<bool> ShowAsync(Window owner, string title, string message, string? actionText = null)
     {
         var dialog = new ConfirmDialogWindow { Title = title };
-        dialog.ConfirmContent.SetMessage(title, message);
+        dialog.ConfirmContent.SetMessage(title, message, actionText);
         return await dialog.ShowOwnedAsync(owner, () => dialog._isConfirmed);
     }
 

@@ -20,6 +20,15 @@
                                 IsEnabled="{Binding IsAnyRunning}" />
                         <ToggleButton x:Name="ScriptManagerToggle" Classes="scriptManagerToggle" MinWidth="112"
                                       IsCheckedChanged="OnScriptManagerToggleChanged" Content="{l:Localize {x:Static loc:StringsKeys.Mon_ScriptManager}}" />
+                        <Button Classes="softAction" Height="40" Content="{l:Localize {x:Static loc:StringsKeys.Csv_Menu}}">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Import}}" Command="{Binding ImportPointsCommand}" />
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Export}}" Command="{Binding ExportPointsCommand}" />
+                                    <MenuItem Header="{l:Localize {x:Static loc:StringsKeys.Csv_Template}}" Command="{Binding ExportPointTemplateCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding MonStatusText}" Classes="mutedText toolbarStatus" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
                     <ToggleButton Grid.Column="3" x:Name="TagFilterToggle" Classes="filterTrigger"

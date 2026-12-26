@@ -87,7 +87,13 @@ public sealed class DialogService : IDialogService
         return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
-    public async Task<bool> ShowConfirmAsync(string title, string message)
+    public Task<bool> ShowConfirmAsync(string title, string message)
+        => ShowConfirmCoreAsync(title, message, null);
+
+    public Task<bool> ShowActionConfirmAsync(string title, string message, string confirmText)
+        => ShowConfirmCoreAsync(title, message, confirmText);
+
+    private static async Task<bool> ShowConfirmCoreAsync(string title, string message, string? confirmText)
     {
         var owner = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
         if (owner?.MainWindow is null)
@@ -97,7 +103,7 @@ public sealed class DialogService : IDialogService
         }
 
         using var overlay = (owner.MainWindow as MainWindow)?.BeginDialogOverlay();
-        return await ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message);
+        return await ConfirmDialogWindow.ShowAsync(owner.MainWindow, title, message, confirmText);
     }
 
     public async Task<bool> ShowUpdatePromptAsync(string title, string message)

@@ -528,6 +528,35 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
         return true;
     }
 
+    /// <summary>批量加入点位（导入用），重复项跳过并返回实际加入数；整批只排序一次，不触发保存</summary>
+    public int AddPoints(IEnumerable<MonitorPointConfig> points)
+    {
+        var added = 0;
+        lock (_pointsGate)
+        {
+            var keys = Points.Select(p => (p.SlaveId, p.FunctionCode, p.Address, p.DataType, p.Transform.BitIndex)).ToHashSet();
+            foreach (var point in points)
+            {
+                var dataType = point.FunctionCode is ModbusFunctionCode.ReadCoils or ModbusFunctionCode.ReadDiscreteInputs
+                    ? RegisterDataType.Bool
+                    : point.DataType;
+                var transform = point.ToTransform();
+                if (!keys.Add((point.SlaveId, point.FunctionCode, point.Address, dataType, transform.BitIndex)))
+                {
+                    continue;
+                }
+
+                Points.Add(CreateRow(point.SlaveId, point.Name, point.FunctionCode, point.Address, dataType, point.Tags, transform));
+                added++;
+            }
+
+            SortPointsCore();
+            RebuildVisiblePoints();
+        }
+
+        return added;
+    }
+
     /// <summary>从工程配置恢复点位（含从站号与用户标签；加载用，不触发保存）</summary>
     public void LoadPoint(MonitorPointConfig point)
     {
