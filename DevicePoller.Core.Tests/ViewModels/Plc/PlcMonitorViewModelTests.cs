@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using System.Runtime.CompilerServices;
 using DevicePoller.Core.Abstractions;
+using DevicePoller.Core.Client;
 using DevicePoller.Core.Configuration;
 using DevicePoller.Core.Modbus;
 using DevicePoller.Localization;
@@ -95,6 +96,20 @@ public sealed class PlcMonitorViewModelTests
 
         Assert.Equal(DevicePoller.Localization.LangStrings.Get("Mon_ReadFailed"), row.Value);
         Assert.True(row.IsValueFailed);
+    }
+
+    [Fact]
+    public async Task 写入结果未知_分组状态提示读回确认()
+    {
+        var factory = new SingleStubProtocolClientFactory();
+        factory.Client.FailWriteTimes = 1;
+        factory.Client.WriteException = new WriteOutcomeUnknownException(new TimeoutException());
+        var group = new MonitorGroupViewModel(factory, "PLC-A", () => { }, () => new ModbusConnectionSettings());
+        group.TryAddPoint(1, "阀门", ModbusFunctionCode.ReadHoldingRegisters, 0, RegisterDataType.Int16);
+
+        await group.WritePointCommand.ExecuteAsync(Assert.Single(group.Points));
+
+        Assert.Contains("读回确认", group.LastWriteStatusText);
     }
 
     [Fact]

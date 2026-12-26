@@ -373,6 +373,12 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
             SetWriteStatus(row, LangStrings.Format("Status_WriteValueSuccess", writeValueText));
             return true;
         }
+        catch (WriteOutcomeUnknownException ex)
+        {
+            Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "写值结果未知 连接={Connection} 从站={SlaveId} 地址={Address} 值={Value}", ConnectionName, row.SlaveId, row.Address, writeValueText);
+            SetWriteStatus(row, LangStrings.Format("Status_WriteValueUnknown", writeValueText, ex.InnerException!.Message));
+            return false;
+        }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<MonitorGroupViewModel>().Warning(ex, "写值失败 连接={Connection} 从站={SlaveId} 地址={Address} 值={Value}", ConnectionName, row.SlaveId, row.Address, writeValueText);

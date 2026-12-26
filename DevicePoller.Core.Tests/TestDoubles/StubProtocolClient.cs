@@ -30,6 +30,10 @@ internal sealed class StubProtocolClient : IProtocolClient, ITimeoutAdjustable
     public int FailReadHoldingTimes;
     public Exception? ReadHoldingException;
 
+    // 失败注入：写操作前 N 次抛出指定异常
+    public int FailWriteTimes;
+    public Exception? WriteException;
+
     // 回放：保持寄存器读取结果队列（按次弹出，空队列返回全零寄存器）
     public Queue<ushort[]> HoldingRegisterResults = new();
 
@@ -148,6 +152,12 @@ internal sealed class StubProtocolClient : IProtocolClient, ITimeoutAdjustable
     private void Track(Action operation)
     {
         TotalOperations++;
+        if (FailWriteTimes > 0)
+        {
+            FailWriteTimes--;
+            throw WriteException ?? new IOException("连接已断开");
+        }
+
         var current = Interlocked.Increment(ref concurrent);
         MaxConcurrent = Math.Max(MaxConcurrent, current);
         try

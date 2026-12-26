@@ -634,6 +634,8 @@
   <data name="Val_SlaveIdRange" xml:space="preserve"><value>从站号须为 {0}-{1} 的整数</value></data>
   <data name="Val_AddressRange" xml:space="preserve"><value>地址须为 0-65535 的整数</value></data>
   <data name="Val_CountRange" xml:space="preserve"><value>数量须为 1-65535 的整数</value></data>
+  <data name="Status_WriteUnknown" xml:space="preserve"><value>写入结果未知，请读回确认：{0}</value></data>
+  <data name="Status_WriteValueUnknown" xml:space="preserve"><value>写入 {0} 结果未知，请读回确认：{1}</value></data>
   <data name="Status_PortBusy" xml:space="preserve"><value>串口 {0} 被占用（串口调试会话或其它程序）</value></data>
   <data name="Val_IntervalRange" xml:space="preserve"><value>周期须为正整数（毫秒）</value></data>
   <!-- 移动端监控点位编辑 -->

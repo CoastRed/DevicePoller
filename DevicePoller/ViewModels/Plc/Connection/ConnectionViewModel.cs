@@ -430,6 +430,12 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
             Serilog.Log.ForContext<ConnectionViewModel>().Information("手动写入 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start} 数量={Count}",
                 Name, WriteFunctionCode, slaveIdValue, start, valueCount);
         }
+        catch (WriteOutcomeUnknownException ex)
+        {
+            Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入结果未知 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
+                Name, WriteFunctionCode, slaveIdValue, start);
+            SetWriteStatus("Status_WriteUnknown", ex.InnerException!.Message);
+        }
         catch (Exception ex)
         {
             Serilog.Log.ForContext<ConnectionViewModel>().Warning(ex, "手动写入失败 连接={Connection} 功能码={FunctionCode} 从站={SlaveId} 地址={Start}",
