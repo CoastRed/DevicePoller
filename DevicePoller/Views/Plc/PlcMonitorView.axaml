@@ -149,6 +149,9 @@
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding ConnectionName}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="footText" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="3" Foreground="{DynamicResource StatusAmberBrush}" FontSize="13" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" IsVisible="{Binding IsReadOnly}"
+                                                   Text="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnlyBadge}}" />
                                         <TextBlock Grid.Column="4" Text="{Binding LastWriteStatusText}" Classes="footText" VerticalAlignment="Center"
                                                   HorizontalAlignment="Right" MaxWidth="320" TextTrimming="CharacterEllipsis" />
                                     </Grid>

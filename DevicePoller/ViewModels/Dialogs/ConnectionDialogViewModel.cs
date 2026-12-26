@@ -7,7 +7,7 @@ using DevicePoller.ViewModels.Base;
 namespace DevicePoller.ViewModels.Dialogs;
 
 /// <summary>对话框结果：连接名、分组与参数</summary>
-public sealed record ConnectionDialogResult(string Name, string Group, ModbusConnectionSettings Settings);
+public sealed record ConnectionDialogResult(string Name, string Group, ModbusConnectionSettings Settings, bool IsReadOnly = false);
 
 /// <summary>
 /// 新建/编辑连接对话框：传输默认 Modbus Tcp、地址默认 127.0.0.1、端口默认 502、超时默认 1s
@@ -111,6 +111,10 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
     [ObservableProperty]
     public partial RegisterWordOrder WordOrder { get; set; } = RegisterWordOrder.ABCD;
 
+    /// <summary>只读模式（禁止写入）</summary>
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
+
     /// <summary>超时（毫秒，默认 1000）</summary>
     [ObservableProperty]
     public partial string TimeoutMilliseconds { get; set; } = "1000";
@@ -208,7 +212,8 @@ public sealed partial class ConnectionDialogViewModel : ViewModelBase
                 StopBits = StopBits,
                 TimeoutMilliseconds = timeoutValue,
                 RegisterWordOrder = WordOrder,
-            });
+            },
+            IsReadOnly);
         ConfirmRequested?.Invoke(this, EventArgs.Empty);
     }
 

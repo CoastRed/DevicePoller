@@ -114,6 +114,13 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     [ObservableProperty]
     public partial RegisterWordOrder RegisterWordOrder { get; set; }
 
+    /// <summary>只读模式：禁止对该连接写入</summary>
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
+
+    partial void OnIsReadOnlyChanged(bool value)
+        => WriteCommand.NotifyCanExecuteChanged();
+
     #endregion
 
     #region 连接状态（可观察属性）
@@ -339,9 +346,16 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     public partial string WriteStatusText { get; set; } = LangStrings.Get("Status_Ready");
 
     /// <summary>写入命令：线圈按原始 16 位值解析；寄存器按选中数据类型走类型化写入（单值/多值自动分发）</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteAsync()
     {
+        // 命令可被直接调用，可用性判定之外再拦一次
+        if (IsReadOnly)
+        {
+            SetWriteStatus("Status_ReadOnly");
+            return;
+        }
+
         if (!RegisterPanelParse.TryParseCommon(WriteSlaveId, WriteStartAddress, "1", out var slaveIdValue, out var start, out _))
         {
             SetWriteStatus("Status_ParseInvalid");
@@ -444,6 +458,8 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
         }
     }
 
+
+    private bool CanWrite() => !IsReadOnly;
 
     private static bool TryParseCoilValues(string text, out bool[] bits)
     {
@@ -969,8 +985,10 @@ public sealed partial class ConnectionViewModel : LocalizationAwareViewModelBase
     }
 
     /// <summary>应用编辑后的连接参数：断开原连接、刷新全部参数（排列方式与端序随新连接生效）</summary>
-    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings)
+    public async Task ApplyConnectionSettingsAsync(string newName, string newGroup, ModbusConnectionSettings settings, bool isReadOnly = false)
     {
+        // 只读标记先行生效，避免等待断开期间仍可写入
+        IsReadOnly = isReadOnly;
         _ = StopPollingAsync();
         SetPollStatus("Poll_NotStarted");
         try

@@ -129,6 +129,9 @@
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                                     <Border Classes="operationBadge write"><TextBlock Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" /></Border>
                                     <TextBlock Classes="cardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                                    <Border Classes="statusChip amber" IsVisible="{Binding IsReadOnly}" VerticalAlignment="Center">
+                                        <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnlyBadge}}" />
+                                    </Border>
                                 </StackPanel>
                                 <Border Grid.Column="2" Classes="statusChip amber">
                                     <TextBlock Text="{Binding WriteStatusText}" />
@@ -427,6 +430,9 @@
         </Style>
         <Style Selector="Button.violetAction:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SecondaryGradientBrush}" />
+        </Style>
+        <Style Selector="Button.violetAction:disabled">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <Style Selector="Button.violetAction:pressed">
             <Setter Property="RenderTransform" Value="scale(0.96)" />

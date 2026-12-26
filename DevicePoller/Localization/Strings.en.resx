@@ -636,6 +636,11 @@
   <data name="Val_CountRange" xml:space="preserve"><value>Count must be an integer from 1 to 65535</value></data>
   <data name="Status_WriteUnknown" xml:space="preserve"><value>Write outcome unknown, read back to confirm: {0}</value></data>
   <data name="Status_WriteValueUnknown" xml:space="preserve"><value>Outcome of writing {0} is unknown, read back to confirm: {1}</value></data>
+  <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
+  <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
+  <data name="Conn_WriteProtection" xml:space="preserve"><value>Write protection</value></data>
+  <data name="Conn_ReadOnly" xml:space="preserve"><value>Read-only (block writes)</value></data>
+  <data name="Conn_ReadOnlyBadge" xml:space="preserve"><value>Read-only</value></data>
   <data name="Status_PortBusy" xml:space="preserve"><value>Serial port {0} is in use (serial debug session or another program)</value></data>
   <data name="Val_IntervalRange" xml:space="preserve"><value>Interval must be a positive integer (ms)</value></data>
   <!-- Mobile monitor point editing -->

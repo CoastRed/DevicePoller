@@ -116,6 +116,21 @@ public sealed class PageSnapshots
     }
 
     [Fact]
+    public Task 只读连接_连接页()
+        => RenderAsync("readonly-connection", () => new MainView { DataContext = CreateMain(readOnly: true) }, 1600, 1000);
+
+    [Fact]
+    public Task 只读连接_监控页()
+    {
+        var main = CreateMain(readOnly: true);
+        return RenderAsync("readonly-monitor", () =>
+        {
+            main.SelectedNavItem = main.NavItems[1];
+            return new MainView { DataContext = main };
+        }, 1600, 1000);
+    }
+
+    [Fact]
     public Task 平板宽度_连接页()
     {
         var main = CreateMain();
@@ -153,13 +168,14 @@ public sealed class PageSnapshots
 
     #region 数据构造
 
-    private static PollerProject CreateProject() => new()
+    private static PollerProject CreateProject(bool readOnly = false) => new()
     {
         Connections =
         [
             new ConnectionConfig
             {
                 Name = "PLC-A",
+                IsReadOnly = readOnly,
                 Group = "车间一",
                 Settings = new ModbusConnectionSettings { Transport = ModbusTransport.Tcp, Host = "127.0.0.1", Port = 502 },
             },
@@ -193,9 +209,9 @@ public sealed class PageSnapshots
         },
     };
 
-    private static MainViewModel CreateMain()
+    private static MainViewModel CreateMain(bool readOnly = false)
     {
-        var project = CreateProject();
+        var project = CreateProject(readOnly);
         var factory = new StubProtocolClientFactory();
         var dialog = new NullDialogService();
         var client = new PlcClientViewModel(factory, dialog, project);

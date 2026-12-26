@@ -47,6 +47,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
         // 连接删除时级联移除其监控分组
         _client.Connections.CollectionChanged += OnConnectionsChanged;
         _client.ConnectionRenamed += OnConnectionRenamed;
+        _client.ProjectChanged += (_, _) =>
+        {
+            foreach (var group in Groups)
+            {
+                group.RefreshReadOnly();
+            }
+        };
         // 启动加载工程后立即重建标签候选与筛选（此时无变更事件）
         OnMonitorPointsChanged();
         RefreshRunState();
@@ -567,6 +574,7 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
     {
         var group = new MonitorGroupViewModel(_factory, connectionName, OnGroupChanged);
         group.ConnectionSettingsResolver = GetConnectionSettings;
+        group.IsReadOnlyResolver = name => _client.Connections.FirstOrDefault(c => c.Name == name)?.IsReadOnly ?? false;
         group.Page = this;
         group.RequestDeletePointCommand = RequestDeletePointCommand;
         return group;
@@ -977,6 +985,13 @@ public partial class PlcMonitorViewModel : LocalizationAwareViewModelBase
 
                 prepared.Add(new PreparedMonitorWriteStep(stepVm.Sequence, point.Group, row, null, valueText));
             }
+        }
+
+        // 任一步骤指向只读连接则整体不执行，避免写一半
+        if (prepared.FirstOrDefault(static item => item.Group.IsReadOnly) is { } blocked)
+        {
+            WriteScriptStatusText = LangStrings.Format("Mon_ScriptReadOnly", script.Name, blocked.Group.ConnectionName);
+            return;
         }
 
         foreach (var item in prepared)

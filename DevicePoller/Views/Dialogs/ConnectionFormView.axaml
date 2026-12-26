@@ -120,6 +120,14 @@
             </ComboBox>
         </Grid>
 
+        <!-- 写保护 -->
+        <Grid Classes="formRow" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+            <TextBlock Classes="dialogLabel formLabel"
+                       Text="{l:Localize {x:Static loc:StringsKeys.Conn_WriteProtection}}" />
+            <CheckBox Classes="formField" IsChecked="{Binding IsReadOnly}"
+                      Content="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnly}}" />
+        </Grid>
+
         <!-- 错误提示条 -->
         <Border Classes="dialogAlert" Margin="0,4,0,0" IsVisible="{Binding HasError}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">

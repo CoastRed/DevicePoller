@@ -55,6 +55,25 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     /// <summary>按连接名解析临时读写参数的解析器；连接改名后以分组当前名查找，优先于构造时注入的提供器</summary>
     internal Func<string, ModbusConnectionSettings?>? ConnectionSettingsResolver { get; set; }
 
+    /// <summary>按连接名查询只读标记（由页面注入）</summary>
+    internal Func<string, bool>? IsReadOnlyResolver { get; set; }
+
+    /// <summary>所属连接是否只读</summary>
+    public bool IsReadOnly => IsReadOnlyResolver?.Invoke(ConnectionName) ?? false;
+
+    /// <summary>连接配置变化后刷新只读标记与写命令可用性</summary>
+    internal void RefreshReadOnly()
+    {
+        OnPropertyChanged(nameof(IsReadOnly));
+        WriteCoilTrueCommand.NotifyCanExecuteChanged();
+        WriteCoilFalseCommand.NotifyCanExecuteChanged();
+        WritePointCommand.NotifyCanExecuteChanged();
+        WriteRegisterOneCommand.NotifyCanExecuteChanged();
+        WriteRegisterZeroCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanWrite(MonitorPointRow? row) => !IsReadOnly;
+
     /// <summary>所属页面（创建分组时注入；移动端分组页经它取连接列表与进入新增点位表单）</summary>
     public PlcMonitorViewModel? Page { get; internal set; }
 
@@ -244,7 +263,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>线圈行快捷写入 True</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteCoilTrueAsync(MonitorPointRow? row)
     {
         if (row is not null)
@@ -254,7 +273,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>线圈行快捷写入 False</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteCoilFalseAsync(MonitorPointRow? row)
     {
         if (row is not null)
@@ -264,7 +283,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>寄存器行按写入值输入单值下发</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WritePointAsync(MonitorPointRow? row)
     {
         if (row is not null)
@@ -274,7 +293,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>寄存器行快捷写 1</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteRegisterOneAsync(MonitorPointRow? row)
     {
         if (row is not null)
@@ -284,7 +303,7 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     }
 
     /// <summary>寄存器行快捷写 0</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task WriteRegisterZeroAsync(MonitorPointRow? row)
     {
         if (row is not null)
@@ -296,6 +315,13 @@ public sealed partial class MonitorGroupViewModel : LocalizationAwareViewModelBa
     // 写入核心：监控中复用已有连接；未监控时用当前连接参数临时连接并在操作后关闭；返回是否写入成功
     internal async Task<bool> WritePointCoreAsync(MonitorPointRow row, bool? coilState, ushort? fixedRegisterValue = null, string? valueTextOverride = null)
     {
+        // 行内写、快捷写与脚本步骤都经此处，只读连接在这里统一拦截
+        if (IsReadOnly)
+        {
+            SetWriteStatus(row, LangStrings.Get("Status_ReadOnly"));
+            return false;
+        }
+
         if (_client is not null && IsRunning)
         {
             return await WritePointCoreWithClientAsync(row, coilState, fixedRegisterValue, _client, valueTextOverride);

@@ -35,6 +35,9 @@ public sealed class ConnectionConfig
     /// <summary>连接参数</summary>
     public ModbusConnectionSettings Settings { get; set; } = new();
 
+    /// <summary>只读模式：禁止对该连接发出任何写请求</summary>
+    public bool IsReadOnly { get; set; }
+
     /// <summary>轮询定义；null 表示未配置</summary>
     public PollingConfig? Polling { get; set; }
 }

@@ -96,7 +96,12 @@
                         <Border Classes="mobileCard">
                             <StackPanel Spacing="10">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="mobileCardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="mobileCardTitle" Text="{l:Localize {x:Static loc:StringsKeys.RW_Write}}" VerticalAlignment="Center" />
+                                        <Border Classes="mobileChip" IsVisible="{Binding IsReadOnly}" VerticalAlignment="Center">
+                                            <TextBlock Text="{l:Localize {x:Static loc:StringsKeys.Conn_ReadOnlyBadge}}" />
+                                        </Border>
+                                    </StackPanel>
                                     <Border Grid.Column="1" Classes="mobileChip" MaxWidth="220">
                                         <TextBlock Text="{Binding WriteStatusText}" TextTrimming="CharacterEllipsis" />
                                     </Border>

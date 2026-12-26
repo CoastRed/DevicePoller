@@ -13,6 +13,7 @@
             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Classes="mobileCardMeta" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" />
                 <TextBlock Classes="mobileCardMeta" Text="{Binding LastWriteStatusText}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="mobileCardMeta" Text="{l:Localize {x:Static loc:StringsKeys.Status_ReadOnly}}" IsVisible="{Binding IsReadOnly}" TextWrapping="Wrap" />
             </StackPanel>
             <!-- 从分组页进入新增点位：预选并锁定该分组连接；监控运行中禁用 -->
             <Button Grid.Column="1" Classes="softAction" MinHeight="44" Margin="8,0,0,0" Content="{l:Localize {x:Static loc:StringsKeys.Mobile_AddPoint}}"
