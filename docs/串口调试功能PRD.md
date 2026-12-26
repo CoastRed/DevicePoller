@@ -2,12 +2,30 @@
 
 | 项 | 内容 |
 |----|------|
-| 文档状态 | 已评审定案（v1.1，待进入技术实施） |
-| 当前版本 | v1.1 |
+| 文档状态 | 一期主体已交付；2026-12-26 按代码核对，差异见第 0 节 |
+| 当前版本 | v1.2 |
 | 所属产品 | DevicePoller（.NET 10 / Avalonia 12.1.4） |
 | 需求编号 | FR-300 系列（接续 FR-100 Modbus、FR-200 Socket） |
 | 目标平台 | Windows / Linux / macOS（Desktop 全功能；Browser / 移动端一期隐藏串口入口） |
 | 关联文档 | `docs/PRD.md`、`docs/网络Socket调试功能计划书.md` |
+
+---
+
+## 0. 实现状态（2026-12-26 按代码核对）
+
+FR-301～FR-310 主体已实现。与下文需求不一致之处：
+
+| 条目 | 现状 |
+|---|---|
+| FR-301.2 复制为新会话 | 未实现 |
+| FR-301.5 持久化位置 | 工程数据库 `serial_sessions` 表（FR-105），不再是 JSON 工程文件 |
+| FR-303.3 时间戳开关 | 未实现，时间戳固定显示 |
+| FR-305.1 快捷指令复制与排序 | 未实现 |
+| FR-305.4 脚本导入 | 仅追加，没有覆盖选项 |
+| 6.1 脚本抽屉 | 为覆盖页面的右侧滑出面板（宽 960），不是 300 px 常驻栏 |
+| 7.4 `System.Text.Encoding.CodePages` | 未新增包引用，直接使用 .NET 10 内置的 `CodePagesEncodingProvider` |
+
+第 9 节验收中的高速压测与实机拔插本次未核对。
 
 ---
 
@@ -134,7 +152,7 @@ DevicePoller 当前已完成 **PLC 调试（Modbus TCP/RTU 主站、点位监控
    - 点击「新建会话」弹出 `SerialSessionDialog`（视觉与交互对齐 `SocketSessionDialog`）。
    - 弹窗内配置：会话名称（留空自动生成默认名，如“串口会话 1”）、所属分组、串口号（下拉枚举 + 刷新按钮 + 支持手动输入自定义路径）、波特率（预设下拉 + 自定义输入）、数据位、校验位、停止位、流控、初始 DTR/RTS 状态。
    - 弹窗确认创建后，上述**连接核心参数即锁定只读**（主工作区顶部以只读摘要条展示，不可在运行页随意篡改，保证历史日志与配置一致性）。
-   - 若需变更端口或波特率，可通过「复制为新会话」（在弹窗中预填当前参数与脚本并允许修改后新建）或新建会话完成。
+   - 若需变更端口或波特率，新建会话完成（「复制为新会话」未实现，见第 0 节）。
 3. **会话管理与删除保护**：
    - 左侧会话列表展示会话名、连接状态指示点、参数摘要（如 `COM3 · 115200 · 8N1`）。
    - 支持删除会话（**打开中或重连中的会话禁止删除**），删除前需经 `IDialogService` 二次确认。
@@ -142,7 +160,7 @@ DevicePoller 当前已完成 **PLC 调试（Modbus TCP/RTU 主站、点位监控
    - 弹窗打开与点击刷新按钮时枚举系统可用串口。
    - Windows 优先展示 `COMx (设备描述)`（如 `COM3 (USB-SERIAL CH340)`），获取失败或 Linux/macOS 下展示原始端口路径（`/dev/ttyUSB0`、`/dev/cu.usbserial-*`）。
 5. **工程持久化**：
-   - 持久化至 `DevicePoller.project.json` 的 `SerialSessions` 字段（含连接参数、运行时偏好与全部脚本条目）。
+   - 持久化至工程数据库的 `serial_sessions` 表（含连接参数、运行时偏好与全部脚本条目）。
    - 启动加载工程时恢复配置但**默认不自动打开串口**，避免误占用现场物理设备端口。
 
 ---
@@ -412,7 +430,7 @@ DevicePoller 当前已完成 **PLC 调试（Modbus TCP/RTU 主站、点位监控
 
 ### 7.4 工程配置与依赖变更清单
 
-- `Directory.Packages.props`：新增 `<PackageVersion Include="System.Text.Encoding.CodePages" Version="10.0.0" />`（MIT 官方包）；串口复用已有 `System.IO.Ports 10.0.0`。
+- `Directory.Packages.props`：GBK 使用 .NET 10 内置的 `CodePagesEncodingProvider`，未新增包；串口复用已有 `System.IO.Ports 10.0.0`。
 - `DevicePoller.Core/Configuration/PollerProject.cs`：新增 `public List<SerialSessionConfig> SerialSessions { get; set; } = [];`（保持向后兼容）。
 
 ---

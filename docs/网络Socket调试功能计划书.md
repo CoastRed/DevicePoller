@@ -2,10 +2,29 @@
 
 | 项 | 内容 |
 |----|------|
-| 文档状态 | 草案（Draft），待评审确认后进入实施 |
+| 文档状态 | 一期主体已交付；2026-12-26 按代码核对，差异见第 0 节（第 1～7 节保留立项时的原文） |
 | 编写日期 | 2026-12-04 |
 | 适用范围 | DevicePoller 全部工程 |
 | 关联文档 | docs/PRD.md、docs/PLC地址区与Modbus协议详解.md、docs/模拟PLC联调指南.md |
+
+---
+
+## 0. 实现状态（2026-12-26 按代码核对）
+
+**已交付**：FR-201～FR-210；原二期的 FR-212 自动应答（并扩展为手动 / 定时 / 自动回复三类脚本）。另有附加校验与结束符、UTF-8 / ASCII / GBK 编码、发送文件、实时落盘（`.bin` 为原始接收流，其余为文本），移动端可用。
+
+**未交付**：FR-211 组播 / 广播、FR-213 SSL/TLS、FR-214 WebSocket、FR-215 流量统计；2.3 远期各项。
+
+**与原方案不一致之处**：
+
+| 原方案 | 现状 |
+|---|---|
+| 独立的「网络调试」一级分组 | 「通信调试」分组下的「网络调试」，与串口调试并列 |
+| 会话保存在工程 JSON | 工程数据库 `socket_sessions` 表 |
+| 配置字段 `LocalHost/LocalPort/RemoteHost/RemotePort` | TCP 用 `Host/Port`；UDP 用原四个字段；本机为回环而目标在其它主机时改绑 `0.0.0.0` |
+| `Core/Socket/SocketDataEncoder` | `Core/Messaging/MessageDataEncoder`（与串口共享） |
+| `ViewModels/SocketMessageViewModel` | `ViewModels/Socket/SocketLogEntry` 等，按功能子目录存放 |
+| TouchSocket 版本待定 | 4.3.11 |
 
 ---
 
