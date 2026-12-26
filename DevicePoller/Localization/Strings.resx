@@ -640,6 +640,22 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>执行脚本「{0}」？将向 {1} 写入 {2} 步。</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>只读连接，已禁止写入</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>脚本 {0} 未执行：连接 {1} 为只读</value></data>
+  <data name="Config_Project" xml:space="preserve"><value>工程</value></data>
+  <data name="Config_ProjectHint" xml:space="preserve"><value>导出连接、点位、脚本、模拟器与调试会话为一个文件，可在另一台设备导入</value></data>
+  <data name="Config_ExportProject" xml:space="preserve"><value>导出工程</value></data>
+  <data name="Config_ImportProject" xml:space="preserve"><value>导入工程</value></data>
+  <data name="Config_ProjectFileType" xml:space="preserve"><value>工程文件</value></data>
+  <data name="Config_ExportConfirm" xml:space="preserve"><value>导出文件包含设备地址、点位等现场信息，请妥善保管。是否继续？</value></data>
+  <data name="Config_Exported" xml:space="preserve"><value>工程已导出</value></data>
+  <data name="Config_ExportFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
+  <data name="Config_ImportConfirm" xml:space="preserve"><value>用「{0}」覆盖当前工程？当前工程会先备份到 {1}</value></data>
+  <data name="Config_Imported" xml:space="preserve"><value>工程已导入，重启应用后生效；重启前的修改不会保存</value></data>
+  <data name="Config_ImportExit" xml:space="preserve"><value>导入完成。现在关闭应用吗？重新打开后生效</value></data>
+  <data name="Config_ImportFailed" xml:space="preserve"><value>导入失败：{0}</value></data>
+  <data name="Import_ErrInvalid" xml:space="preserve"><value>不是有效的工程文件</value></data>
+  <data name="Import_ErrNewerVersion" xml:space="preserve"><value>工程文件来自更新版本的 DevicePoller，请先升级</value></data>
+  <data name="Project_NewerTitle" xml:space="preserve"><value>工程版本较新</value></data>
+  <data name="Project_NewerMessage" xml:space="preserve"><value>当前工程来自更新版本的 DevicePoller。为避免丢失数据，本次运行的修改不会保存，请升级程序。</value></data>
   <data name="Conn_Polling" xml:space="preserve"><value>轮询</value></data>
   <data name="Conn_MergeReads" xml:space="preserve"><value>合并相邻点位读取</value></data>
   <data name="Conn_MergeGap" xml:space="preserve"><value>合并间隙</value></data>

@@ -50,6 +50,10 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     private readonly IDialogService? _dialogService;
     private readonly IProjectStore _projectStore;
 
+    // 导入工程后或工程版本高于本程序时停止保存，避免覆盖掉存储中的内容
+    private bool _savingSuspended;
+    private readonly bool _projectIsNewer;
+
     public MainViewModel(
         PlcClientViewModel client,
         PlcSimulatorViewModel simulator,
@@ -73,6 +77,10 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
         _navigationService = navigationService;
         _dialogService = dialogService;
         _projectStore = projectStore;
+        _projectIsNewer = project.SchemaVersion > PollerProjectStore.CurrentSchemaVersion;
+        _savingSuspended = _projectIsNewer;
+        Config.CaptureProject = BuildProject;
+        Config.ApplyImportedProject = ApplyImportedProject;
         Config.LogLevelChanged += (_, _) => SaveProject();
         Config.HexValuesEnabledChanged += (_, _) => SaveProject();
         Config.LanguageChanged += (_, _) => SaveProject();
@@ -253,7 +261,15 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
     [RelayCommand]
     private void SaveProject()
     {
-        var project = new PollerProject
+        if (!_savingSuspended)
+        {
+            _projectStore.Save(BuildProject());
+        }
+    }
+
+    /// <summary>由各页面当前内容组装完整工程</summary>
+    private PollerProject BuildProject()
+        => new()
         {
             Language = Localizer.Current.CurrentCulture.Equals(CultureInfo.InvariantCulture)
                 ? string.Empty
@@ -268,7 +284,29 @@ public partial class MainViewModel : LocalizationAwareViewModelBase
             SerialSessions = SerialDebug.ExportSerialSessions(),
             Update = { AutoCheckEnabled = Config.IsAutoUpdateCheckEnabled },
         };
-        _projectStore.Save(project);
+
+    // 语言、主题、日志与更新设置属于本机偏好，不随导入覆盖
+    private void ApplyImportedProject(PollerProject imported)
+    {
+        var current = BuildProject();
+        imported.Language = current.Language;
+        imported.Theme = current.Theme;
+        imported.Log = current.Log;
+        imported.Update = current.Update;
+        _projectStore.Save(imported);
+        _savingSuspended = true;
+    }
+
+    /// <summary>工程版本高于本程序时提示本次修改不会保存</summary>
+    public async Task WarnIfProjectIsNewerAsync(TimeSpan? delay = null)
+    {
+        if (!_projectIsNewer || _dialogService is null)
+        {
+            return;
+        }
+
+        await Task.Delay(delay ?? TimeSpan.FromSeconds(1));
+        await _dialogService.ShowConfirmAsync(LangStrings.Get("Project_NewerTitle"), LangStrings.Get("Project_NewerMessage"));
     }
 
     /// <summary>当前目的地的返回栈是否可返回（移动端系统返回键用）</summary>

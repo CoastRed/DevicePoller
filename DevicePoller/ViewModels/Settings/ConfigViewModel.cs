@@ -19,6 +19,7 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
     private readonly LoggingController _loggingController;
     private readonly IThemeService _themeService;
     private readonly IUpdateService _updateService;
+    private readonly IDialogService? _dialogService;
 
     /// <summary>日志等级变化后触发，由外壳负责持久化工程</summary>
     public event EventHandler? LogLevelChanged;
@@ -36,8 +37,10 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
         LoggingController loggingController,
         PollerProject project,
         IThemeService themeService,
-        IUpdateService updateService)
+        IUpdateService updateService,
+        IDialogService? dialogService = null)
     {
+        _dialogService = dialogService;
         _loggingController = loggingController;
         _themeService = themeService;
         _updateService = updateService;
@@ -118,9 +121,10 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
     public static string AppVersion
         => "v" + ((Assembly.GetEntryAssembly() ?? typeof(ConfigViewModel).Assembly).GetName().Version?.ToString(3) ?? "-");
 
-    /// <summary>语言热切换后刷新版本说明文案</summary>
+    /// <summary>语言热切换后刷新版本说明与导入导出状态文案</summary>
     protected override void OnCultureChangedCore()
     {
+        OnPropertyChanged(nameof(ProjectTransferStatus));
         OnPropertyChanged(nameof(VersionUpdateText));
         OnPropertyChanged(nameof(VersionNotesText));
     }
@@ -161,6 +165,137 @@ public sealed partial class ConfigViewModel : LocalizationAwareViewModelBase
         {
             Serilog.Log.ForContext<ConfigViewModel>().Warning(ex, "打开日志目录失败");
         }
+    }
+
+    #endregion
+
+    #region 工程导入导出
+
+    // 记录资源键与参数，语言切换时重新格式化
+    private (string Key, object[] Args)? _transferStatus;
+
+    /// <summary>取当前内存中的完整工程（由外壳注入）</summary>
+    public Func<PollerProject>? CaptureProject { get; set; }
+
+    /// <summary>用导入的工程覆盖存储并停止本次运行的自动保存（由外壳注入）</summary>
+    public Action<PollerProject>? ApplyImportedProject { get; set; }
+
+    /// <summary>退出应用；为 null 表示当前平台只能由用户手动关闭</summary>
+    public Func<Task>? ExitApplication { get; set; }
+
+    /// <summary>导入前的备份目录</summary>
+    public string BackupDirectory { get; set; } = AppPaths.BackupsDirectory;
+
+    /// <summary>浏览器端没有可用的本地文件读写</summary>
+    public bool CanTransferProject => !OperatingSystem.IsBrowser();
+
+    public string ProjectTransferStatus
+        => _transferStatus is { } status ? LangStrings.Format(status.Key, status.Args) : string.Empty;
+
+    // 导入后内存里仍是旧工程，再导出或导入都会出错，须重启
+    private bool _isImportPending;
+
+    private bool CanRunTransfer() => !_isImportPending;
+
+    [RelayCommand(CanExecute = nameof(CanRunTransfer))]
+    private async Task ExportProjectAsync()
+    {
+        if (_dialogService is null || CaptureProject is null
+            || !await _dialogService.ShowConfirmAsync(LangStrings.Get("Config_ExportProject"), LangStrings.Get("Config_ExportConfirm")))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = await _dialogService.OpenSaveFileAsync(
+                $"DevicePoller-{DateTime.Now:yyyyMMdd}.json", "json", LangStrings.Get("Config_ProjectFileType"), ["*.json"]);
+            if (stream is null)
+            {
+                return;
+            }
+
+            // 覆盖已有文件时部分系统的写入流不会自动截断
+            if (stream.CanSeek)
+            {
+                stream.SetLength(0);
+            }
+
+            PollerProjectStore.Write(CaptureProject(), stream);
+            SetTransferStatus("Config_Exported");
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConfigViewModel>().Error(ex, "导出工程失败");
+            SetTransferStatus("Config_ExportFailed", ex.Message);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRunTransfer))]
+    private async Task ImportProjectAsync()
+    {
+        if (_dialogService is null || CaptureProject is null || ApplyImportedProject is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var file = await _dialogService.OpenReadFileAsync(LangStrings.Get("Config_ImportProject"), ["*.json"]);
+            if (file is not { } selected)
+            {
+                return;
+            }
+
+            PollerProject? imported;
+            string errorKey;
+            await using (selected.Stream)
+            {
+                // 移动端的选择器流不保证支持同步读取，先异步拷入内存
+                using var buffer = new MemoryStream();
+                await selected.Stream.CopyToAsync(buffer);
+                buffer.Position = 0;
+                PollerProjectStore.TryRead(buffer, out imported, out errorKey);
+            }
+
+            if (imported is null)
+            {
+                SetTransferStatus(errorKey);
+                return;
+            }
+
+            if (!await _dialogService.ShowConfirmAsync(
+                    LangStrings.Get("Config_ImportProject"),
+                    LangStrings.Format("Config_ImportConfirm", selected.Name, BackupDirectory)))
+            {
+                return;
+            }
+
+            var backup = PollerProjectStore.WriteBackup(CaptureProject(), BackupDirectory);
+            ApplyImportedProject(imported);
+            _isImportPending = true;
+            ExportProjectCommand.NotifyCanExecuteChanged();
+            ImportProjectCommand.NotifyCanExecuteChanged();
+            SetTransferStatus("Config_Imported");
+            Serilog.Log.ForContext<ConfigViewModel>().Information("已导入工程 文件={File} 备份={Backup}", selected.Name, backup);
+
+            if (ExitApplication is not null
+                && await _dialogService.ShowConfirmAsync(LangStrings.Get("Config_ImportProject"), LangStrings.Get("Config_ImportExit")))
+            {
+                await ExitApplication();
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.ForContext<ConfigViewModel>().Error(ex, "导入工程失败");
+            SetTransferStatus("Config_ImportFailed", ex.Message);
+        }
+    }
+
+    private void SetTransferStatus(string key, params object[] args)
+    {
+        _transferStatus = (key, args);
+        OnPropertyChanged(nameof(ProjectTransferStatus));
     }
 
     #endregion

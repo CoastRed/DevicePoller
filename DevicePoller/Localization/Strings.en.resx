@@ -640,6 +640,22 @@
   <data name="Mon_RunScriptMessage" xml:space="preserve"><value>Run script &quot;{0}&quot;? {2} step(s) will be written to {1}.</value></data>
   <data name="Status_ReadOnly" xml:space="preserve"><value>Read-only connection, writing is disabled</value></data>
   <data name="Mon_ScriptReadOnly" xml:space="preserve"><value>Script {0} not run: connection {1} is read-only</value></data>
+  <data name="Config_Project" xml:space="preserve"><value>Project</value></data>
+  <data name="Config_ProjectHint" xml:space="preserve"><value>Export connections, points, scripts, simulator and debug sessions to one file for use on another device</value></data>
+  <data name="Config_ExportProject" xml:space="preserve"><value>Export project</value></data>
+  <data name="Config_ImportProject" xml:space="preserve"><value>Import project</value></data>
+  <data name="Config_ProjectFileType" xml:space="preserve"><value>Project file</value></data>
+  <data name="Config_ExportConfirm" xml:space="preserve"><value>The exported file contains device addresses, points and other site information. Continue?</value></data>
+  <data name="Config_Exported" xml:space="preserve"><value>Project exported</value></data>
+  <data name="Config_ExportFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="Config_ImportConfirm" xml:space="preserve"><value>Replace the current project with &quot;{0}&quot;? The current project is backed up to {1} first</value></data>
+  <data name="Config_Imported" xml:space="preserve"><value>Project imported. Restart the app to apply; changes made before restarting are not saved</value></data>
+  <data name="Config_ImportExit" xml:space="preserve"><value>Import finished. Close the app now? The new project loads on next start</value></data>
+  <data name="Config_ImportFailed" xml:space="preserve"><value>Import failed: {0}</value></data>
+  <data name="Import_ErrInvalid" xml:space="preserve"><value>Not a valid project file</value></data>
+  <data name="Import_ErrNewerVersion" xml:space="preserve"><value>This project was created by a newer DevicePoller. Please update first</value></data>
+  <data name="Project_NewerTitle" xml:space="preserve"><value>Newer project version</value></data>
+  <data name="Project_NewerMessage" xml:space="preserve"><value>This project was saved by a newer DevicePoller. To avoid data loss, changes in this session are not saved. Please update.</value></data>
   <data name="Conn_Polling" xml:space="preserve"><value>Polling</value></data>
   <data name="Conn_MergeReads" xml:space="preserve"><value>Merge adjacent points</value></data>
   <data name="Conn_MergeGap" xml:space="preserve"><value>Merge gap</value></data>

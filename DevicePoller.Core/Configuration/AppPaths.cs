@@ -29,6 +29,9 @@ public static class AppPaths
     /// <summary>日志目录完整路径</summary>
     public static string LogsDirectory { get; } = Path.Combine(UserDataDirectory, LogDirectoryName);
 
+    /// <summary>导入工程前的自动备份目录</summary>
+    public static string BackupsDirectory { get; } = Path.Combine(UserDataDirectory, "backups");
+
     /// <summary>最近一次迁移失败的原因；null 表示迁移成功或无需迁移</summary>
     public static string? LastMigrationError { get; private set; }
 
